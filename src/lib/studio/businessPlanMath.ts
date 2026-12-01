@@ -425,7 +425,7 @@ export function computeBusinessPlanFinancials(rawSpecs: Partial<BusinessPlanSpec
 | **Total Startup Capital Required** | **${formatKES(totalStartupCapital)}** | **100%** | Estimated startup costs |
 | **Owner's Equity Contribution** | ${formatKES(ownerEquity)} | ${totalFunding > 0 ? Math.round((ownerEquity / totalFunding) * 100) : 0}% | Candidate-entered assumption; confirm source |
 | **Debt Financing (${loanTenureMonths}-Month Loan @ ${Number(specs.loanInterestRateAnnual || 0).toFixed(1)}% p.a.)** | ${formatKES(loanAmount)} | ${totalFunding > 0 ? Math.round((loanAmount / totalFunding) * 100) : 0}% | Candidate-entered assumption; lender and terms to be confirmed |
-| **Funding Gap / (Surplus)** | **${formatKES(fundingGap ? fundingGap : -fundingSurplus)}** | | ${fundingGap ? "Additional funding required before launch" : fundingSurplus ? "Unallocated funding to be assigned" : "Funding matches estimated startup capital"} |
+| **Funding Gap / (Surplus)** | **${fundingGap ? formatKES(fundingGap) : fundingSurplus ? formatKES(-fundingSurplus) : "0"}** | | ${fundingGap ? "Additional funding required before launch" : fundingSurplus ? "Unallocated funding to be assigned" : "Funding matches estimated startup capital"} |
 `.trim();
 
   // 12-Month Cash Flow Statement (Split into two 6-month tables for clean page width)

@@ -146,17 +146,22 @@ export async function GET(request: NextRequest) {
       project.title ||
       "Business Plan"
     )
-      .replace(/\s*—\s*Complete KNEC Business Plan.*$/i, "")
+      .replace(/\s*—\s*Complete (?:KNEC|TVET & KMTC) (?:Business Plan|Research Project).*$/i, "")
       .replace(/\s*\((?:Craft Certificate|Diploma|Certificate)\)\s*$/i, "")
       .replace(/^Business Plan for\s+/i, "")
       .replace(/\s+in\s+Regional(?:,\s*County)?$/i, "")
+      .replace(/\s+in\s+\{\{TARGET_TOWN\}\}(?:,\s*\{\{TARGET_COUNTY\}\})?/gi, "")
       .replace(new RegExp(`\\s+in\\s+${(specs?.townOrMarket || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:,\\s*${(specs?.county || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})?$`, "i"), "")
       .trim();
 
     const isResearch = /research/i.test(snapshot.title || project.title || "");
     const cleanBusinessTitle = rawEnterpriseName || (isResearch ? "Research Project" : "Enterprise Business Plan");
     const coverTitle = isResearch
-      ? cleanBusinessTitle.replace(/\s*—\s*Complete KNEC Research Project.*$/i, "").trim()
+      ? cleanBusinessTitle
+          .replace(/\s*—\s*Complete (?:KNEC|TVET & KMTC) Research Project.*$/i, "")
+          .replaceAll("{{TARGET_TOWN}}", townOrMarket)
+          .replaceAll("{{TARGET_COUNTY}}", county)
+          .trim()
       : `Business Plan for ${cleanBusinessTitle} in ${townOrMarket}, ${county}`;
 
     const sections = stampMarketplaceBusinessPlan(rawSections, {

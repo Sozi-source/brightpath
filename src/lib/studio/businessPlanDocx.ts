@@ -20,12 +20,13 @@ export interface TocComputedEntry {
 function sectionGroup(title: string): string {
   const number = title.match(/^\s*(\d+)\./)?.[1];
   if (number) return `ch${number}`;
-  if (/executive summary|synopsis/i.test(title)) return "executive";
+  if (/executive summary|synopsis|abstract/i.test(title)) return "executive";
+  if (/abbreviations?\s*(?:and|&)\s*acronyms/i.test(title)) return "abbreviations";
   if (/dedication/i.test(title)) return "dedication";
   if (/declaration|approval/i.test(title)) return "declaration";
   if (/acknowledg/i.test(title)) return "acknowledgements";
   if (/reference/i.test(title)) return "references";
-  if (/appendix/i.test(title)) return "appendices";
+  if (/appendix|appendices/i.test(title)) return "appendices";
   return "other";
 }
 
@@ -34,6 +35,7 @@ function orderSections(sections: BusinessPlanDocxSection[]): BusinessPlanDocxSec
     dedication: 0,
     declaration: 1,
     acknowledgements: 2,
+    abbreviations: 3,
     executive: 4,
     ch1: 5,
     ch2: 6,
@@ -861,6 +863,9 @@ export function computeBusinessPlanLayout(
 
   for (const section of sections) {
     const group = sectionGroup(section.title);
+    if (group === "abbreviations") {
+      hasAbbreviationsPage = true;
+    }
     if (group === "executive" && !hasAbbreviationsPage) {
       forceNewPage(tracker);
       registerHeadingBookmark(tracker, "Abbreviations and Acronyms", 0, 600);
@@ -879,7 +884,7 @@ export function computeBusinessPlanLayout(
       tracker.usedDxa = 0;
       hasMainSection = true;
     } else if (
-      (["dedication", "declaration", "acknowledgements"].includes(group) &&
+      (["dedication", "declaration", "acknowledgements", "abbreviations"].includes(group) &&
         hasStartedPreliminaryContent) ||
       ["references", "appendices"].includes(group) ||
       (group.startsWith("ch") && group !== previousGroup) ||
@@ -899,7 +904,7 @@ export function computeBusinessPlanLayout(
       tracker,
       allocate
     );
-    if (["dedication", "declaration", "acknowledgements"].includes(group)) {
+    if (["dedication", "declaration", "acknowledgements", "abbreviations"].includes(group)) {
       hasStartedPreliminaryContent = true;
     }
     previousGroup = group;
@@ -966,7 +971,7 @@ export function createBusinessPlanDocx(params: {
     coverAccentStripe(),
     `<w:p><w:pPr><w:spacing w:before="240" w:after="120"/></w:pPr></w:p>`,
     ...(icmhsLogo ? [logoImageParagraph("rId5")] : []),
-    brandMarkCard(brand.initials, brand.accent, params.industrySector),
+    ...(documentKind === "research" ? [] : [brandMarkCard(brand.initials, brand.accent, params.industrySector)]),
     ...(params.tagline
       ? [
           centeredParagraph(
@@ -1056,6 +1061,9 @@ export function createBusinessPlanDocx(params: {
 
   for (const section of sections) {
     const group = sectionGroup(section.title);
+    if (group === "abbreviations") {
+      hasAbbreviationsPage = true;
+    }
     if (group === "executive" && !hasAbbreviationsPage) {
       forceNewPage(tracker);
       const abbrBm = registerHeadingBookmark(tracker, "Abbreviations and Acronyms", 0, 600);
@@ -1103,7 +1111,7 @@ export function createBusinessPlanDocx(params: {
       tracker.usedDxa = 0;
       hasMainSection = true;
     } else if (
-      (["dedication", "declaration", "acknowledgements"].includes(group) &&
+      (["dedication", "declaration", "acknowledgements", "abbreviations"].includes(group) &&
         hasStartedPreliminaryContent) ||
       ["references", "appendices"].includes(group) ||
       (group.startsWith("ch") && group !== previousGroup) ||
@@ -1149,7 +1157,7 @@ export function createBusinessPlanDocx(params: {
         allocateOrderedListNumId
       )
     );
-    if (["dedication", "declaration", "acknowledgements"].includes(group)) {
+    if (["dedication", "declaration", "acknowledgements", "abbreviations"].includes(group)) {
       hasStartedPreliminaryContent = true;
     }
     previousGroup = group;
