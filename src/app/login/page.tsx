@@ -18,11 +18,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const redirectUrl = params?.redirect;
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center overflow-y-auto bg-[#f4f7fb] px-3.5 py-6 sm:px-6 sm:py-10">
+    <main className="flex min-h-dvh flex-col items-center justify-center overflow-y-auto bg-[#f4f7fb] px-3.5 py-3 sm:px-6 sm:py-4">
       {/* Institutional Brand Header */}
-      <div className="mb-4 text-center">
+      <div className="mb-2.5 text-center sm:mb-3">
         <Link href="/" className="inline-flex items-center justify-center">
-          <BrandLogo size="md" />
+          <BrandLogo size="sm" />
         </Link>
       </div>
 
