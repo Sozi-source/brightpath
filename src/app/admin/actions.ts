@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { queueApprovedBusinessPlanListing } from "@/lib/studio/marketplaceListing";
 import { isMarketplaceMaterialType } from "@/lib/marketplace";
@@ -675,5 +676,172 @@ export async function deleteStudentAction(formData: FormData) {
   revalidatePath("/admin");
   if (redirectTo) {
     redirect(redirectTo);
+  }
+}
+
+export interface AdminPasswordActionResult {
+  ok: boolean;
+  message?: string;
+  error?: string;
+  recoveryLink?: string;
+  actionType?: "direct" | "link" | "email";
+}
+
+async function getAdminSiteOrigin(): Promise<string> {
+  const hdrs = await headers();
+  const forwardedHost = hdrs.get("x-forwarded-host");
+  const host = forwardedHost || hdrs.get("host");
+  const proto = hdrs.get("x-forwarded-proto") || (host?.includes("localhost") ? "http" : "https");
+  const baseUrl = host
+    ? `${proto}://${host}`
+    : process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://www.tvethub.co.ke";
+  return baseUrl.replace(/\/$/, "");
+}
+
+async function resolveTargetAuthUser(userId: string) {
+  await verifyAdmin();
+  const adminClient = createAdminClient();
+  const { data, error } = await adminClient.auth.admin.getUserById(userId);
+  if (error || !data?.user) {
+    throw new Error(error?.message || "Target user account not found.");
+  }
+  return { adminClient, targetUser: data.user };
+}
+
+export async function adminResetUserPassword(
+  _prevState: AdminPasswordActionResult | null,
+  formData: FormData
+): Promise<AdminPasswordActionResult> {
+  try {
+    const userId = formData.get("userId")?.toString().trim() || "";
+    const newPassword = formData.get("newPassword")?.toString() || "";
+    const confirmPassword = formData.get("confirmPassword")?.toString() ?? "";
+
+    if (!userId) {
+      return { ok: false, error: "Missing target user ID.", actionType: "direct" };
+    }
+    if (newPassword.length < 6) {
+      return { ok: false, error: "Password must be at least 6 characters.", actionType: "direct" };
+    }
+    if (newPassword.length > 128) {
+      return { ok: false, error: "Password must be 128 characters or fewer.", actionType: "direct" };
+    }
+    if (confirmPassword !== newPassword) {
+      return { ok: false, error: "Passwords do not match.", actionType: "direct" };
+    }
+
+    const { adminClient, targetUser } = await resolveTargetAuthUser(userId);
+    const { error } = await adminClient.auth.admin.updateUserById(userId, {
+      password: newPassword,
+    });
+
+    if (error) {
+      return { ok: false, error: error.message || "Failed to update password.", actionType: "direct" };
+    }
+
+    revalidatePath("/admin/users");
+    revalidatePath(`/admin/users/${userId}`);
+    return {
+      ok: true,
+      actionType: "direct",
+      message: `Password updated for ${targetUser.email || "user"}.`,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionType: "direct",
+      error: err instanceof Error ? err.message : "Could not reset user password.",
+    };
+  }
+}
+
+export async function adminGeneratePasswordResetLink(
+  _prevState: AdminPasswordActionResult | null,
+  formData: FormData
+): Promise<AdminPasswordActionResult> {
+  try {
+    const userId = formData.get("userId")?.toString().trim() || "";
+    if (!userId) {
+      return { ok: false, error: "Missing target user ID.", actionType: "link" };
+    }
+
+    const { adminClient, targetUser } = await resolveTargetAuthUser(userId);
+    if (!targetUser.email) {
+      return { ok: false, error: "This account has no email address.", actionType: "link" };
+    }
+
+    const origin = await getAdminSiteOrigin();
+    const { data, error } = await adminClient.auth.admin.generateLink({
+      type: "recovery",
+      email: targetUser.email,
+      options: { redirectTo: `${origin}/reset-password` },
+    });
+
+    if (error || !data?.properties) {
+      return {
+        ok: false,
+        actionType: "link",
+        error: error?.message || "Failed to generate recovery link.",
+      };
+    }
+
+    const recoveryLink = data.properties.hashed_token
+      ? `${origin}/auth/callback?token_hash=${encodeURIComponent(data.properties.hashed_token)}&type=recovery&next=/reset-password`
+      : data.properties.action_link;
+
+    return {
+      ok: true,
+      actionType: "link",
+      recoveryLink,
+      message: `One-time recovery link ready for ${targetUser.email}.`,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionType: "link",
+      error: err instanceof Error ? err.message : "Could not generate recovery link.",
+    };
+  }
+}
+
+export async function adminSendPasswordResetEmail(
+  _prevState: AdminPasswordActionResult | null,
+  formData: FormData
+): Promise<AdminPasswordActionResult> {
+  try {
+    const userId = formData.get("userId")?.toString().trim() || "";
+    if (!userId) {
+      return { ok: false, error: "Missing target user ID.", actionType: "email" };
+    }
+
+    const { adminClient, targetUser } = await resolveTargetAuthUser(userId);
+    if (!targetUser.email) {
+      return { ok: false, error: "This account has no email address.", actionType: "email" };
+    }
+
+    const origin = await getAdminSiteOrigin();
+    const { error } = await adminClient.auth.resetPasswordForEmail(targetUser.email, {
+      redirectTo: `${origin}/reset-password`,
+    });
+
+    if (error) {
+      return {
+        ok: false,
+        actionType: "email",
+        error: error.message || "Failed to send password reset email.",
+      };
+    }
+
+    return {
+      ok: true,
+      actionType: "email",
+      message: `Password reset email sent to ${targetUser.email}.`,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      actionType: "email",
+      error: err instanceof Error ? err.message : "Could not send password reset email.",
+    };
   }
 }

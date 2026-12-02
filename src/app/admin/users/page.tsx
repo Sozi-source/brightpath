@@ -5,6 +5,7 @@ import { Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/layout/AppShell";
 import { ContentCard } from "@/components/layout/ContentCard";
+import { AdminResetPasswordDialog } from "@/components/admin/AdminResetPasswordDialog";
 import { updateClassStudioCode } from "../actions";
 import type { UserProfile } from "@/types/database";
 
@@ -161,12 +162,18 @@ export default async function AdminUsersPage() {
                       {p.created_at ? new Date(p.created_at).toLocaleDateString() : "-"}
                     </td>
                     <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                      <Link
-                        href={`/admin/users/${p.id}`}
-                        className="inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#092B68] hover:bg-slate-50 transition-colors whitespace-nowrap"
-                      >
-                        Manage
-                      </Link>
+                      <div className="inline-flex items-center justify-end gap-1.5">
+                        <AdminResetPasswordDialog
+                          userId={p.id}
+                          userName={p.full_name || "Unnamed"}
+                        />
+                        <Link
+                          href={`/admin/users/${p.id}`}
+                          className="inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#092B68] hover:bg-slate-50 transition-colors whitespace-nowrap"
+                        >
+                          Manage
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 );

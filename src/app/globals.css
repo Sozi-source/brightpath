@@ -272,3 +272,24 @@ button, input, select, textarea { max-width: 100%; font: inherit; }
     display: none !important;
   }
 }
+
+/* Native <dialog> modal scroll containment & backdrop */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+/* Deferred post-interaction form validation styling */
+.bp-validated-input:user-invalid,
+.bp-validated-input[aria-invalid="true"] {
+  border-color: #dc2626;
+  background-color: #fef2f2;
+}
+.bp-validated-input:user-valid:not([aria-invalid="true"]) {
+  border-color: #059669;
+}

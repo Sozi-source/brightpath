@@ -16,8 +16,10 @@ import {
   Archive,
   Trash2,
   GraduationCap,
+  KeyRound,
 } from "lucide-react";
 import type { UserProfile, Order } from "@/types/database";
+import { AdminUserPasswordPanel } from "@/components/admin/AdminUserPasswordPanel";
 import {
   updateUserRole,
   toggleStudentStudioAccess,
@@ -362,6 +364,15 @@ export default async function AdminUserDetailPage({
                 </form>
               )}
             </div>
+          </ContentCard>
+
+          <ContentCard
+            title="Password Reset"
+            subtitle="Set temporary password or issue recovery link"
+            icon={KeyRound}
+            compact
+          >
+            <AdminUserPasswordPanel userId={target.id} userEmail={email} />
           </ContentCard>
 
           {!isSelf && !isAdmin && (

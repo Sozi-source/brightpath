@@ -11,9 +11,9 @@ const ROLE_HOME: Record<UserRole, string> = {
 };
 
 const ROLE_REDIRECT_PREFIXES: Record<UserRole, string[]> = {
-  student: ["/studio", "/learn", "/library", "/projects"],
-  supervisor: ["/supervisor", "/projects", "/library"],
-  admin: ["/admin", "/supervisor", "/studio", "/learn", "/library", "/projects"],
+  student: ["/studio", "/learn", "/library", "/projects", "/reset-password"],
+  supervisor: ["/supervisor", "/projects", "/library", "/reset-password"],
+  admin: ["/admin", "/supervisor", "/studio", "/learn", "/library", "/projects", "/reset-password"],
 };
 
 function isAllowedRoleRedirect(role: UserRole, redirectUrl: string | null): boolean {
