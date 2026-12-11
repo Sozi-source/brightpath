@@ -80,6 +80,7 @@ function CheckoutPaymentModalBody({
             tillName: "BrightPath TVET Hub",
             isConfigured: false,
             darajaEnabled: false,
+            missingDarajaConfig: [],
           });
         }
       })

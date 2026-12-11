@@ -5,6 +5,7 @@ export interface PublicTillConfig {
   tillName: string;
   isConfigured: boolean;
   darajaEnabled: boolean;
+  missingDarajaConfig: string[];
 }
 
 export interface TillUnlockRequest {
@@ -33,6 +34,15 @@ export function getPublicTillConfig(): PublicTillConfig {
   const storeNumber = cleanEnv(process.env.MPESA_STORE_NUMBER || process.env.MPESA_SHORTCODE);
   const passkey = cleanEnv(process.env.MPESA_PASSKEY);
 
+  const missingDarajaConfig = [
+    [consumerKey, "MPESA_CONSUMER_KEY"],
+    [consumerSecret, "MPESA_CONSUMER_SECRET"],
+    [storeNumber, "MPESA_STORE_NUMBER"],
+    [passkey, "MPESA_PASSKEY"],
+  ]
+    .filter(([value]) => !value)
+    .map(([, name]) => name);
+
   const darajaEnabled = Boolean(
     tillNumber && consumerKey && consumerSecret && storeNumber && passkey
   );
@@ -42,6 +52,7 @@ export function getPublicTillConfig(): PublicTillConfig {
     tillName,
     isConfigured: Boolean(tillNumber),
     darajaEnabled,
+    missingDarajaConfig,
   };
 }
 
