@@ -3,6 +3,13 @@
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-11-13",
   "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "MPESA_ENV": "production",
+    "MPESA_STORE_NUMBER": "4691285",
+    "NEXT_PUBLIC_MPESA_TILL_NUMBER": "4968133",
+    "NEXT_PUBLIC_MPESA_TILL_NAME": "BrightPath TVET Hub",
+    "MPESA_CALLBACK_URL": "https://www.tvethub.co.ke/api/mpesa/callback"
+  },
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true }
 }
