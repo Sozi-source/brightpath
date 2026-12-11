@@ -49,6 +49,7 @@ function CheckoutPaymentModalBody({
   const [paystackPopupOpen, setPaystackPopupOpen] = useState(false);
   const [isSubmittingTill, setIsSubmittingTill] = useState(false);
 
+  const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [stkWaitingMessage, setStkWaitingMessage] = useState<string | null>(null);
@@ -94,10 +95,10 @@ function CheckoutPaymentModalBody({
     setIsProcessingPaystack(true);
     try {
       const payload = workspaceId
-        ? { workspaceId }
+        ? { workspaceId, email: email.trim() }
         : projectIds && projectIds.length > 0
-        ? { projectIds }
-        : { projectId };
+        ? { projectIds, email: email.trim() }
+        : { projectId, email: email.trim() };
 
       const res = await fetch("/api/paystack/initialize", {
         method: "POST",
@@ -136,7 +137,7 @@ function CheckoutPaymentModalBody({
               );
               router.refresh();
             } else {
-              router.push(ref ? `/library?reference=${encodeURIComponent(ref)}` : "/library");
+              router.push(ref ? `/checkout/success?reference=${encodeURIComponent(ref)}` : "/checkout/success");
               router.refresh();
             }
           },
@@ -173,6 +174,7 @@ function CheckoutPaymentModalBody({
     try {
       const payload = {
         ...(workspaceId ? { workspaceId } : projectIds?.length ? { projectIds } : { projectId }),
+        email: email.trim(),
         phone: phone.trim(),
       };
       const res = await fetch("/api/mpesa/till/stk", {
@@ -211,7 +213,7 @@ function CheckoutPaymentModalBody({
             ? `workspaceId=${encodeURIComponent(workspaceId)}`
             : `checkoutRequestId=${encodeURIComponent(checkoutId)}${
                 orderIds.length ? `&orderIds=${encodeURIComponent(orderIds.join(","))}` : ""
-              }`;
+              }&email=${encodeURIComponent(email.trim())}`;
           const statusRes = await fetch(`/api/mpesa/status?${qs}`, { cache: "no-store" });
           const statusData = await statusRes.json();
           if (statusData.status === "paid") {
@@ -221,9 +223,9 @@ function CheckoutPaymentModalBody({
             if (workspaceId) {
               router.push(`/studio/${workspaceId}?unlocked=true`);
             } else if (onPaystackSuccess) {
-              onPaystackSuccess();
+              onPaystackSuccess(`MPESA_STK_${checkoutId}`);
             } else {
-              router.push("/library");
+              router.push(`/checkout/success?reference=MPESA_STK_${encodeURIComponent(checkoutId)}`);
             }
             router.refresh();
           } else if (statusData.status === "failed" || attempts >= 24) {
@@ -329,6 +331,17 @@ function CheckoutPaymentModalBody({
 
               {method === "paystack" ? (
                 <div className="space-y-4">
+                  <label className="grid gap-1 text-xs font-semibold text-slate-700">
+                    Email for access
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"
+                    />
+                  </label>
                   <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs text-slate-600">
                     Instant checkout via M-Pesa STK Push or Visa/Mastercard powered by Paystack.
                   </div>
@@ -375,6 +388,17 @@ function CheckoutPaymentModalBody({
                     </div>
                   ) : (
                     <form onSubmit={handleDarajaStkPush} className="space-y-3">
+                      <label className="grid gap-1 text-xs font-semibold text-slate-700">
+                        Email for access
+                        <input
+                          type="email"
+                          required
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="you@example.com"
+                          className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"
+                        />
+                      </label>
                       <label className="grid gap-1 text-xs font-semibold text-slate-700">
                         M-Pesa Phone Number
                         <input

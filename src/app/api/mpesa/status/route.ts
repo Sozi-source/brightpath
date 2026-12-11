@@ -2,19 +2,17 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { queryDarajaStkPushStatus } from "@/lib/mpesaTill";
-import { WORKSPACE_EXPORT_FEE_KES } from "@/lib/paystack";
+import { normalizeCheckoutEmail, WORKSPACE_EXPORT_FEE_KES } from "@/lib/paystack";
 
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
 
   const checkoutRequestId = request.nextUrl.searchParams.get("checkoutRequestId")?.trim();
   const workspaceId = request.nextUrl.searchParams.get("workspaceId")?.trim();
+  const guestEmail = normalizeCheckoutEmail(request.nextUrl.searchParams.get("email"));
   const rawOrderIds = request.nextUrl.searchParams.get("orderIds")?.trim();
   const orderIds = rawOrderIds
     ? rawOrderIds.split(",").map((id) => id.trim()).filter(Boolean)
@@ -30,6 +28,10 @@ export async function GET(request: NextRequest) {
   const adminClient = createAdminClient();
 
   if (workspaceId) {
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const { data: ws } = await adminClient
       .from("project_workspaces")
       .select("student_id, business_plan_specs")
@@ -97,7 +99,17 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ status: "pending" });
   }
 
-  const query = adminClient.from("orders").select("id, status, paystack_reference").eq("student_id", user.id);
+  if (!user && !guestEmail) {
+    return NextResponse.json({ error: "Email is required for guest payment status." }, { status: 400 });
+  }
+
+  const query = user
+    ? adminClient.from("orders").select("id, status, paystack_reference").eq("student_id", user.id)
+    : adminClient
+        .from("orders")
+        .select("id, status, paystack_reference")
+        .is("student_id", null)
+        .eq("buyer_email", guestEmail as string);
   const { data: orders } =
     orderIds.length > 0
       ? await query.in("id", orderIds)

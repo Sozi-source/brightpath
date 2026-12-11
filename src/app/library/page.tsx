@@ -7,7 +7,7 @@ import { PageHeaderCard } from "@/components/layout/PageHeaderCard";
 import { Download, Layers, ShieldCheck, Clock } from "lucide-react";
 import type { Order, Project, UserProfile } from "@/types/database";
 import { submitProjectReview } from "./actions";
-import { verifyTransactionWithPaystack } from "@/lib/paystack";
+import { claimGuestOrdersForUser, verifyTransactionWithPaystack } from "@/lib/paystack";
 import { PersonalizeDocumentModal } from "./PersonalizeDocumentModal";
 import { StructuredDescription } from "@/components/ui/StructuredDescription";
 
@@ -30,6 +30,8 @@ export default async function LibraryPage({
     redirect("/login");
   }
 
+  await claimGuestOrdersForUser(user.id, user.email);
+
   // Fallback verification if returning from Paystack redirect
   const resolvedParams = searchParams ? await searchParams : {};
   const redirectRef = (resolvedParams.reference || resolvedParams.trxref)?.trim();
@@ -41,7 +43,8 @@ export default async function LibraryPage({
       .eq("paystack_reference", redirectRef)
       .maybeSingle();
 
-    if (!pendingOrder || pendingOrder.status === "pending") {
+    const isMpesaReference = redirectRef.startsWith("MPESA_STK_") || redirectRef.startsWith("TILL-");
+    if (!isMpesaReference && (!pendingOrder || pendingOrder.status === "pending")) {
       await verifyTransactionWithPaystack(redirectRef);
     }
   }

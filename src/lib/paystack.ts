@@ -3,6 +3,30 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export const WORKSPACE_EXPORT_FEE_KES = 350;
 
+export function normalizeCheckoutEmail(raw: string | null | undefined): string | null {
+  const email = (raw || "").trim().toLowerCase();
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return null;
+  }
+  return email;
+}
+
+export async function claimGuestOrdersForUser(
+  userId: string,
+  email: string | null | undefined
+): Promise<void> {
+  const buyerEmail = normalizeCheckoutEmail(email);
+  if (!buyerEmail) return;
+
+  const adminClient = createAdminClient();
+  await adminClient
+    .from("orders")
+    .update({ student_id: userId })
+    .is("student_id", null)
+    .eq("buyer_email", buyerEmail)
+    .in("status", ["pending", "paid"]);
+}
+
 export function getPaystackSecretKey(): string {
   const rawKey =
     process.env.PAYSTACK_SECRET_KEY ||
@@ -64,12 +88,76 @@ export async function fulfillOrder({
 
   const { data: order, error: orderErr } = await adminClient
     .from("orders")
-    .select("id, status, amount_kes, student_id, project_id")
+    .select("id, status, amount_kes, student_id, project_id, paystack_reference")
     .eq("paystack_reference", reference)
     .maybeSingle();
 
   if (orderErr) {
     return { success: false, status: "not_found", error: orderErr.message };
+  }
+
+  if (order) {
+    const { data: relatedOrders } = await adminClient
+      .from("orders")
+      .select("id, status, amount_kes, student_id, project_id, paystack_reference")
+      .ilike("paystack_reference", `${reference}%`);
+    const orderGroup = (relatedOrders || []).filter(
+      (candidate) =>
+        candidate.paystack_reference === reference ||
+        candidate.paystack_reference.startsWith(`${reference}_`)
+    );
+
+    if (orderGroup.length > 0) {
+      if (orderGroup.every((candidate) => candidate.status === "paid")) {
+        return { success: true, orderId: orderGroup[0].id, status: "already_processed" };
+      }
+
+      if (paymentStatus.toLowerCase() !== "success") {
+        await adminClient
+          .from("orders")
+          .update({ status: "failed" })
+          .in("id", orderGroup.map((candidate) => candidate.id));
+        return {
+          success: false,
+          orderId: orderGroup[0].id,
+          status: "failed",
+          error: `Paystack status was ${paymentStatus}`,
+        };
+      }
+
+      if (currency.toUpperCase() !== "KES") {
+        return {
+          success: false,
+          orderId: orderGroup[0].id,
+          status: "failed",
+          error: `Currency mismatch: expected KES, got ${currency}`,
+        };
+      }
+
+      const expectedSubunit = Math.round(
+        orderGroup.reduce((sum, candidate) => sum + Number(candidate.amount_kes || 0), 0) * 100
+      );
+      if (paidSubunit < expectedSubunit) {
+        return {
+          success: false,
+          orderId: orderGroup[0].id,
+          status: "failed",
+          error: `Underpaid: expected ${expectedSubunit} subunits, received ${paidSubunit}`,
+        };
+      }
+
+      const { error: updateErr } = await adminClient
+        .from("orders")
+        .update({ status: "paid", paid_at: new Date().toISOString() })
+        .in("id", orderGroup.map((candidate) => candidate.id))
+        .neq("status", "paid");
+
+      if (updateErr) {
+        return { success: false, orderId: orderGroup[0].id, status: "failed", error: updateErr.message };
+      }
+
+      return { success: true, orderId: orderGroup[0].id, status: "paid" };
+    }
   }
 
   if (!order) {

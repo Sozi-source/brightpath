@@ -1,24 +1,29 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getPaystackSecretKey, unlockWorkspaceExport } from "@/lib/paystack";
+import {
+  getPaystackSecretKey,
+  normalizeCheckoutEmail,
+  unlockWorkspaceExport,
+} from "@/lib/paystack";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function POST(request: NextRequest) {
+  const body = await request.json().catch(() => ({}));
+  const { projectId, projectIds, workspaceId, email: rawEmail } = body as {
+    projectId?: string;
+    projectIds?: string[];
+    workspaceId?: string;
+    email?: string;
+  };
+
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  if (!user && workspaceId) {
     return NextResponse.json({ error: "Authentication required to purchase." }, { status: 401 });
   }
-
-  const body = await request.json().catch(() => ({}));
-  const { projectId, projectIds, workspaceId } = body as {
-    projectId?: string;
-    projectIds?: string[];
-    workspaceId?: string;
-  };
 
   const normalizedIds = Array.from(
     new Set(
@@ -33,13 +38,25 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Missing projectId, projectIds, or workspaceId." }, { status: 400 });
   }
 
+  const buyerEmail = normalizeCheckoutEmail(user?.email) || normalizeCheckoutEmail(rawEmail);
+  if (!buyerEmail) {
+    return NextResponse.json(
+      { error: "Enter a valid email address to receive your purchase access." },
+      { status: 400 }
+    );
+  }
+
   const rawSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://tvethub.co.ke";
   const siteUrl = rawSiteUrl.replace(/\/+$/, "");
-  const email = user.email || `${user.id.slice(0, 8)}@tvethub.ac.ke`;
+  const email = buyerEmail;
   const paystackKey = getPaystackSecretKey();
 
   // CASE 1: Student Workspace KNEC Export Unlock (KES 350 standard fee)
   if (workspaceId) {
+    if (!user) {
+      return NextResponse.json({ error: "Authentication required to unlock a workspace." }, { status: 401 });
+    }
+
     const { data: workspace, error: wsErr } = await supabase
       .from("project_workspaces")
       .select("id, student_id, title, business_plan_specs")
@@ -95,7 +112,7 @@ export async function POST(request: NextRequest) {
       metadata: {
         type: "workspace_export_unlock",
         workspace_id: workspaceId,
-        student_id: user.id,
+        student_id: user?.id ?? null,
       },
     };
 
@@ -145,16 +162,18 @@ export async function POST(request: NextRequest) {
   }
 
   const adminClient = createAdminClient();
-  const { data: existingPaid } = await adminClient
-    .from("orders")
-    .select("project_id")
-    .eq("student_id", user.id)
-    .eq("status", "paid")
-    .in("project_id", publishedProjects.map((p) => p.id));
+  const { data: existingPaid } = user
+    ? await adminClient
+        .from("orders")
+        .select("project_id")
+        .eq("student_id", user.id)
+        .eq("status", "paid")
+        .in("project_id", publishedProjects.map((p) => p.id))
+    : { data: [] as { project_id: string }[] };
 
   const ownedSet = new Set((existingPaid || []).map((row) => row.project_id));
   const purchasable = publishedProjects.filter(
-    (p) => p.trainer_id !== user.id && !ownedSet.has(p.id)
+    (p) => (!user || p.trainer_id !== user.id) && !ownedSet.has(p.id)
   );
 
   if (purchasable.length === 0) {
@@ -172,7 +191,8 @@ export async function POST(request: NextRequest) {
     const nowIso = new Date().toISOString();
     const { error: orderErr } = await adminClient.from("orders").insert(
       purchasable.map((p, idx) => ({
-        student_id: user.id,
+        student_id: user?.id ?? null,
+        buyer_email: buyerEmail,
         project_id: p.id,
         trainer_id: p.trainer_id,
         amount_kes: 0,
@@ -189,7 +209,7 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({
-      authorization_url: `${siteUrl}/library`,
+      authorization_url: `${siteUrl}/checkout/success?reference=${encodeURIComponent(reference)}`,
       reference,
       amountKes: 0,
     });
@@ -207,18 +227,39 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const { error: pendingOrderErr } = await adminClient.from("orders").insert(
+    purchasable.map((p, idx) => ({
+      student_id: user?.id ?? null,
+      buyer_email: buyerEmail,
+      project_id: p.id,
+      trainer_id: p.trainer_id,
+      amount_kes: Number(p.price_kes || 0),
+      commission_kes: Number(p.price_kes || 0),
+      trainer_share_kes: 0,
+      paystack_reference: idx === 0 ? reference : `${reference}_${idx + 1}`,
+      status: "pending" as const,
+    }))
+  );
+
+  if (pendingOrderErr) {
+    return NextResponse.json(
+      { error: pendingOrderErr.message || "Could not create checkout order." },
+      { status: 500 }
+    );
+  }
+
   // Call Paystack API (100% admin/platform payout; no subaccount split)
   const paystackPayload: Record<string, unknown> = {
     email,
     amount: Math.round(amountKes * 100), // in kobo/cents
     currency: "KES",
     reference,
-    callback_url: `${siteUrl}/library`,
+    callback_url: `${siteUrl}/checkout/success?reference=${encodeURIComponent(reference)}`,
     metadata: {
       type: purchasable.length > 1 ? "cart_purchase" : "project_purchase",
       project_id: purchasable[0].id,
       project_ids: purchasable.map((p) => p.id),
-      student_id: user.id,
+      ...(user ? { student_id: user.id } : { guest_email: buyerEmail }),
       trainer_id: purchasable[0].trainer_id,
     },
   };

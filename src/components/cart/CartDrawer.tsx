@@ -176,7 +176,7 @@ export function CartDrawer() {
         onPaystackSuccess={(ref) => {
           clearCart();
           setIsOpen(false);
-          router.push(ref ? `/library?reference=${encodeURIComponent(ref)}` : "/library");
+          router.push(ref ? `/checkout/success?reference=${encodeURIComponent(ref)}` : "/checkout/success");
           router.refresh();
         }}
       />

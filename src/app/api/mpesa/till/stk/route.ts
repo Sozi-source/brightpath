@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { normalizeCheckoutEmail } from "@/lib/paystack";
 import {
   buildDarajaCallbackUrl,
   getPublicTillConfig,
@@ -9,12 +10,21 @@ import {
 } from "@/lib/mpesaTill";
 
 export async function POST(request: NextRequest) {
+  const body = await request.json().catch(() => ({}));
+  const { projectId, projectIds, workspaceId, phone: rawPhone, email: rawEmail } = body as {
+    projectId?: string;
+    projectIds?: string[];
+    workspaceId?: string;
+    phone?: string;
+    email?: string;
+  };
+
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  if (!user && workspaceId) {
     return NextResponse.json({ error: "Sign in to pay via M-Pesa." }, { status: 401 });
   }
 
@@ -25,14 +35,6 @@ export async function POST(request: NextRequest) {
       { status: 503 }
     );
   }
-
-  const body = await request.json().catch(() => ({}));
-  const { projectId, projectIds, workspaceId, phone: rawPhone } = body as {
-    projectId?: string;
-    projectIds?: string[];
-    workspaceId?: string;
-    phone?: string;
-  };
 
   const phone254 = normalizeKenyanPhone(rawPhone || "");
   if (!phone254) {
@@ -53,6 +55,10 @@ export async function POST(request: NextRequest) {
   const adminClient = createAdminClient();
 
   if (workspaceId) {
+    if (!user) {
+      return NextResponse.json({ error: "Sign in to unlock a workspace." }, { status: 401 });
+    }
+
     const { data: workspace } = await adminClient
       .from("project_workspaces")
       .select("id, student_id, business_plan_specs")
@@ -127,6 +133,14 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const buyerEmail = normalizeCheckoutEmail(user?.email) || normalizeCheckoutEmail(rawEmail);
+  if (!buyerEmail) {
+    return NextResponse.json(
+      { error: "Enter a valid email address to receive your purchase access." },
+      { status: 400 }
+    );
+  }
+
   const { data: projects } = await adminClient
     .from("projects")
     .select("id, price_kes, trainer_id, status")
@@ -137,17 +151,21 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Selected items were not found." }, { status: 404 });
   }
 
-  const { data: existingPaid } = await adminClient
-    .from("orders")
-    .select("project_id")
-    .eq("student_id", user.id)
-    .eq("status", "paid")
-    .in(
-      "project_id",
-      published.map((p) => p.id)
-    );
+  const { data: existingPaid } = user
+    ? await adminClient
+        .from("orders")
+        .select("project_id")
+        .eq("student_id", user.id)
+        .eq("status", "paid")
+        .in(
+          "project_id",
+          published.map((p) => p.id)
+        )
+    : { data: [] as { project_id: string }[] };
   const ownedSet = new Set((existingPaid || []).map((r) => r.project_id));
-  const purchasable = published.filter((p) => p.trainer_id !== user.id && !ownedSet.has(p.id));
+  const purchasable = published.filter(
+    (p) => (!user || p.trainer_id !== user.id) && !ownedSet.has(p.id)
+  );
   if (purchasable.length === 0) {
     return NextResponse.json(
       { error: "Selected items are already owned or belong to your account." },
@@ -179,7 +197,9 @@ export async function POST(request: NextRequest) {
           const itemKes = Number(p.price_kes || 0);
           const baseRef = `MPESA_STK_${stk.checkoutRequestId}`;
           return {
-            student_id: user.id,
+            student_id: user?.id ?? null,
+            buyer_email: buyerEmail,
+            buyer_phone: phone254,
             project_id: p.id,
             trainer_id: p.trainer_id,
             amount_kes: itemKes,

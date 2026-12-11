@@ -5,12 +5,13 @@ import { BrandLogo } from "@/components/ui/BrandLogo";
 import { ArrowRight, ShieldCheck, AlertCircle } from "lucide-react";
 
 interface SignupPageProps {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; redirect?: string }>;
 }
 
 export default async function SignupPage({ searchParams }: SignupPageProps) {
   const params = await searchParams;
   const error = params?.error;
+  const redirectUrl = params?.redirect;
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center overflow-y-auto bg-[#f4f7fb] px-3.5 py-6 sm:px-6 sm:py-10">
@@ -57,6 +58,7 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
           </div>
 
           <form action={signup} className="space-y-4">
+            {redirectUrl && <input type="hidden" name="redirect" value={redirectUrl} />}
             <div>
               <label
                 htmlFor="fullName"

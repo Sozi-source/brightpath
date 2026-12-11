@@ -107,17 +107,26 @@ grant execute on function increment_project_download(uuid) to service_role;
 -- Orders: commission and trainer share are fixed at purchase time
 create table orders (
   id uuid primary key default gen_random_uuid(),
-  student_id uuid not null references profiles(id),
+  student_id uuid references profiles(id),
   project_id uuid not null references projects(id),
   trainer_id uuid not null references profiles(id),
   amount_kes numeric(10,2) not null,
   commission_kes numeric(10,2) not null,
   trainer_share_kes numeric(10,2) not null,
   paystack_reference text unique not null,
+  buyer_email text,
+  buyer_phone text,
   status order_status not null default 'pending',
   paid_at timestamptz,
-  created_at timestamptz default now()
+  created_at timestamptz default now(),
+  constraint orders_buyer_identity_check check (
+    student_id is not null or nullif(trim(buyer_email), '') is not null
+  )
 );
+
+create index orders_guest_buyer_email_idx
+  on orders (lower(buyer_email))
+  where student_id is null and buyer_email is not null;
 
 create table project_reviews (
   id uuid primary key default gen_random_uuid(),

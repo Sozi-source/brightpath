@@ -31,9 +31,9 @@ const ROLE_HOME: Record<UserRole, string> = {
 };
 
 const ROLE_REDIRECT_PREFIXES: Record<UserRole, string[]> = {
-  student: ["/studio", "/learn", "/library", "/projects"],
-  supervisor: ["/supervisor", "/projects", "/library"],
-  admin: ["/admin", "/supervisor", "/studio", "/learn", "/library", "/projects"],
+  student: ["/studio", "/learn", "/library", "/projects", "/checkout"],
+  supervisor: ["/supervisor", "/projects", "/library", "/checkout"],
+  admin: ["/admin", "/supervisor", "/studio", "/learn", "/library", "/projects", "/checkout"],
 };
 
 function isAllowedRoleRedirect(role: UserRole, redirectUrl: string | undefined): boolean {
@@ -123,6 +123,8 @@ export async function signup(formData: FormData) {
   const email = formData.get("email")?.toString().trim();
   const password = formData.get("password")?.toString();
   const classCode = formData.get("classCode")?.toString().trim() || "";
+  const redirectUrl = formData.get("redirect")?.toString();
+  const safeRedirect = redirectUrl && isAllowedRoleRedirect("student", redirectUrl) ? redirectUrl : undefined;
 
   if (!email || !password) {
     fail("/signup", "Email and password are required.");
@@ -179,15 +181,15 @@ export async function signup(formData: FormData) {
 
   // If email confirmation is enabled and user is not confirmed yet
   if (data?.user && !data.session) {
-    redirect(
-      `/login?message=${encodeURIComponent(
-        "Signup successful! Please check your email to confirm your account."
-      )}`
-    );
+    const loginParams = new URLSearchParams({
+      message: "Signup successful! Please check your email to confirm your account.",
+    });
+    if (safeRedirect) loginParams.set("redirect", safeRedirect);
+    redirect(`/login?${loginParams.toString()}`);
   }
 
   // If email confirmation is disabled and session is active
-  redirect(matchedInstitution ? "/studio" : "/projects");
+  redirect(safeRedirect || (matchedInstitution ? "/studio" : "/projects"));
 }
 
 export async function signupFaculty(formData: FormData) {

@@ -102,13 +102,15 @@ export interface Module {
 
 export interface Order {
   id: string;
-  student_id: string;
+  student_id: string | null;
   project_id: string;
   trainer_id: string;
   amount_kes: number;
   commission_kes: number;
   trainer_share_kes: number;
   paystack_reference: string;
+  buyer_email?: string | null;
+  buyer_phone?: string | null;
   status: OrderStatus;
   paid_at: string | null;
   created_at: string;
