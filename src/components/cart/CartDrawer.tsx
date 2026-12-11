@@ -179,10 +179,6 @@ export function CartDrawer() {
           router.push(ref ? `/library?reference=${encodeURIComponent(ref)}` : "/library");
           router.refresh();
         }}
-        onTillSubmitted={() => {
-          clearCart();
-          setIsOpen(false);
-        }}
       />
     </>
   );

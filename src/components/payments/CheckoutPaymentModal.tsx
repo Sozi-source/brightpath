@@ -6,10 +6,7 @@ import {
   X,
   CreditCard,
   Smartphone,
-  Copy,
-  Check,
   Loader2,
-  CheckCircle2,
   AlertCircle,
   ArrowRight,
   Clock,
@@ -26,7 +23,6 @@ export interface CheckoutPaymentModalProps {
   projectIds?: string[];
   workspaceId?: string;
   onPaystackSuccess?: (reference?: string) => void;
-  onTillSubmitted?: (reference: string) => void;
 }
 
 export function CheckoutPaymentModal(props: CheckoutPaymentModalProps) {
@@ -43,23 +39,18 @@ function CheckoutPaymentModalBody({
   projectIds,
   workspaceId,
   onPaystackSuccess,
-  onTillSubmitted,
 }: CheckoutPaymentModalProps) {
   const router = useRouter();
   const [method, setMethod] = useState<"paystack" | "till">(initialMethod);
-  const [tillMode, setTillMode] = useState<"manual" | "stk">("manual");
   const [config, setConfig] = useState<PublicTillConfig | null>(null);
   const [loadingConfig, setLoadingConfig] = useState(true);
 
   const [isProcessingPaystack, setIsProcessingPaystack] = useState(false);
   const [paystackPopupOpen, setPaystackPopupOpen] = useState(false);
   const [isSubmittingTill, setIsSubmittingTill] = useState(false);
-  const [copiedTill, setCopiedTill] = useState(false);
 
   const [phone, setPhone] = useState("");
-  const [mpesaCode, setMpesaCode] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const [stkWaitingMessage, setStkWaitingMessage] = useState<string | null>(null);
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -71,7 +62,6 @@ function CheckoutPaymentModalBody({
       .then((data: PublicTillConfig) => {
         if (cancelled) return;
         setConfig(data);
-        if (data.darajaEnabled) setTillMode("stk");
       })
       .catch(() => {
         if (!cancelled) {
@@ -176,63 +166,6 @@ function CheckoutPaymentModalBody({
     }
   }
 
-  async function handleCopyTill() {
-    if (!config?.tillNumber) return;
-    try {
-      await navigator.clipboard.writeText(config.tillNumber);
-      setCopiedTill(true);
-      setTimeout(() => setCopiedTill(false), 2000);
-    } catch {
-      // ignore clipboard errors
-    }
-  }
-
-  async function handleManualTillSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setIsSubmittingTill(true);
-    try {
-      const payload = {
-        ...(workspaceId ? { workspaceId } : projectIds?.length ? { projectIds } : { projectId }),
-        mpesaCode: mpesaCode.trim().toUpperCase(),
-        phone: phone.trim(),
-      };
-
-      const res = await fetch("/api/mpesa/till/submit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      if (res.status === 401) {
-        onClose();
-        router.push("/login?message=Please sign in to submit your M-Pesa payment.");
-        return;
-      }
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Could not submit M-Pesa Till payment.");
-      }
-
-      if (data.alreadyUnlocked && workspaceId) {
-        onClose();
-        router.push(`/studio/${workspaceId}?unlocked=true`);
-        router.refresh();
-        return;
-      }
-
-      const ref = data.reference || `TILL-${mpesaCode.trim().toUpperCase()}`;
-      setSubmittedRef(ref);
-      onTillSubmitted?.(ref);
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to submit Till payment.");
-    } finally {
-      setIsSubmittingTill(false);
-    }
-  }
-
   async function handleDarajaStkPush(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -298,10 +231,9 @@ function CheckoutPaymentModalBody({
             setStkWaitingMessage(null);
             setError(
               statusData.status === "failed"
-                ? "M-Pesa payment was cancelled or failed. You can retry or enter your M-Pesa code."
-                : "Still waiting for confirmation. If you completed payment, enter the M-Pesa code below."
+                ? "M-Pesa payment was cancelled or failed. You can retry or use Paystack."
+                : "Still waiting for confirmation. Please retry or use Paystack."
             );
-            setTillMode("manual");
           }
         } catch {
           // continue polling until timeout
@@ -358,27 +290,7 @@ function CheckoutPaymentModalBody({
             </button>
           </div>
 
-          {submittedRef ? (
-            <div className="space-y-4 pt-1">
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 space-y-2">
-                <div className="flex items-center gap-2 text-emerald-900 font-semibold text-sm">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                  <span>Till Payment Submitted</span>
-                </div>
-                <p className="text-xs text-emerald-800 leading-relaxed">
-                  Reference <strong className="font-mono">{submittedRef}</strong> is queued for verification. Access unlocks immediately once confirmed.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-full rounded-lg bg-[#092B68] hover:bg-[#07204f] text-white py-2.5 text-xs font-semibold cursor-pointer"
-              >
-                Done
-              </button>
-            </div>
-          ) : (
-            <>
+          <>
               {/* Payment Method Tabs */}
               <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1">
                 <button
@@ -444,79 +356,15 @@ function CheckoutPaymentModalBody({
                   <Loader2 className="h-4 w-4 animate-spin" />
                   <span>Loading Till details...</span>
                 </div>
-              ) : !config?.isConfigured ? (
+              ) : !config?.darajaEnabled ? (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 space-y-1.5">
-                  <div className="font-semibold">Lipa na Till not configured</div>
+                  <div className="font-semibold">M-Pesa STK unavailable</div>
                   <p className="text-amber-800">
-                    Set <code className="font-mono">NEXT_PUBLIC_MPESA_TILL_NUMBER</code> to enable Buy Goods Till payments, or use Paystack above.
+                    Use Paystack above while M-Pesa STK Push is being configured.
                   </p>
                 </div>
               ) : (
                 <div className="space-y-3.5">
-                  {/* Till Number Summary Card */}
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
-                          Lipa na M-Pesa · Buy Goods
-                        </div>
-                        <div className="mt-0.5 flex items-baseline gap-2">
-                          <span className="text-xs text-slate-600">Till No:</span>
-                          <span className="font-mono text-lg font-semibold text-slate-900">
-                            {config.tillNumber}
-                          </span>
-                        </div>
-                        <div className="text-[11px] font-medium text-slate-600">
-                          {config.tillName}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={handleCopyTill}
-                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 cursor-pointer"
-                      >
-                        {copiedTill ? (
-                          <>
-                            <Check className="h-3.5 w-3.5" />
-                            <span>Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-3.5 w-3.5" />
-                            <span>Copy</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-
-                  {config.darajaEnabled && (
-                    <div className="flex items-center gap-2 text-[11px]">
-                      <button
-                        type="button"
-                        onClick={() => setTillMode("stk")}
-                        className={`rounded-md px-2.5 py-1 font-semibold cursor-pointer ${
-                          tillMode === "stk"
-                            ? "bg-emerald-600 text-white"
-                            : "bg-slate-100 text-slate-600"
-                        }`}
-                      >
-                        Instant STK Prompt
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setTillMode("manual")}
-                        className={`rounded-md px-2.5 py-1 font-semibold cursor-pointer ${
-                          tillMode === "manual"
-                            ? "bg-emerald-600 text-white"
-                            : "bg-slate-100 text-slate-600"
-                        }`}
-                      >
-                        Enter M-Pesa Code
-                      </button>
-                    </div>
-                  )}
-
                   {stkWaitingMessage ? (
                     <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center space-y-2">
                       <Clock className="h-5 w-5 text-emerald-600 mx-auto animate-pulse" />
@@ -525,7 +373,7 @@ function CheckoutPaymentModalBody({
                       </div>
                       <p className="text-[11px] text-emerald-800">{stkWaitingMessage}</p>
                     </div>
-                  ) : tillMode === "stk" && config.darajaEnabled ? (
+                  ) : (
                     <form onSubmit={handleDarajaStkPush} className="space-y-3">
                       <label className="grid gap-1 text-xs font-semibold text-slate-700">
                         M-Pesa Phone Number
@@ -553,62 +401,6 @@ function CheckoutPaymentModalBody({
                         )}
                       </button>
                     </form>
-                  ) : (
-                    <form onSubmit={handleManualTillSubmit} className="space-y-3">
-                      <ol className="text-[11px] text-slate-600 space-y-0.5 list-decimal list-inside">
-                        <li>
-                          M-Pesa &rarr; <strong>Buy Goods &amp; Services</strong> &rarr; Till{" "}
-                          <strong className="font-mono text-slate-900">{config.tillNumber}</strong>
-                        </li>
-                        <li>
-                          Pay exact amount:{" "}
-                          <strong className="font-mono text-slate-900">
-                            KES {Math.round(amountKes).toLocaleString()}
-                          </strong>
-                        </li>
-                        <li>Enter your M-Pesa confirmation code and phone below</li>
-                      </ol>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <label className="grid gap-1 text-xs font-semibold text-slate-700">
-                          M-Pesa Code
-                          <input
-                            type="text"
-                            required
-                            value={mpesaCode}
-                            onChange={(e) => setMpesaCode(e.target.value.toUpperCase())}
-                            placeholder="UA71K9M2P4"
-                            className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-mono uppercase text-slate-900"
-                          />
-                        </label>
-                        <label className="grid gap-1 text-xs font-semibold text-slate-700">
-                          Phone Number
-                          <input
-                            type="tel"
-                            required
-                            value={phone}
-                            onChange={(e) => setPhone(e.target.value)}
-                            placeholder="0712 345 678"
-                            className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-mono text-slate-900"
-                          />
-                        </label>
-                      </div>
-
-                      <button
-                        type="submit"
-                        disabled={isSubmittingTill}
-                        className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 text-xs font-semibold cursor-pointer disabled:opacity-60"
-                      >
-                        {isSubmittingTill ? (
-                          <>
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                            <span>Submitting...</span>
-                          </>
-                        ) : (
-                          <span>Submit Till Payment</span>
-                        )}
-                      </button>
-                    </form>
                   )}
                 </div>
               )}
@@ -619,8 +411,7 @@ function CheckoutPaymentModalBody({
                   <span>{error}</span>
                 </div>
               )}
-            </>
-          )}
+          </>
         </div>
       </div>
     </div>
