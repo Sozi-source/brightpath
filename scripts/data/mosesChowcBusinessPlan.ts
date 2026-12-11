@@ -10,10 +10,10 @@ export const CHOWC_BASE_SPECS: BusinessPlanSpecs = {
   formOfOwnership: "Sole Proprietorship",
   registrationType: "Registration of Business Names Act (Cap 499, Laws of Kenya)",
 
-  candidateName: "Moses Esipila Bulimo",
-  admissionNumber: "CHD/2026/001",
+  candidateName: "Bulimo Moses Esipila",
+  admissionNumber: "2071330118",
   institutionName: "Imperial College of Medical and Health Sciences",
-  supervisorName: "Departmental Business Plan Supervisor",
+  supervisorName: "Humphrey Mubweka",
   course: "Diploma in Community Health and Development",
   level: "diploma",
   ownerQualifications:

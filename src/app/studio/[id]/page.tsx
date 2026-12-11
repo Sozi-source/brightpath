@@ -166,6 +166,11 @@ export default async function WorkspaceOverviewPage({
     profile?.role === "admin" ||
     (workspace.business_plan_specs as Record<string, unknown> | null)?.export_unlocked === true
   );
+  const tillUnlockRequest = (
+    workspace.business_plan_specs as {
+      till_unlock_request?: { code?: string; status?: string };
+    } | null
+  )?.till_unlock_request;
   const totalDefinedSections = templateDefs.length;
   const completedDefinedSections = templateDefs.filter((definition) => {
     const text = sectionsMap.get(definition.key)?.current_text || "";
@@ -345,10 +350,18 @@ export default async function WorkspaceOverviewPage({
                 )}
 
                 {hasPlanContent && !isUnlocked && (isBusiness || workspace.workspace_type === "research_secondary") && (
-                  <UnlockExportModal
-                    workspaceId={workspaceId}
-                    businessTitle={cleanBusinessTitle}
-                  />
+                  <>
+                    {tillUnlockRequest?.status === "pending" && tillUnlockRequest.code && (
+                      <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">
+                        <Clock className="h-3 w-3 text-emerald-600" />
+                        <span>Till Pending ({tillUnlockRequest.code})</span>
+                      </span>
+                    )}
+                    <UnlockExportModal
+                      workspaceId={workspaceId}
+                      businessTitle={cleanBusinessTitle}
+                    />
+                  </>
                 )}
 
                 {isBusiness && workspace.student_id === user.id ? (

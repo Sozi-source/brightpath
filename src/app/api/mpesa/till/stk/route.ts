@@ -1,0 +1,215 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  buildDarajaCallbackUrl,
+  getPublicTillConfig,
+  initiateDarajaTillStkPush,
+  normalizeKenyanPhone,
+} from "@/lib/mpesaTill";
+
+export async function POST(request: NextRequest) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json({ error: "Sign in to pay via M-Pesa." }, { status: 401 });
+  }
+
+  const config = getPublicTillConfig();
+  if (!config.darajaEnabled) {
+    return NextResponse.json(
+      { error: "Direct STK Push is not configured. Pay directly to the Till Number instead." },
+      { status: 503 }
+    );
+  }
+
+  const body = await request.json().catch(() => ({}));
+  const { projectId, projectIds, workspaceId, phone: rawPhone } = body as {
+    projectId?: string;
+    projectIds?: string[];
+    workspaceId?: string;
+    phone?: string;
+  };
+
+  const phone254 = normalizeKenyanPhone(rawPhone || "");
+  if (!phone254) {
+    return NextResponse.json(
+      { error: "Enter a valid Kenyan M-Pesa phone number (07XX or 01XX)." },
+      { status: 400 }
+    );
+  }
+
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://tvethub.co.ke").replace(
+    /\/+$/,
+    ""
+  );
+  const rawCallbackUrl =
+    process.env.MPESA_CALLBACK_URL?.trim() || `${siteUrl}/api/mpesa/callback`;
+  const callbackUrl = buildDarajaCallbackUrl(rawCallbackUrl);
+
+  const adminClient = createAdminClient();
+
+  if (workspaceId) {
+    const { data: workspace } = await adminClient
+      .from("project_workspaces")
+      .select("id, student_id, business_plan_specs")
+      .eq("id", workspaceId)
+      .maybeSingle();
+
+    if (!workspace) {
+      return NextResponse.json({ error: "Workspace not found." }, { status: 404 });
+    }
+    if (workspace.student_id !== user.id) {
+      return NextResponse.json({ error: "Unauthorized." }, { status: 403 });
+    }
+
+    const currentSpecs = (workspace.business_plan_specs as Record<string, unknown>) || {};
+    if (currentSpecs.export_unlocked === true) {
+      return NextResponse.json({ alreadyUnlocked: true });
+    }
+
+    try {
+      const stk = await initiateDarajaTillStkPush({
+        phone254,
+        amountKes: 350,
+        accountReference: `WS_${workspaceId.replace(/-/g, "").slice(0, 8)}`,
+        description: "Studio Export",
+        callbackUrl,
+      });
+
+      await adminClient
+        .from("project_workspaces")
+        .update({
+          business_plan_specs: {
+            ...currentSpecs,
+            till_unlock_request: {
+              code: stk.checkoutRequestId,
+              phone: phone254,
+              amount_kes: 350,
+              status: "pending",
+              submitted_at: new Date().toISOString(),
+              checkout_request_id: stk.checkoutRequestId,
+            },
+          },
+        })
+        .eq("id", workspaceId);
+
+      return NextResponse.json({
+        success: true,
+        checkoutRequestId: stk.checkoutRequestId,
+        customerMessage: stk.customerMessage,
+        amountKes: 350,
+      });
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : "STK push failed." },
+        { status: 502 }
+      );
+    }
+  }
+
+  const normalizedIds = Array.from(
+    new Set(
+      [
+        ...(Array.isArray(projectIds) ? projectIds : []),
+        ...(typeof projectId === "string" && projectId ? [projectId] : []),
+      ].filter((id): id is string => typeof id === "string" && id.trim().length > 0)
+    )
+  );
+
+  if (normalizedIds.length === 0) {
+    return NextResponse.json(
+      { error: "Missing projectId, projectIds, or workspaceId." },
+      { status: 400 }
+    );
+  }
+
+  const { data: projects } = await adminClient
+    .from("projects")
+    .select("id, price_kes, trainer_id, status")
+    .in("id", normalizedIds);
+
+  const published = (projects || []).filter((p) => p.status === "published");
+  if (published.length === 0) {
+    return NextResponse.json({ error: "Selected items were not found." }, { status: 404 });
+  }
+
+  const { data: existingPaid } = await adminClient
+    .from("orders")
+    .select("project_id")
+    .eq("student_id", user.id)
+    .eq("status", "paid")
+    .in(
+      "project_id",
+      published.map((p) => p.id)
+    );
+  const ownedSet = new Set((existingPaid || []).map((r) => r.project_id));
+  const purchasable = published.filter((p) => p.trainer_id !== user.id && !ownedSet.has(p.id));
+  if (purchasable.length === 0) {
+    return NextResponse.json(
+      { error: "Selected items are already owned or belong to your account." },
+      { status: 400 }
+    );
+  }
+
+  const amountKes = purchasable.reduce((sum, p) => sum + Number(p.price_kes || 0), 0);
+  if (amountKes <= 0) {
+    return NextResponse.json(
+      { error: "Free items do not require M-Pesa payment." },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const stk = await initiateDarajaTillStkPush({
+      phone254,
+      amountKes,
+      accountReference: `BP_${Date.now().toString().slice(-8)}`,
+      description: "TVET Resource",
+      callbackUrl,
+    });
+
+    const { data: insertedOrders, error: insertErr } = await adminClient
+      .from("orders")
+      .insert(
+        purchasable.map((p, idx) => {
+          const itemKes = Number(p.price_kes || 0);
+          const baseRef = `MPESA_STK_${stk.checkoutRequestId}`;
+          return {
+            student_id: user.id,
+            project_id: p.id,
+            trainer_id: p.trainer_id,
+            amount_kes: itemKes,
+            commission_kes: itemKes,
+            trainer_share_kes: 0,
+            paystack_reference: idx === 0 ? baseRef : `${baseRef}_${idx + 1}`,
+            status: "pending",
+          };
+        })
+      )
+      .select("id");
+
+    if (insertErr) {
+      return NextResponse.json(
+        { error: insertErr.message || "Failed to initialize pending order." },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      checkoutRequestId: stk.checkoutRequestId,
+      orderIds: (insertedOrders || []).map((o) => o.id),
+      customerMessage: stk.customerMessage,
+      amountKes,
+    });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "STK push failed." },
+      { status: 502 }
+    );
+  }
+}

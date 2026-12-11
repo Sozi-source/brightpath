@@ -30,6 +30,7 @@ import {
   FileText,
   BookOpen,
   Briefcase,
+  UploadCloud,
 } from "lucide-react";
 
 export interface SidebarWorkspaceItem {
@@ -491,14 +492,25 @@ export function AppShell({
                     {canAccessStudio ? "Studio Drafts" : "Student Access"}
                   </span>
                   {canAccessStudio && (
-                    <Link
-                      href="/studio/new"
-                      onClick={() => setSidebarOpen(false)}
-                      className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold text-[#087f8c] hover:bg-teal-50 transition-colors"
-                    >
-                      <Plus className="h-3 w-3" />
-                      <span>New</span>
-                    </Link>
+                    <div className="flex items-center gap-1">
+                      <Link
+                        href="/studio/upload"
+                        onClick={() => setSidebarOpen(false)}
+                        className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50 transition-colors"
+                        title="Upload and refine draft"
+                      >
+                        <UploadCloud className="h-3 w-3" />
+                        <span>Upload</span>
+                      </Link>
+                      <Link
+                        href="/studio/new"
+                        onClick={() => setSidebarOpen(false)}
+                        className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold text-[#087f8c] hover:bg-teal-50 transition-colors"
+                      >
+                        <Plus className="h-3 w-3" />
+                        <span>New</span>
+                      </Link>
+                    </div>
                   )}
                 </div>
 

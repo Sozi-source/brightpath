@@ -1,6 +1,8 @@
 import crypto from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+export const WORKSPACE_EXPORT_FEE_KES = 350;
+
 export function getPaystackSecretKey(): string {
   const rawKey =
     process.env.PAYSTACK_SECRET_KEY ||
@@ -286,7 +288,7 @@ export async function unlockWorkspaceExport(
       export_unlocked: true,
       unlocked_at: new Date().toISOString(),
       unlock_paystack_reference: reference || currentSpecs.unlock_paystack_reference || null,
-      unlock_amount_kes: 350,
+      unlock_amount_kes: WORKSPACE_EXPORT_FEE_KES,
     };
 
     const { error: updateErr } = await adminClient
@@ -345,8 +347,23 @@ export async function verifyWorkspaceUnlockWithPaystack(
       return { success: false, error: `Paystack status was ${data.status}` };
     }
 
+    const currency = String(data.currency ?? "").toUpperCase();
+    if (currency !== "KES") {
+      return { success: false, error: `Currency mismatch: expected KES, got ${currency || "unknown"}` };
+    }
+
+    const paidSubunit = Number(data.amount ?? 0);
+    const expectedSubunit = WORKSPACE_EXPORT_FEE_KES * 100;
+    if (paidSubunit < expectedSubunit) {
+      return {
+        success: false,
+        error: `Underpaid: expected ${expectedSubunit} subunits, received ${paidSubunit}`,
+      };
+    }
+
+    const metaType = data.metadata?.type;
     const metaWorkspaceId = data.metadata?.workspace_id;
-    if (metaWorkspaceId && metaWorkspaceId !== workspaceId) {
+    if (metaType !== "workspace_export_unlock" || metaWorkspaceId !== workspaceId) {
       return { success: false, error: "Transaction does not match this workspace" };
     }
 

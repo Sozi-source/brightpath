@@ -4,6 +4,7 @@ import {
   verifyPaystackSignature,
   getPaystackSecretKey,
   unlockWorkspaceExport,
+  WORKSPACE_EXPORT_FEE_KES,
 } from "@/lib/paystack";
 
 export async function POST(request: NextRequest) {
@@ -41,16 +42,31 @@ export async function POST(request: NextRequest) {
   if (event.event === "charge.success" && event.data?.reference) {
     const metadataModuleId = event.data.metadata?.module_id as string | undefined;
     const metadataWorkspaceId = event.data.metadata?.workspace_id as string | undefined;
+    const metadataType = event.data.metadata?.type as string | undefined;
+    const paidStatus = String(event.data.status ?? "").toLowerCase();
+    const currency = String(event.data.currency ?? "").toUpperCase();
+    const paidSubunit = Number(event.data.amount ?? 0);
 
-    if (metadataWorkspaceId) {
-      await unlockWorkspaceExport(metadataWorkspaceId, event.data.reference);
+    if (metadataType === "workspace_export_unlock" && metadataWorkspaceId) {
+      if (
+        paidStatus === "success" &&
+        currency === "KES" &&
+        paidSubunit >= WORKSPACE_EXPORT_FEE_KES * 100
+      ) {
+        await unlockWorkspaceExport(metadataWorkspaceId, event.data.reference);
+      } else {
+        console.warn(
+          `[Paystack Webhook] Workspace unlock verification failed for ${event.data.reference}`
+        );
+      }
+      return NextResponse.json({ received: true });
     }
 
     const result = await fulfillOrder({
       reference: event.data.reference,
-      paidSubunit: Number(event.data.amount ?? 0),
-      currency: String(event.data.currency ?? ""),
-      paymentStatus: String(event.data.status ?? ""),
+      paidSubunit,
+      currency,
+      paymentStatus: paidStatus,
       metadataModuleId,
       metadata: event.data.metadata,
     });

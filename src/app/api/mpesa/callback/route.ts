@@ -1,0 +1,166 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  formatTillOrderReference,
+  getPublicTillConfig,
+  normalizeMpesaReceiptCode,
+  queryDarajaStkPushStatus,
+  verifyDarajaCallbackToken,
+} from "@/lib/mpesaTill";
+import { WORKSPACE_EXPORT_FEE_KES } from "@/lib/paystack";
+
+interface CallbackMetadataItem {
+  Name?: string;
+  Value?: string | number;
+}
+
+export async function POST(request: NextRequest) {
+  const config = getPublicTillConfig();
+  if (!config.darajaEnabled) {
+    return NextResponse.json({ error: "Daraja STK is not configured." }, { status: 503 });
+  }
+
+  const tokenCheck = verifyDarajaCallbackToken(request.nextUrl.searchParams.get("token"));
+  if (tokenCheck.explicitlyRequired && !tokenCheck.valid) {
+    return NextResponse.json({ error: "Unauthorized callback." }, { status: 401 });
+  }
+
+  const payload = (await request.json().catch(() => null)) as {
+    Body?: {
+      stkCallback?: {
+        CheckoutRequestID?: string;
+        ResultCode?: number;
+        ResultDesc?: string;
+        CallbackMetadata?: { Item?: CallbackMetadataItem[] };
+      };
+    };
+  } | null;
+
+  const stk = payload?.Body?.stkCallback;
+  const checkoutRequestId = stk?.CheckoutRequestID?.trim();
+  if (!stk || !checkoutRequestId) {
+    return NextResponse.json({ ResultCode: 0, ResultDesc: "Accepted" });
+  }
+
+  // If no valid callback token was supplied (e.g. custom MPESA_CALLBACK_URL without token),
+  // verify the transaction status directly with Safaricom Daraja before mutating state.
+  if (!tokenCheck.valid) {
+    const query = await queryDarajaStkPushStatus(checkoutRequestId);
+    const expectedSuccess = stk.ResultCode === 0;
+    if (!query.settled || query.success !== expectedSuccess) {
+      return NextResponse.json({ error: "Callback could not be verified." }, { status: 401 });
+    }
+  }
+
+  const adminClient = createAdminClient();
+  const stkRefPrefix = `MPESA_STK_${checkoutRequestId}`;
+
+  if (stk.ResultCode !== 0) {
+    await adminClient
+      .from("orders")
+      .update({ status: "failed" })
+      .ilike("paystack_reference", `${stkRefPrefix}%`)
+      .eq("status", "pending");
+
+    const { data: failedWorkspaces } = await adminClient
+      .from("project_workspaces")
+      .select("id, business_plan_specs")
+      .filter("business_plan_specs->till_unlock_request->>checkout_request_id", "eq", checkoutRequestId)
+      .limit(1);
+
+    const failedWs = failedWorkspaces?.[0];
+    if (failedWs) {
+      const specs = (failedWs.business_plan_specs as Record<string, unknown>) || {};
+      const existingReq = (specs.till_unlock_request as Record<string, unknown>) || {};
+      if (specs.export_unlocked !== true && existingReq.status === "pending") {
+        await adminClient
+          .from("project_workspaces")
+          .update({
+            business_plan_specs: {
+              ...specs,
+              till_unlock_request: {
+                ...existingReq,
+                status: "rejected",
+                failure_reason: stk.ResultDesc || "Payment cancelled or failed.",
+                reviewed_at: new Date().toISOString(),
+              },
+            },
+          })
+          .eq("id", failedWs.id);
+      }
+    }
+
+    return NextResponse.json({ ResultCode: 0, ResultDesc: "Accepted" });
+  }
+
+  const items = stk.CallbackMetadata?.Item || [];
+  const receiptRaw = items.find((i) => i.Name === "MpesaReceiptNumber")?.Value;
+  const paidAmount = Number(items.find((i) => i.Name === "Amount")?.Value || 0);
+  const receiptCode = normalizeMpesaReceiptCode(String(receiptRaw || ""));
+
+  // 1. Check matching marketplace/cart orders
+  const { data: matchingOrders } = await adminClient
+    .from("orders")
+    .select("id, amount_kes, status, paystack_reference")
+    .ilike("paystack_reference", `${stkRefPrefix}%`);
+
+  if (matchingOrders && matchingOrders.length > 0) {
+    const expectedTotal = matchingOrders.reduce(
+      (sum, o) => sum + Number(o.amount_kes || 0),
+      0
+    );
+    if (paidAmount >= expectedTotal) {
+      const nowIso = new Date().toISOString();
+      for (let i = 0; i < matchingOrders.length; i += 1) {
+        const order = matchingOrders[i];
+        if (order.status === "paid") continue;
+        await adminClient
+          .from("orders")
+          .update({
+            status: "paid",
+            paid_at: nowIso,
+            ...(receiptCode ? { paystack_reference: formatTillOrderReference(receiptCode, i) } : {}),
+          })
+          .eq("id", order.id);
+      }
+    }
+    return NextResponse.json({ ResultCode: 0, ResultDesc: "Accepted" });
+  }
+
+  // 2. Check matching workspace export unlock request
+  if (paidAmount >= WORKSPACE_EXPORT_FEE_KES) {
+    const { data: workspaces } = await adminClient
+      .from("project_workspaces")
+      .select("id, business_plan_specs")
+      .filter("business_plan_specs->till_unlock_request->>checkout_request_id", "eq", checkoutRequestId)
+      .limit(1);
+
+    const ws = workspaces?.[0];
+    if (ws) {
+      const ref = receiptCode ? formatTillOrderReference(receiptCode) : stkRefPrefix;
+      const specs = (ws.business_plan_specs as Record<string, unknown>) || {};
+      const existingReq = (specs.till_unlock_request as Record<string, unknown>) || {};
+      const nowIso = new Date().toISOString();
+      await adminClient
+        .from("project_workspaces")
+        .update({
+          business_plan_specs: {
+            ...specs,
+            export_unlocked: true,
+            unlocked_at: (specs.unlocked_at as string) || nowIso,
+            unlock_paystack_reference: ref,
+            unlock_amount_kes: WORKSPACE_EXPORT_FEE_KES,
+            till_unlock_request: {
+              ...existingReq,
+              code: receiptCode || checkoutRequestId,
+              status: "approved",
+              reviewed_at: nowIso,
+            },
+          },
+        })
+        .eq("id", ws.id);
+    }
+  }
+
+  return NextResponse.json({ ResultCode: 0, ResultDesc: "Accepted" });
+}

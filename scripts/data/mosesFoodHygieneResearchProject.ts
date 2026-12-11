@@ -10,9 +10,9 @@ export interface ResearchIdentity {
 
 export const MOSES_RESEARCH_IDENTITY: ResearchIdentity = {
   candidateName: "Bulimo Moses Esipila",
-  admissionNumber: "CHD/2026/001",
+  admissionNumber: "2071330118",
   institutionName: "Imperial College of Medical and Health Sciences",
-  supervisorName: "Designated Research Supervisor",
+  supervisorName: "Humphrey Mubweka",
   submissionDate: "November 2026",
 };
 

@@ -249,13 +249,64 @@ async function callGroq(
   throw new Error(`Groq request failed: ${(lastError || "Rate-limit or network error").slice(0, 300)}`);
 }
 
+export async function extractPdfTextWithGemini(base64Pdf: string): Promise<string | null> {
+  const apiKey = normalizeApiKey(process.env.GEMINI_API_KEY);
+  if (!hasConfiguredApiKey(apiKey) || !base64Pdf) return null;
+
+  const configuredModel = process.env.GEMINI_MODEL?.trim();
+  const models = configuredModel
+    ? [configuredModel, ...GEMINI_MODELS.filter((model) => model !== configuredModel)]
+    : GEMINI_MODELS;
+
+  const instruction = [
+    "Extract all readable text from this uploaded student draft PDF verbatim into clean Markdown.",
+    "Preserve chapter headings, numbered subheadings (e.g., 1.1, 2.3), bullet lists, numbered steps, and Markdown tables.",
+    "Do not summarize, rewrite, or invent missing text.",
+  ].join(" ");
+
+  for (const model of models) {
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  { inlineData: { mimeType: "application/pdf", data: base64Pdf } },
+                  { text: instruction },
+                ],
+              },
+            ],
+            generationConfig: {
+              temperature: 0,
+              maxOutputTokens: 8192,
+            },
+          }),
+          signal: AbortSignal.timeout(45000),
+        }
+      );
+      if (!response.ok) continue;
+      const data = (await response.json()) as Record<string, unknown>;
+      const extracted = readGeminiText(data);
+      if (extracted) return extracted;
+    } catch {
+      // try next configured model
+    }
+  }
+  return null;
+}
+
 function readGroqText(data: Record<string, unknown>): string {
   const choices = data.choices as Array<{ message?: { content?: unknown } }> | undefined;
   const content = choices?.[0]?.message?.content;
   return typeof content === "string" ? content.trim() : "";
 }
 
-async function generateJson(
+export async function generateJson(
   prompt: string,
   provider: BusinessPlanAIProvider,
   options: { maxTokens?: number } = {}

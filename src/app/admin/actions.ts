@@ -10,6 +10,8 @@ import { isMarketplaceMaterialType } from "@/lib/marketplace";
 import type { ContentStatus } from "@/types/database";
 import { BUSINESS_PLAN_PRESETS, resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
 import { getWorkspaceSections, getSectionStarterContent } from "@/lib/studio/templates";
+import { unlockWorkspaceExport } from "@/lib/paystack";
+import { normalizeMpesaReceiptCode, parseTillReceiptFromReference } from "@/lib/mpesaTill";
 
 async function verifyAdmin() {
   const supabase = await createClient();
@@ -515,10 +517,175 @@ export async function purgePendingOrdersAction() {
   const { error } = await adminClient
     .from("orders")
     .delete()
-    .eq("status", "pending");
+    .eq("status", "pending")
+    .not("paystack_reference", "like", "TILL-%")
+    .not("paystack_reference", "like", "MPESA_STK_%");
 
   if (error) throw error;
   revalidatePath("/admin");
+}
+
+function getStkPrefixFromReference(reference: string): string | null {
+  if (!reference.startsWith("MPESA_STK_")) return null;
+  return reference.replace(/_\d+$/, "");
+}
+
+export async function approveTillOrderAction(formData: FormData) {
+  await verifyAdmin();
+  const reference = formData.get("reference")?.toString().trim();
+  const orderId = formData.get("orderId")?.toString().trim();
+  if (!reference && !orderId) throw new Error("Missing reference or orderId");
+
+  const adminClient = createAdminClient();
+  const receipt = reference ? parseTillReceiptFromReference(reference) : null;
+  const stkPrefix = reference ? getStkPrefixFromReference(reference) : null;
+  const nowIso = new Date().toISOString();
+
+  if (receipt) {
+    const { error } = await adminClient
+      .from("orders")
+      .update({ status: "paid", paid_at: nowIso })
+      .eq("status", "pending")
+      .ilike("paystack_reference", `TILL-${receipt}%`);
+    if (error) throw error;
+  } else if (stkPrefix) {
+    const { error } = await adminClient
+      .from("orders")
+      .update({ status: "paid", paid_at: nowIso })
+      .eq("status", "pending")
+      .ilike("paystack_reference", `${stkPrefix}%`);
+    if (error) throw error;
+  } else if (orderId) {
+    const { error } = await adminClient
+      .from("orders")
+      .update({ status: "paid", paid_at: nowIso })
+      .eq("id", orderId)
+      .eq("status", "pending");
+    if (error) throw error;
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/library");
+}
+
+export async function rejectTillOrderAction(formData: FormData) {
+  await verifyAdmin();
+  const reference = formData.get("reference")?.toString().trim();
+  const orderId = formData.get("orderId")?.toString().trim();
+  if (!reference && !orderId) throw new Error("Missing reference or orderId");
+
+  const adminClient = createAdminClient();
+  const receipt = reference ? parseTillReceiptFromReference(reference) : null;
+  const stkPrefix = reference ? getStkPrefixFromReference(reference) : null;
+
+  if (receipt) {
+    const { error } = await adminClient
+      .from("orders")
+      .update({ status: "failed" })
+      .eq("status", "pending")
+      .ilike("paystack_reference", `TILL-${receipt}%`);
+    if (error) throw error;
+  } else if (stkPrefix) {
+    const { error } = await adminClient
+      .from("orders")
+      .update({ status: "failed" })
+      .eq("status", "pending")
+      .ilike("paystack_reference", `${stkPrefix}%`);
+    if (error) throw error;
+  } else if (orderId) {
+    const { error } = await adminClient
+      .from("orders")
+      .update({ status: "failed" })
+      .eq("id", orderId)
+      .eq("status", "pending");
+    if (error) throw error;
+  }
+
+  revalidatePath("/admin");
+}
+
+export async function approveWorkspaceTillUnlockAction(formData: FormData) {
+  await verifyAdmin();
+  const workspaceId = formData.get("workspaceId")?.toString().trim();
+  const code = formData.get("code")?.toString().trim();
+  if (!workspaceId) throw new Error("Missing workspaceId");
+
+  const adminClient = createAdminClient();
+  const { data: ws, error: wsErr } = await adminClient
+    .from("project_workspaces")
+    .select("id, business_plan_specs")
+    .eq("id", workspaceId)
+    .maybeSingle();
+
+  if (wsErr || !ws) throw new Error("Workspace not found.");
+  const specs = (ws.business_plan_specs as Record<string, unknown>) || {};
+  const existingReq = (specs.till_unlock_request as Record<string, unknown>) || {};
+  const normalizedCode = code ? normalizeMpesaReceiptCode(code) : null;
+  const unlockRef = normalizedCode
+    ? `TILL-${normalizedCode}`
+    : code
+    ? `MPESA_STK_${code}`
+    : undefined;
+
+  const res = await unlockWorkspaceExport(workspaceId, unlockRef);
+  if (!res.success) throw new Error(res.error || "Could not unlock workspace.");
+
+  const { data: refreshed } = await adminClient
+    .from("project_workspaces")
+    .select("business_plan_specs")
+    .eq("id", workspaceId)
+    .maybeSingle();
+  const nextSpecs = ((refreshed?.business_plan_specs as Record<string, unknown>) || specs);
+  await adminClient
+    .from("project_workspaces")
+    .update({
+      business_plan_specs: {
+        ...nextSpecs,
+        till_unlock_request: {
+          ...existingReq,
+          status: "approved",
+          reviewed_at: new Date().toISOString(),
+        },
+      },
+    })
+    .eq("id", workspaceId);
+
+  revalidatePath("/admin");
+  revalidatePath(`/studio/${workspaceId}`);
+}
+
+export async function rejectWorkspaceTillUnlockAction(formData: FormData) {
+  await verifyAdmin();
+  const workspaceId = formData.get("workspaceId")?.toString().trim();
+  if (!workspaceId) throw new Error("Missing workspaceId");
+
+  const adminClient = createAdminClient();
+  const { data: ws } = await adminClient
+    .from("project_workspaces")
+    .select("id, business_plan_specs")
+    .eq("id", workspaceId)
+    .maybeSingle();
+
+  if (!ws) throw new Error("Workspace not found.");
+  const specs = (ws.business_plan_specs as Record<string, unknown>) || {};
+  const existingReq = (specs.till_unlock_request as Record<string, unknown>) || {};
+
+  await adminClient
+    .from("project_workspaces")
+    .update({
+      business_plan_specs: {
+        ...specs,
+        till_unlock_request: {
+          ...existingReq,
+          status: "rejected",
+          reviewed_at: new Date().toISOString(),
+        },
+      },
+    })
+    .eq("id", workspaceId);
+
+  revalidatePath("/admin");
+  revalidatePath(`/studio/${workspaceId}`);
 }
 
 export async function toggleStudentStudioAccess(formData: FormData) {

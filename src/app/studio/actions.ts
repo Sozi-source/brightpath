@@ -1676,11 +1676,17 @@ async function runCompleteBusinessPlanBuild(
     export_unlocked?: boolean;
     unlocked_at?: string;
     paystack_reference?: string;
+    unlock_paystack_reference?: string;
+    unlock_amount_kes?: number;
+    till_unlock_request?: Record<string, unknown>;
   }) | null;
   const savedSpecs: BusinessPlanSpecs & {
     export_unlocked?: boolean;
     unlocked_at?: string;
     paystack_reference?: string;
+    unlock_paystack_reference?: string;
+    unlock_amount_kes?: number;
+    till_unlock_request?: Record<string, unknown>;
   } = {
     ...specs,
     research: stubResearch,
@@ -1688,8 +1694,19 @@ async function runCompleteBusinessPlanBuild(
       ? {
           export_unlocked: true,
           unlocked_at: priorExportMeta.unlocked_at,
-          paystack_reference: priorExportMeta.paystack_reference,
+          ...(priorExportMeta.paystack_reference
+            ? { paystack_reference: priorExportMeta.paystack_reference }
+            : {}),
+          ...(priorExportMeta.unlock_paystack_reference
+            ? { unlock_paystack_reference: priorExportMeta.unlock_paystack_reference }
+            : {}),
+          ...(priorExportMeta.unlock_amount_kes
+            ? { unlock_amount_kes: priorExportMeta.unlock_amount_kes }
+            : {}),
         }
+      : {}),
+    ...(priorExportMeta?.till_unlock_request
+      ? { till_unlock_request: priorExportMeta.till_unlock_request }
       : {}),
   };
   const fullTitle = `Business Plan for ${specs.businessName} in ${specs.townOrMarket}, ${specs.county}`;

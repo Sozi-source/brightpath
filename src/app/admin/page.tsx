@@ -3,7 +3,12 @@ import { createClient } from "@/lib/supabase/server";
 import {
   purgePendingOrdersAction,
   deletePendingOrderAction,
+  approveTillOrderAction,
+  rejectTillOrderAction,
+  approveWorkspaceTillUnlockAction,
+  rejectWorkspaceTillUnlockAction,
 } from "./actions";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { ContentCard } from "@/components/layout/ContentCard";
@@ -42,27 +47,51 @@ export default async function AdminPage() {
   }
 
   // Fetch admin dashboard data in parallel
+  const adminClient = createAdminClient();
   const [
     { count: studentCountRaw },
     { data: allProjects },
     { data: allOrders },
     { data: allReports },
+    { data: tillWorkspacesRaw },
   ] = await Promise.all([
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "student"),
     supabase.from("projects").select("*, profiles:trainer_id(full_name)").order("created_at", { ascending: false }),
     supabase.from("orders").select("*").order("created_at", { ascending: false }),
     supabase.from("reports").select("*").order("created_at", { ascending: false }),
+    adminClient
+      .from("project_workspaces")
+      .select("id, title, business_plan_specs, student:student_id(full_name)")
+      .filter("business_plan_specs->till_unlock_request->>status", "eq", "pending"),
   ]);
 
   const studentCount = studentCountRaw || 0;
   const projectsList: Project[] = (allProjects as unknown as Project[]) || [];
   const ordersList: Order[] = (allOrders as unknown as Order[]) || [];
   const reportsList: ContentReport[] = (allReports as unknown as ContentReport[]) || [];
+  const pendingTillWorkspaces = (tillWorkspacesRaw || []) as Array<{
+    id: string;
+    title: string | null;
+    business_plan_specs: {
+      till_unlock_request?: {
+        code?: string;
+        phone?: string;
+        amount_kes?: number;
+        submitted_at?: string;
+      };
+    } | null;
+    student?: { full_name?: string | null } | { full_name?: string | null }[] | null;
+  }>;
 
   const pendingProjects = projectsList.filter((p) => p.status === "pending_review");
 
   const paidOrders = ordersList.filter((o) => o.status === "paid");
-  const pendingOrdersCount = ordersList.filter((o) => o.status === "pending").length;
+  const pendingOrdersCount = ordersList.filter(
+    (o) =>
+      o.status === "pending" &&
+      !o.paystack_reference.startsWith("TILL-") &&
+      !o.paystack_reference.startsWith("MPESA_STK_")
+  ).length;
   const totalVolumeKES = paidOrders.reduce((acc, o) => acc + Number(o.amount_kes || 0), 0);
 
   return (
@@ -153,7 +182,7 @@ export default async function AdminPage() {
       <div id="orders" className="scroll-mt-20">
         <ContentCard
           title="Transactions"
-          subtitle="Paystack settlement ledger"
+          subtitle="Paystack & Lipa na Till ledger"
           icon={Coins}
           compact
           headerRight={
@@ -164,27 +193,80 @@ export default async function AdminPage() {
                     type="submit"
                     className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors cursor-pointer"
                   >
-                    <span>Purge {pendingOrdersCount} Pending</span>
+                    <span>Purge {pendingOrdersCount} Abandoned</span>
                   </button>
                 </form>
               )}
               <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-                {ordersList.length} Orders
+                {ordersList.length + pendingTillWorkspaces.length} Records
               </span>
             </div>
           }
         >
+        {pendingTillWorkspaces.length > 0 && (
+          <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 space-y-2">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
+              Pending Studio Export Till Unlocks ({pendingTillWorkspaces.length})
+            </div>
+            <div className="divide-y divide-emerald-100 rounded-lg border border-emerald-200 bg-white">
+              {pendingTillWorkspaces.map((ws) => {
+                const req = ws.business_plan_specs?.till_unlock_request;
+                const studentName = Array.isArray(ws.student)
+                  ? ws.student[0]?.full_name
+                  : ws.student?.full_name;
+                return (
+                  <div
+                    key={ws.id}
+                    className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-semibold text-slate-900 truncate">
+                        {ws.title || "Studio Workspace"}
+                      </div>
+                      <div className="text-[11px] text-slate-500 font-mono">
+                        Code: {req?.code || "—"} · {req?.phone || "—"} · KES {req?.amount_kes ?? 350}
+                        {studentName ? ` · ${studentName}` : ""}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <form action={approveWorkspaceTillUnlockAction}>
+                        <input type="hidden" name="workspaceId" value={ws.id} />
+                        <input type="hidden" name="code" value={req?.code || ""} />
+                        <button
+                          type="submit"
+                          className="rounded-md bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 text-[11px] font-semibold cursor-pointer"
+                        >
+                          Approve &amp; Unlock
+                        </button>
+                      </form>
+                      <form action={rejectWorkspaceTillUnlockAction}>
+                        <input type="hidden" name="workspaceId" value={ws.id} />
+                        <button
+                          type="submit"
+                          className="rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 px-2.5 py-1 text-[11px] font-semibold cursor-pointer"
+                        >
+                          Reject
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
         {ordersList.length === 0 ? (
           <div className="text-center py-10 border border-dashed border-slate-200 rounded-lg">
             <Coins className="h-8 w-8 mx-auto text-slate-400 mb-2" />
             <p className="text-sm font-semibold text-slate-700">No transactions recorded yet</p>
-            <p className="text-xs text-slate-500 mt-1">Purchases made via Paystack will be listed here automatically.</p>
+            <p className="text-xs text-slate-500 mt-1">Purchases made via Paystack or Lipa na Till will appear here.</p>
           </div>
         ) : (
           <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white shadow-xs">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50">
                 <tr>
+                  <th className="py-2 px-3">Channel</th>
                   <th className="py-2 px-3">Reference</th>
                   <th className="py-2 px-3">Amount</th>
                   <th className="py-2 px-3">Status</th>
@@ -193,8 +275,21 @@ export default async function AdminPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {ordersList.map((o) => (
+                {ordersList.map((o) => {
+                  const isTill = o.paystack_reference.startsWith("TILL-") || o.paystack_reference.startsWith("MPESA_STK_");
+                  return (
                   <tr key={o.id} className="hover:bg-slate-50/60 transition-colors">
+                    <td className="py-2 px-3">
+                      <span
+                        className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold ${
+                          isTill
+                            ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                            : "bg-indigo-50 text-indigo-800 border border-indigo-200"
+                        }`}
+                      >
+                        {isTill ? "Lipa na Till" : "Paystack"}
+                      </span>
+                    </td>
                     <td className="py-2 px-3 font-mono text-xs text-slate-700">{o.paystack_reference}</td>
                     <td className="py-2 px-3 font-semibold text-slate-900">KES {Number(o.amount_kes).toLocaleString()}</td>
                     <td className="py-2 px-3">
@@ -213,21 +308,48 @@ export default async function AdminPage() {
                     </td>
                     <td className="py-2 px-3 text-right whitespace-nowrap">
                       {o.status !== "paid" ? (
-                        <form action={deletePendingOrderAction} className="inline">
-                          <input type="hidden" name="orderId" value={o.id} />
-                          <button
-                            type="submit"
-                            className="rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
-                          >
-                            Delete
-                          </button>
-                        </form>
+                        <div className="inline-flex items-center gap-1.5">
+                          {isTill && o.status === "pending" && (
+                            <>
+                              <form action={approveTillOrderAction} className="inline">
+                                <input type="hidden" name="orderId" value={o.id} />
+                                <input type="hidden" name="reference" value={o.paystack_reference} />
+                                <button
+                                  type="submit"
+                                  className="rounded-md bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                                >
+                                  Approve
+                                </button>
+                              </form>
+                              <form action={rejectTillOrderAction} className="inline">
+                                <input type="hidden" name="orderId" value={o.id} />
+                                <input type="hidden" name="reference" value={o.paystack_reference} />
+                                <button
+                                  type="submit"
+                                  className="rounded-md border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                                >
+                                  Reject
+                                </button>
+                              </form>
+                            </>
+                          )}
+                          <form action={deletePendingOrderAction} className="inline">
+                            <input type="hidden" name="orderId" value={o.id} />
+                            <button
+                              type="submit"
+                              className="rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                            >
+                              Delete
+                            </button>
+                          </form>
+                        </div>
                       ) : (
                         <span className="text-[11px] font-medium text-slate-400">Posted</span>
                       )}
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

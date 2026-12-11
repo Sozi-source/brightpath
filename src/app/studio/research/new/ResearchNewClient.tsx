@@ -74,12 +74,20 @@ export function ResearchNewClient({
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Back to Studio</span>
         </Link>
-        <Link
-          href="/studio/new"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-        >
-          <span>Switch to Business Plan Builder</span>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/studio/upload"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <span>Upload Draft</span>
+          </Link>
+          <Link
+            href="/studio/new"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <span>Switch to Business Plan Builder</span>
+          </Link>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="bp-card overflow-hidden">

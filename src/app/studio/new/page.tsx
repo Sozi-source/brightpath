@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getServerDbClient } from "@/lib/supabase/admin";
+import Link from "next/link";
+import { UploadCloud } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { ProjectAreaCatalog } from "@/components/studio/ProjectAreaCatalog";
 import { StudioAccessGate } from "../StudioAccessGate";
@@ -42,13 +44,27 @@ export default async function NewWorkspacePage() {
       activeContextTitle={profile?.course || "New Project"}
     >
       {canUseStudio ? (
-        <ProjectAreaCatalog
-          candidateName={profile?.full_name || user.email || "Candidate"}
-          admissionNumber={profile?.admission_number || ""}
-          course={profile?.course || "Diploma in Human Nutrition and Dietetics"}
-          level={profile?.level || "diploma"}
-          currentWorkspacesCount={0}
-        />
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-2xs">
+            <span className="text-xs font-semibold text-slate-800">
+              Already have a draft? Upload it to map and refine into a KNEC template.
+            </span>
+            <Link
+              href="/studio/upload"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
+            >
+              <UploadCloud className="h-3.5 w-3.5 text-blue-700" />
+              <span>Upload Draft</span>
+            </Link>
+          </div>
+          <ProjectAreaCatalog
+            candidateName={profile?.full_name || user.email || "Candidate"}
+            admissionNumber={profile?.admission_number || ""}
+            course={profile?.course || "Diploma in Human Nutrition and Dietetics"}
+            level={profile?.level || "diploma"}
+            currentWorkspacesCount={0}
+          />
+        </div>
       ) : (
         <StudioAccessGate />
       )}

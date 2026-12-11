@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeaderCard } from "@/components/layout/PageHeaderCard";
-import { Download, Layers, ShieldCheck } from "lucide-react";
+import { Download, Layers, ShieldCheck, Clock } from "lucide-react";
 import type { Order, Project, UserProfile } from "@/types/database";
 import { submitProjectReview } from "./actions";
 import { verifyTransactionWithPaystack } from "@/lib/paystack";
@@ -54,16 +54,31 @@ export default async function LibraryPage({
 
   const profile = profileData as UserProfile | null;
 
-  // Fetch student's paid orders
-  const { data: ordersData } = await supabase
-    .from("orders")
-    .select("*, projects(*, project_reviews(rating, comment))")
-    .eq("student_id", user.id)
-    .eq("status", "paid")
-    .order("paid_at", { ascending: false });
+  // Fetch student's paid orders and pending Till orders
+  const [{ data: ordersData }, { data: pendingTillOrdersData }] = await Promise.all([
+    supabase
+      .from("orders")
+      .select("*, projects(*, project_reviews(rating, comment))")
+      .eq("student_id", user.id)
+      .eq("status", "paid")
+      .order("paid_at", { ascending: false }),
+    supabase
+      .from("orders")
+      .select("id, paystack_reference, amount_kes, projects(title)")
+      .eq("student_id", user.id)
+      .eq("status", "pending")
+      .or("paystack_reference.ilike.TILL-%,paystack_reference.ilike.MPESA_STK_%")
+      .order("created_at", { ascending: false }),
+  ]);
 
   const purchasedOrders: PurchasedProjectOrder[] =
     (ordersData as unknown as PurchasedProjectOrder[]) || [];
+  const pendingTillOrders = (pendingTillOrdersData || []) as Array<{
+    id: string;
+    paystack_reference: string;
+    amount_kes: number;
+    projects?: { title?: string } | { title?: string }[] | null;
+  }>;
 
   return (
     <AppShell
@@ -92,6 +107,38 @@ export default async function LibraryPage({
           </Link>
         }
       />
+
+      {pendingTillOrders.length > 0 && (
+        <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 space-y-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-900">
+            <Clock className="h-4 w-4 text-emerald-600 shrink-0" />
+            <span>
+              Pending M-Pesa Till Verification ({pendingTillOrders.length})
+            </span>
+          </div>
+          <div className="space-y-1">
+            {pendingTillOrders.map((pending) => {
+              const projTitle = Array.isArray(pending.projects)
+                ? pending.projects[0]?.title
+                : pending.projects?.title;
+              return (
+                <div
+                  key={pending.id}
+                  className="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-800"
+                >
+                  <span className="truncate font-medium">
+                    {projTitle || "Digital Resource"}
+                  </span>
+                  <span className="font-mono text-[11px]">
+                    {pending.paystack_reference} · KES{" "}
+                    {Number(pending.amount_kes).toLocaleString()}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {purchasedOrders.length === 0 ? (
         <div className="text-center py-16 bp-card border-dashed">

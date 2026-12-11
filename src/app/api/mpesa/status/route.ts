@@ -1,0 +1,145 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { queryDarajaStkPushStatus } from "@/lib/mpesaTill";
+import { WORKSPACE_EXPORT_FEE_KES } from "@/lib/paystack";
+
+export async function GET(request: NextRequest) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const checkoutRequestId = request.nextUrl.searchParams.get("checkoutRequestId")?.trim();
+  const workspaceId = request.nextUrl.searchParams.get("workspaceId")?.trim();
+  const rawOrderIds = request.nextUrl.searchParams.get("orderIds")?.trim();
+  const orderIds = rawOrderIds
+    ? rawOrderIds.split(",").map((id) => id.trim()).filter(Boolean)
+    : [];
+
+  if (!checkoutRequestId && !workspaceId && orderIds.length === 0) {
+    return NextResponse.json(
+      { error: "Missing checkoutRequestId, orderIds, or workspaceId." },
+      { status: 400 }
+    );
+  }
+
+  const adminClient = createAdminClient();
+
+  if (workspaceId) {
+    const { data: ws } = await adminClient
+      .from("project_workspaces")
+      .select("student_id, business_plan_specs")
+      .eq("id", workspaceId)
+      .maybeSingle();
+
+    if (!ws || ws.student_id !== user.id) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+    const specs = (ws.business_plan_specs as Record<string, unknown>) || {};
+    if (specs.export_unlocked === true) {
+      return NextResponse.json({ status: "paid" });
+    }
+    const req = specs.till_unlock_request as
+      | { status?: string; checkout_request_id?: string }
+      | undefined;
+    if (req?.status === "rejected") {
+      return NextResponse.json({ status: "failed" });
+    }
+
+    const stkId = checkoutRequestId || req?.checkout_request_id;
+    if (req?.status === "pending" && stkId) {
+      const query = await queryDarajaStkPushStatus(stkId);
+      if (query.settled) {
+        const nowIso = new Date().toISOString();
+        if (query.success) {
+          await adminClient
+            .from("project_workspaces")
+            .update({
+              business_plan_specs: {
+                ...specs,
+                export_unlocked: true,
+                unlocked_at: nowIso,
+                unlock_paystack_reference: `MPESA_STK_${stkId}`,
+                unlock_amount_kes: WORKSPACE_EXPORT_FEE_KES,
+                till_unlock_request: {
+                  ...req,
+                  status: "approved",
+                  reviewed_at: nowIso,
+                },
+              },
+            })
+            .eq("id", workspaceId);
+          return NextResponse.json({ status: "paid" });
+        }
+
+        await adminClient
+          .from("project_workspaces")
+          .update({
+            business_plan_specs: {
+              ...specs,
+              till_unlock_request: {
+                ...req,
+                status: "rejected",
+                failure_reason: query.resultDesc || "Payment cancelled or failed.",
+                reviewed_at: nowIso,
+              },
+            },
+          })
+          .eq("id", workspaceId);
+        return NextResponse.json({ status: "failed" });
+      }
+    }
+
+    return NextResponse.json({ status: "pending" });
+  }
+
+  const query = adminClient.from("orders").select("id, status, paystack_reference").eq("student_id", user.id);
+  const { data: orders } =
+    orderIds.length > 0
+      ? await query.in("id", orderIds)
+      : await query.ilike("paystack_reference", `MPESA_STK_${checkoutRequestId}%`);
+
+  if (!orders || orders.length === 0) {
+    return NextResponse.json({ status: "pending" });
+  }
+
+  if (orders.every((o) => o.status === "paid")) {
+    return NextResponse.json({ status: "paid" });
+  }
+  if (orders.some((o) => o.status === "failed")) {
+    return NextResponse.json({ status: "failed" });
+  }
+
+  const inferredCheckoutId =
+    checkoutRequestId ||
+    orders
+      .map((o) => o.paystack_reference.match(/^MPESA_STK_([^_]+(?:_[^_]+)*?)(?:_\d+)?$/)?.[1])
+      .find(Boolean);
+
+  if (inferredCheckoutId) {
+    const stkQuery = await queryDarajaStkPushStatus(inferredCheckoutId);
+    if (stkQuery.settled) {
+      const targetIds = orders.filter((o) => o.status === "pending").map((o) => o.id);
+      if (targetIds.length > 0) {
+        if (stkQuery.success) {
+          await adminClient
+            .from("orders")
+            .update({ status: "paid", paid_at: new Date().toISOString() })
+            .in("id", targetIds);
+          return NextResponse.json({ status: "paid" });
+        }
+        await adminClient
+          .from("orders")
+          .update({ status: "failed" })
+          .in("id", targetIds);
+        return NextResponse.json({ status: "failed" });
+      }
+    }
+  }
+
+  return NextResponse.json({ status: "pending" });
+}

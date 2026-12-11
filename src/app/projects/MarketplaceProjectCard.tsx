@@ -201,6 +201,8 @@ export function MarketplaceProjectCard({
             />
             <BuyButton
               projectId={project.id}
+              title={project.title}
+              priceKes={Number(project.price_kes || 0)}
               isOwner={viewerId === project.trainer_id}
               className="w-full min-w-0 px-2 py-1.5 text-[11px] h-8 gap-1"
             />

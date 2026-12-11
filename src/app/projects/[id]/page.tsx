@@ -313,7 +313,13 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
                       disabled={isOwner}
                       className="px-3.5 py-2.5"
                     />
-                    <BuyButton projectId={product.id} isOwner={isOwner} className="px-4 py-2.5" />
+                    <BuyButton
+                      projectId={product.id}
+                      title={product.title}
+                      priceKes={Number(product.price_kes || 0)}
+                      isOwner={isOwner}
+                      className="px-4 py-2.5"
+                    />
                   </div>}
                 </div>
               </div>

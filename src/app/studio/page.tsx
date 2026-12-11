@@ -8,7 +8,7 @@ import { StudioAccessGate } from "./StudioAccessGate";
 import { hasStudioAccess } from "@/lib/studio/access";
 import { DeleteDraftButton } from "./DeleteDraftButton";
 import Link from "next/link";
-import { BookOpen, ArrowRight } from "lucide-react";
+import { BookOpen, ArrowRight, UploadCloud } from "lucide-react";
 import type { ProjectWorkspace } from "@/types/database";
 
 export default async function StudioDashboardPage() {
@@ -123,13 +123,22 @@ export default async function StudioDashboardPage() {
                 </div>
               </div>
             </div>
-            <Link
-              href="/studio/research/new"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors"
-            >
-              <span>New Research Project</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/studio/upload"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
+              >
+                <UploadCloud className="h-3.5 w-3.5 text-blue-700" />
+                <span>Upload Draft</span>
+              </Link>
+              <Link
+                href="/studio/research/new"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors"
+              >
+                <span>New Research Project</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </div>
 
           {sidebarWorkspaces.length > 0 && (
