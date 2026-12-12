@@ -5,6 +5,8 @@ import { logout } from "@/app/(auth)/actions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { SITE_URL, SITE_NAME, SITE_DESCRIPTION } from "@/lib/seo";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { AppShell } from "@/components/layout/AppShell";
+import { ContentCard } from "@/components/layout/ContentCard";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -22,6 +24,10 @@ import {
   ShieldCheck,
   ShoppingBag,
   Sparkles,
+  ArrowDownToLine,
+  FolderKanban,
+  Headphones,
+  LibraryBig,
 } from "lucide-react";
 
 const pathways = [
@@ -245,6 +251,127 @@ function HeroSection({ resourceCount }: { resourceCount: number }) {
   );
 }
 
+function AuthenticatedHome({
+  user,
+  profile,
+  fullName,
+  canAccessStudio,
+  resourceCount,
+}: {
+  user: { id: string; email?: string };
+  profile: { role?: string | null; full_name?: string | null; institution_id?: string | null };
+  fullName: string | null;
+  canAccessStudio: boolean;
+  resourceCount: number;
+}) {
+  const firstName = fullName?.trim().split(/\s+/)[0] || "there";
+  const roleLabel = profile.role === "admin" ? "Admin workspace" : profile.role === "supervisor" ? "Supervisor workspace" : "Student workspace";
+  const quickActions = [
+    { label: "Browse Resource Store", href: "/projects", icon: ShoppingBag, tone: "bg-blue-50 text-blue-700", detail: "Notes, projects and past papers" },
+    { label: "Access Digital Library", href: "/library", icon: LibraryBig, tone: "bg-cyan-50 text-cyan-700", detail: "Your purchased materials" },
+    ...(canAccessStudio ? [{ label: "Open Project Studio", href: "/studio", icon: FolderKanban, tone: "bg-indigo-50 text-indigo-700", detail: "Build structured project work" }] : []),
+    { label: "Get Help & Support", href: "/terms", icon: Headphones, tone: "bg-amber-50 text-amber-700", detail: "Guidance and platform help" },
+  ];
+
+  return (
+    <AppShell user={user} profile={profile} activeContextTitle={roleLabel}>
+      <div className="space-y-5">
+        <section className="bp-card overflow-hidden">
+          <div className="flex h-1.5 w-full" aria-hidden="true">
+            <div className="w-[60%] bg-blue-600" />
+            <div className="w-[40%] bg-amber-400" />
+          </div>
+          <div className="grid gap-6 p-5 sm:p-7 lg:grid-cols-[1.15fr_.85fr] lg:items-center lg:p-8">
+            <div>
+              <p className="bp-eyebrow text-indigo-700">{roleLabel}</p>
+              <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+                Welcome back, <span className="text-indigo-600">{firstName}!</span>
+              </h1>
+              <p className="mt-2 max-w-xl text-sm text-slate-600">
+                Find the next resource, project, or learning task.
+              </p>
+              <form action="/projects" className="mt-5 flex max-w-xl flex-col gap-2 sm:flex-row">
+                <label htmlFor="dashboard-search" className="sr-only">Search resources</label>
+                <div className="relative min-w-0 flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-indigo-600" />
+                  <input
+                    id="dashboard-search"
+                    name="q"
+                    placeholder="Search resources..."
+                    className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
+                  />
+                </div>
+                <button type="submit" className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-5 text-xs font-semibold text-white transition hover:bg-indigo-700">
+                  Search <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </form>
+            </div>
+            <div className="hidden rounded-xl border border-indigo-100 bg-indigo-50/70 p-5 lg:block">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo-700">Published resources</p>
+                  <p className="mt-2 font-mono text-3xl font-semibold tracking-tight text-indigo-700">{resourceCount.toLocaleString("en-KE")}</p>
+                  <p className="mt-1 text-xs text-slate-600">Ready for your next study session</p>
+                </div>
+                <div className="rounded-xl bg-white p-3 text-indigo-600 shadow-xs"><BookMarked className="h-6 w-6" /></div>
+              </div>
+              <Link href="/projects" className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 hover:text-indigo-900">
+                Explore catalogue <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {quickActions.map(({ label, href, icon: Icon, tone, detail }) => (
+            <Link key={label} href={href} className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md">
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone}`}><Icon className="h-5 w-5" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs font-semibold text-slate-900">{label}</span>
+                <span className="mt-0.5 block truncate text-[11px] text-slate-500">{detail}</span>
+              </span>
+              <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-indigo-600" />
+            </Link>
+          ))}
+        </section>
+
+        <section className="grid gap-5 lg:grid-cols-[1fr_1.15fr]">
+          <ContentCard title="Your Activity" icon={FolderKanban} headerRight={<Link href={canAccessStudio ? "/studio" : "/library"} className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700">View all <ArrowRight className="h-3.5 w-3.5" /></Link>}>
+            <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700"><ArrowDownToLine className="h-5 w-5" /></span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-slate-900">{canAccessStudio ? "Continue your project" : "Explore your library"}</p>
+                <p className="mt-0.5 text-xs text-slate-500">Your latest workspace activity appears here.</p>
+              </div>
+              <Link href={canAccessStudio ? "/studio" : "/library"} className="rounded-lg bg-indigo-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-indigo-700">Open</Link>
+            </div>
+          </ContentCard>
+
+          <ContentCard title="Recommended Resources" icon={BookMarked} headerRight={<Link href="/projects" className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700">View all <ArrowRight className="h-3.5 w-3.5" /></Link>}>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {["Research Project Guide", "Business Plan Template", "Revision Papers"].map((title, index) => (
+                <Link key={title} href="/projects" className="rounded-lg border border-slate-200 bg-white p-3 transition hover:border-indigo-200 hover:bg-indigo-50/40">
+                  <span className={`inline-flex rounded-md p-2 ${index === 1 ? "bg-amber-50 text-amber-700" : "bg-indigo-50 text-indigo-700"}`}><FileText className="h-4 w-4" /></span>
+                  <p className="mt-2 text-xs font-semibold text-slate-900">{title}</p>
+                  <p className="mt-1 text-[11px] text-slate-500">Open resource</p>
+                </Link>
+              ))}
+            </div>
+          </ContentCard>
+        </section>
+
+        <section className="flex flex-col items-start justify-between gap-4 overflow-hidden rounded-xl border border-blue-200 bg-blue-50 p-5 sm:flex-row sm:items-center sm:p-6">
+          <div className="flex items-start gap-3">
+            <span className="rounded-lg bg-white p-2.5 text-blue-700 shadow-xs"><Headphones className="h-5 w-5" /></span>
+            <div><h2 className="text-base font-semibold tracking-tight text-slate-900">Need assistance?</h2><p className="mt-0.5 text-xs text-slate-600">Support is available when you need it.</p></div>
+          </div>
+          <Link href="/terms" className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700">Contact Support <ArrowRight className="h-3.5 w-3.5" /></Link>
+        </section>
+      </div>
+    </AppShell>
+  );
+}
+
 export default async function HomePage() {
   await connection();
   const supabase = await createClient();
@@ -283,6 +410,18 @@ export default async function HomePage() {
       : canAccessStudio
       ? "/studio"
       : "/projects";
+
+  if (user) {
+    return (
+      <AuthenticatedHome
+        user={user}
+        profile={{ role: userRole, full_name: fullName, institution_id: canAccessStudio ? "available" : null }}
+        fullName={fullName}
+        canAccessStudio={canAccessStudio}
+        resourceCount={resourceCount}
+      />
+    );
+  }
 
   const homeJsonLd = {
     "@context": "https://schema.org",
