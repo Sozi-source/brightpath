@@ -42,5 +42,5 @@ export function FeatureCard({
       {href && <div className="mt-auto pt-5 text-xs font-semibold text-teal-700">{actionLabel} <span aria-hidden="true">→</span></div>}
     </div>
   );
-  return href ? <Link href={href} className="block h-full rounded-2xl focus-visible:outline-teal-600">{content}</Link> : content;
+  return href ? <Link href={href} className="block h-full rounded-xl focus-visible:outline-indigo-600">{content}</Link> : content;
 }

@@ -260,7 +260,7 @@ function CheckoutPaymentModalBody({
       onClick={() => !isBusy && onClose()}
     >
       <div
-        className="relative w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden text-slate-900"
+        className="relative w-full max-w-md rounded-xl bg-white border border-slate-200 shadow-xl overflow-hidden text-slate-900"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex h-1 w-full">

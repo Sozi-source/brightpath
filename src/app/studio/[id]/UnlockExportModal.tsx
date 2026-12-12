@@ -47,7 +47,7 @@ export function UnlockExportModal({ workspaceId, businessTitle }: UnlockExportMo
           onClick={() => setIsOpen(false)}
         >
           <div
-            className="relative w-full max-w-lg rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden p-6 sm:p-7 space-y-6 animate-in zoom-in-95 duration-150 text-slate-900"
+            className="relative w-full max-w-lg rounded-xl bg-white border border-slate-200 shadow-xl overflow-hidden p-6 sm:p-7 space-y-6 animate-in zoom-in-95 duration-150 text-slate-900"
             onClick={(e) => e.stopPropagation()}
           >
             <button

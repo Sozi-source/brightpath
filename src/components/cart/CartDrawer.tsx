@@ -55,7 +55,7 @@ export function CartDrawer() {
     <>
       {isOpen && (
         <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/50 backdrop-blur-xs">
-          <div className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl border-l border-slate-200">
+          <div className="flex h-full w-full max-w-md flex-col bg-white shadow-xl border-l border-slate-200">
             <div className="flex h-1.5 w-full shrink-0">
               <div className="w-3/5 bg-[#092B68]" />
               <div className="w-2/5 bg-[#F5A000]" />

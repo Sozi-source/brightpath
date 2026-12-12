@@ -31,6 +31,7 @@ import {
   BookOpen,
   Briefcase,
   UploadCloud,
+  Search,
 } from "lucide-react";
 
 export interface SidebarWorkspaceItem {
@@ -68,12 +69,12 @@ function CartNavButton() {
       type="button"
       onClick={() => setIsOpen(true)}
       aria-label={`Open cart (${items.length} items)`}
-      className="relative inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50/80 px-2.5 py-1.5 text-xs font-semibold text-[#092B68] hover:bg-amber-100 transition-colors cursor-pointer"
+      className="relative inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50/80 px-2.5 py-1.5 text-xs font-semibold text-slate-900 hover:bg-amber-100 transition-colors cursor-pointer"
     >
       <ShoppingCart className="h-4 w-4 text-[#F5A000]" />
       <span className="hidden sm:inline">Cart</span>
       {items.length > 0 && (
-        <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F5A000] px-1 text-[10px] font-bold text-[#092B68] tabular-nums">
+        <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-bold text-slate-900 tabular-nums">
           {items.length}
         </span>
       )}
@@ -143,10 +144,10 @@ export function AppShell({
     .join("") || "TH";
 
   return (
-    <div className="min-h-screen bg-[#f4f7fb] pt-14 sm:pt-16 text-slate-800 font-sans">
+    <div className="min-h-screen bg-[#f4f7fb] pt-16 text-slate-800 font-sans">
       {/* 1. Global Institutional Top Bar (KEC White Bar with App Launcher) */}
-      <header className="fixed inset-x-0 top-0 z-40 flex h-14 sm:h-16 min-w-0 items-center justify-between gap-2 border-b border-slate-200/90 bg-white/95 backdrop-blur-sm px-3 sm:px-6">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3.5">
+      <header className="fixed inset-x-0 top-0 z-40 flex h-16 min-w-0 items-center justify-between gap-2 border-b border-slate-200/90 bg-white px-4 sm:px-6">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3.5">
           {/* Mobile Menu Toggle */}
           {!fullScreenWorkspace && <button
             type="button"
@@ -236,12 +237,21 @@ export function AppShell({
           <Link href="/" className="flex min-w-0 items-center">
             <BrandLogo size="sm" />
           </Link>
+
+          <Link
+            href="/projects"
+            aria-label="Search study materials and projects"
+            className="ml-2 hidden min-w-0 max-w-md flex-1 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500 transition-colors hover:border-indigo-200 hover:bg-white hover:text-indigo-700 lg:flex"
+          >
+            <Search className="h-4 w-4 shrink-0 text-indigo-700" />
+            <span className="truncate">Search study materials, projects...</span>
+          </Link>
         </div>
 
         {/* Top Right User, Cart & Examination Series Context */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           <CartNavButton />
-          <div className="hidden lg:flex items-center gap-2 bg-amber-50/90 px-3 py-1 rounded-md border border-amber-200/80 text-xs font-semibold text-[#092B68]">
+          <div className="hidden lg:flex items-center gap-2 rounded-lg border border-amber-200/80 bg-amber-50/90 px-3 py-1.5 text-xs font-semibold text-slate-800">
             <Calendar className="h-3.5 w-3.5 text-[#F5A000]" />
             <span>TVET &amp; KMTC 2026 Series</span>
           </div>
@@ -257,6 +267,13 @@ export function AppShell({
                 </span>
               </div>
 
+              <div
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-cyan-600 text-xs font-semibold text-white shadow-xs"
+                aria-label={`${displayName} profile`}
+              >
+                {userInitials}
+              </div>
+
               <form action={logout}>
                 <button
                   type="submit"
@@ -270,7 +287,7 @@ export function AppShell({
           ) : (
             <Link
               href="/login"
-              className="whitespace-nowrap shrink-0 text-xs font-semibold px-4 py-2 rounded-lg bg-[#092B68] hover:bg-[#07204f] text-white transition-colors"
+              className="whitespace-nowrap shrink-0 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-indigo-700"
             >
               Sign In
             </Link>
@@ -289,14 +306,14 @@ export function AppShell({
         >
           {/* Signature Two-Tone Brand Accent Stripe */}
           <div className="h-1 w-full shrink-0 flex">
-            <div className="w-[60%] bg-[#092B68]" />
-            <div className="w-[40%] bg-[#F5A000]" />
+            <div className="w-[60%] bg-blue-600" />
+            <div className="w-[40%] bg-amber-400" />
           </div>
 
           {/* Continuous Identity & Role Header (Always unified across Admin, Staff, and Students) */}
           <div className="shrink-0 border-b border-slate-200/80 bg-slate-50/70 px-3.5 py-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-semibold text-[#092B68] border border-slate-200">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-indigo-100 bg-indigo-50 text-xs font-semibold text-indigo-700">
                 {userInitials}
               </div>
               <div className="min-w-0 flex-1">
@@ -309,9 +326,9 @@ export function AppShell({
                   <span
                     className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider border ${
                       isRoleAdmin
-                        ? "bg-slate-100 text-[#092B68] border-slate-200"
+                        ? "bg-indigo-50 text-indigo-700 border-indigo-100"
                         : isRoleSupervisor
-                        ? "bg-slate-100 text-[#092B68] border-slate-200"
+                        ? "bg-indigo-50 text-indigo-700 border-indigo-100"
                         : canAccessStudio
                         ? "bg-emerald-50 text-emerald-800 border-emerald-200"
                         : "bg-amber-50 text-amber-800 border-amber-200"
@@ -355,7 +372,7 @@ export function AppShell({
                     aria-current={isActive ? "page" : undefined}
                     className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition-all ${
                       isActive
-                        ? "bg-[#092B68] text-white font-semibold shadow-xs"
+                        ? "bg-indigo-600 text-white font-semibold shadow-xs"
                         : "font-medium text-slate-700 hover:bg-slate-100/80 hover:text-slate-900"
                     }`}
                   >
@@ -385,7 +402,7 @@ export function AppShell({
                     aria-current={pathname.startsWith("/supervisor") ? "page" : undefined}
                     className={`flex items-center justify-between rounded-lg px-2.5 py-2 text-[13px] transition-all ${
                       pathname.startsWith("/supervisor")
-                        ? "bg-[#092B68] text-white font-semibold shadow-xs"
+                        ? "bg-indigo-600 text-white font-semibold shadow-xs"
                         : "font-medium text-slate-700 hover:bg-slate-100/80 hover:text-slate-900"
                     }`}
                   >
@@ -412,7 +429,7 @@ export function AppShell({
                         aria-current={pathname === "/admin" ? "page" : undefined}
                         className={`flex items-center justify-between rounded-lg px-2.5 py-2 text-[13px] transition-all ${
                           pathname === "/admin"
-                            ? "bg-[#092B68] text-white font-semibold shadow-xs"
+                            ? "bg-indigo-600 text-white font-semibold shadow-xs"
                             : "font-medium text-slate-700 hover:bg-slate-100/80 hover:text-slate-900"
                         }`}
                       >
@@ -437,7 +454,7 @@ export function AppShell({
                         aria-current={pathname.startsWith("/admin/users") ? "page" : undefined}
                         className={`flex items-center justify-between rounded-lg px-2.5 py-2 text-[13px] transition-all ${
                           pathname.startsWith("/admin/users")
-                            ? "bg-[#092B68] text-white font-semibold shadow-xs"
+                            ? "bg-indigo-600 text-white font-semibold shadow-xs"
                             : "font-medium text-slate-700 hover:bg-slate-100/80 hover:text-slate-900"
                         }`}
                       >
@@ -505,7 +522,7 @@ export function AppShell({
                       <Link
                         href="/studio/new"
                         onClick={() => setSidebarOpen(false)}
-                        className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold text-[#087f8c] hover:bg-teal-50 transition-colors"
+                        className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50 transition-colors"
                       >
                         <Plus className="h-3 w-3" />
                         <span>New</span>
@@ -527,7 +544,7 @@ export function AppShell({
                         <span className="truncate">Active Projects</span>
                       </span>
                       <span className="flex shrink-0 items-center gap-1">
-                        <span className="rounded-full bg-teal-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#087f8c]">
+                        <span className="rounded-full bg-indigo-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-indigo-700">
                           {studioWorkspaces.length}
                         </span>
                         <ChevronRight
@@ -553,7 +570,7 @@ export function AppShell({
                               title={ws.title}
                               className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs transition-colors ${
                                 isCurrent
-                                  ? "border border-teal-200 bg-teal-50 font-semibold text-[#087f8c]"
+                                  ? "border border-indigo-200 bg-indigo-50 font-semibold text-indigo-700"
                                   : "border border-transparent font-medium text-slate-700 hover:bg-slate-100/80 hover:text-slate-900"
                               }`}
                             >
@@ -630,7 +647,7 @@ export function AppShell({
                   aria-current={category.active ? "page" : undefined}
                   className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] transition-colors ${
                     category.active
-                      ? "border border-slate-200 bg-slate-100 font-semibold text-[#092B68]"
+                      ? "border border-indigo-200 bg-indigo-50 font-semibold text-indigo-700"
                       : "border border-transparent font-medium text-slate-700 hover:bg-slate-100/80 hover:text-slate-900"
                   }`}
                 >
@@ -642,7 +659,7 @@ export function AppShell({
                     <span
                       className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-mono ${
                         category.active
-                          ? "bg-[#092B68] text-white font-semibold"
+                          ? "bg-indigo-600 text-white font-semibold"
                           : "bg-slate-100 text-slate-600"
                       }`}
                     >
@@ -717,7 +734,7 @@ function MobileBottomNav({
   const { items, setIsOpen } = useCart();
   const navClass = (active: boolean) =>
     `flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold transition-colors ${
-      active ? "text-[#092B68]" : "text-slate-500 hover:text-slate-800"
+      active ? "text-indigo-600" : "text-slate-500 hover:text-slate-800"
     }`;
 
   return (
@@ -746,12 +763,12 @@ function MobileBottomNav({
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="relative flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold text-slate-600 hover:text-[#092B68]"
+          className="relative flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold text-slate-600 hover:text-indigo-700"
         >
           <div className="relative">
             <ShoppingCart className="h-4 w-4 text-[#F5A000]" />
             {items.length > 0 && (
-              <span className="absolute -right-2 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-[#F5A000] px-0.5 text-[9px] font-bold text-[#092B68]">
+              <span className="absolute -right-2 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-amber-400 px-0.5 text-[9px] font-bold text-slate-900">
                 {items.length}
               </span>
             )}

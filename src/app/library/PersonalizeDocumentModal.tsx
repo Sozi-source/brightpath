@@ -150,7 +150,7 @@ export function PersonalizeDocumentModal({
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150"
         >
-          <div className="relative w-full max-w-lg rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden my-8">
+          <div className="relative w-full max-w-lg rounded-xl bg-white shadow-xl border border-slate-200 overflow-hidden my-8">
             {/* Top Teal Accent Bar */}
             <div className="h-1.5 bg-gradient-to-r from-teal-600 via-[#087f8c] to-amber-400" />
 
