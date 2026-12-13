@@ -29,6 +29,7 @@ import {
   ListTree,
 } from "lucide-react";
 import type { ProjectWorkspace, WorkspaceSection, SupervisorReview, UserProfile } from "@/types/database";
+import { formatBriefTitle } from "@/lib/marketplace";
 
 interface SupervisorWorkspacePageProps {
   params: Promise<{ workspaceId: string }>;
@@ -185,6 +186,7 @@ export default async function SupervisorWorkspacePage({ params }: SupervisorWork
   const topicChapterReviewLocked = isFinalReviewPending || workspace.final_project_status === "approved";
 
   const levelLabel = workspace.level === "craft" ? "Certificate" : "Diploma";
+  const briefTitle = workspace.title ? formatBriefTitle(workspace.title) : "Untitled Project";
   const typeLabel =
     workspace.workspace_type === "trade_fabrication"
       ? "Food Science Formulation"
@@ -207,7 +209,7 @@ export default async function SupervisorWorkspacePage({ params }: SupervisorWork
               <span className="rounded-lg bg-indigo-50 p-2 text-indigo-700"><ListTree className="h-4 w-4" /></span>
               <div><h2 className="text-sm font-semibold tracking-tight">Review outline</h2><p className="text-[10px] text-slate-500">Chapters and sections</p></div>
             </div>
-            <p className="mt-3 line-clamp-2 text-xs font-medium leading-snug text-slate-700">{workspace.title || "Untitled project"}</p>
+            <p className="bp-project-title mt-3 line-clamp-2 text-xs leading-snug" title={workspace.title || undefined}>{briefTitle}</p>
           </div>
           <div className="flex-1 overflow-y-auto p-2.5">
             <ReviewContentsLinks chapters={manuscriptChapters} />
@@ -225,7 +227,8 @@ export default async function SupervisorWorkspacePage({ params }: SupervisorWork
             </div>
           </details>
       <PageHeaderCard
-        title={workspace.title || "Untitled Project"}
+        title={briefTitle}
+        titleVariant="project"
         subtitle={`${workspace.student?.full_name || "Candidate"} · ${workspace.course} (${levelLabel})`}
         breadcrumbs={[]}
         compact
@@ -371,7 +374,7 @@ export default async function SupervisorWorkspacePage({ params }: SupervisorWork
           </div>
           <ManuscriptReader
             workspaceId={workspaceId}
-            title={workspace.title || "Untitled Project"}
+            title={briefTitle}
             institution={workspace.institution?.name || "TVET College / KMTC"}
             candidate={workspace.student?.full_name || "Candidate"}
             admissionNumber={workspace.student?.admission_number || "No Admission No"}

@@ -14,7 +14,7 @@ import {
   Layers,
 } from "lucide-react";
 import type { Project } from "@/types/database";
-import { getExactBusinessTitle } from "@/lib/marketplace";
+import { formatBriefTitle } from "@/lib/marketplace";
 import { AdminProductEditModal } from "./AdminProductEditModal";
 import { updateProjectStatus } from "@/app/admin/actions";
 import { AmazonPrice } from "@/components/ui/AmazonPrice";
@@ -35,10 +35,10 @@ export function AdminProjectsManager({
 
   // Filter projects
   const filteredProjects = projects.filter((project) => {
-    const exactTitle = getExactBusinessTitle(project.title);
+    const briefTitle = formatBriefTitle(project.title);
     const matchesSearch =
       project.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      exactTitle.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      briefTitle.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (project.category || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
       (project.profiles?.full_name || "").toLowerCase().includes(searchQuery.toLowerCase());
 
@@ -191,11 +191,11 @@ export function AdminProjectsManager({
                     {/* Title */}
                     <td className="py-2.5 px-3 max-w-md xl:max-w-xl 2xl:max-w-2xl">
                       <span
-                        className="font-semibold text-slate-900 hover:text-[#092B68] transition-colors cursor-pointer text-xs sm:text-[13px] tracking-tight leading-snug"
+                        className="bp-project-title hover:text-indigo-700 transition-colors cursor-pointer text-[13px] sm:text-[13.5px] leading-snug"
                         onClick={() => handleOpenSetup(p)}
                         title={p.title}
                       >
-                        {getExactBusinessTitle(p.title)}
+                        {formatBriefTitle(p.title)}
                       </span>
                     </td>
 

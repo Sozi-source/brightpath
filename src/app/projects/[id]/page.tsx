@@ -10,7 +10,7 @@ import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { AmazonPrice } from "@/components/ui/AmazonPrice";
 import { StructuredDescription } from "@/components/ui/StructuredDescription";
 import { createClient } from "@/lib/supabase/server";
-import { getMaterialTypeLabel, getExactBusinessTitle } from "@/lib/marketplace";
+import { getMaterialTypeLabel, formatBriefTitle } from "@/lib/marketplace";
 import { getCanvasPalette } from "@/lib/canvasTheme";
 import { SITE_URL } from "@/lib/seo";
 import type { UserProfile } from "@/types/database";
@@ -35,30 +35,30 @@ export async function generateMetadata({
     };
   }
 
-  const exactTitle = getExactBusinessTitle(product.title);
+  const briefTitle = formatBriefTitle(product.title);
   const typeLabel = getMaterialTypeLabel(product.material_type);
   const description = (
     product.description ||
-    `${exactTitle} — Verified Kenya TVET ${typeLabel} available for instant download on TVET Hub.`
+    `${briefTitle} — Verified Kenya TVET ${typeLabel} available for instant download on TVET Hub.`
   )
     .replace(/\s+/g, " ")
     .slice(0, 160);
   const coverUrl = product.cover_path ? `${SITE_URL}/api/projects/${product.id}/cover` : undefined;
 
   return {
-    title: `${exactTitle} — ${typeLabel}`,
+    title: `${briefTitle} — ${typeLabel}`,
     description,
     alternates: { canonical: `/projects/${product.id}` },
     openGraph: {
-      title: exactTitle,
+      title: briefTitle,
       description,
       url: `${SITE_URL}/projects/${product.id}`,
       type: "website",
-      ...(coverUrl ? { images: [{ url: coverUrl, alt: exactTitle }] } : {}),
+      ...(coverUrl ? { images: [{ url: coverUrl, alt: briefTitle }] } : {}),
     },
     twitter: {
       card: coverUrl ? "summary_large_image" : "summary",
-      title: exactTitle,
+      title: briefTitle,
       description,
       ...(coverUrl ? { images: [coverUrl] } : {}),
     },
@@ -114,7 +114,7 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
     : product.title.toLowerCase().includes("craft") || product.title.toLowerCase().includes("certificate")
     ? "Craft Certificate"
     : "Diploma";
-  const exactTitle = getExactBusinessTitle(product.title);
+  const briefTitle = formatBriefTitle(product.title);
   const productPalette = getCanvasPalette(product.title || product.id);
 
   const extension = product.file_path.startsWith("workspace-export:")
@@ -124,8 +124,8 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
   const productJsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
-    name: exactTitle,
-    description: (product.description || `${exactTitle} — Verified Kenya TVET learning resource.`)
+    name: briefTitle,
+    description: (product.description || `${briefTitle} — Verified Kenya TVET learning resource.`)
       .replace(/\s+/g, " ")
       .slice(0, 500),
     category: product.category || getMaterialTypeLabel(product.material_type),
@@ -164,7 +164,7 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
           <ChevronRight className="h-3.5 w-3.5 text-slate-300 shrink-0" />
           <Link href="/projects" className="hover:text-slate-900 transition-colors">Marketplace</Link>
           <ChevronRight className="h-3.5 w-3.5 text-slate-300 shrink-0" />
-          <span className="font-semibold text-slate-800 truncate max-w-[240px] sm:max-w-md">{exactTitle}</span>
+          <span className="font-title font-normal text-slate-700 truncate max-w-[240px] sm:max-w-md" title={product.title}>{briefTitle}</span>
         </nav>
         <Link
           href="/projects"
@@ -198,8 +198,8 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
                       </div>
 
                       <div className="relative z-10 my-auto text-center px-2 py-1">
-                        <p className="text-[13.5px] sm:text-[14px] font-bold tracking-tight !text-white line-clamp-3 leading-snug drop-shadow-sm">
-                          {exactTitle}
+                        <p className="font-title text-[13.5px] sm:text-[14px] font-normal tracking-tight !text-white line-clamp-3 leading-snug drop-shadow-sm">
+                          {briefTitle}
                         </p>
                         {levelLabel && (
                           <span className="inline-block mt-2 px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-xs text-[8.5px] font-semibold tracking-wider uppercase !text-white border border-white/30 shadow-2xs">
@@ -223,8 +223,8 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
                         </span>
                       </div>
                       <div className="relative z-10 my-auto text-center px-2 py-1">
-                        <p className="text-[13.5px] font-bold tracking-tight !text-white line-clamp-3 leading-snug drop-shadow-sm">
-                          {exactTitle}
+                        <p className="font-title text-[13.5px] font-normal tracking-tight !text-white line-clamp-3 leading-snug drop-shadow-sm">
+                          {briefTitle}
                         </p>
                       </div>
                       <div className="relative z-10 flex items-center justify-between text-[8px] font-mono !text-teal-100 px-1 border-t border-white/20 pt-1 font-semibold">
@@ -275,7 +275,7 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
                     <CheckCircle2 className="h-3 w-3" /> In Stock · Instant Download
                   </span>
                 </div>
-                <h1 className="mt-3 text-xl sm:text-2xl font-semibold leading-snug tracking-tight text-[#0f1111]">{exactTitle}</h1>
+                <h1 className="bp-project-title mt-3 text-xl sm:text-2xl leading-snug" title={product.title}>{briefTitle}</h1>
                 <p className="mt-1.5 text-xs text-[#565959]">By <span className="text-[#007185] hover:underline cursor-pointer font-medium">{publisherName}</span></p>
                 <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs text-[#565959]">
                   <span className="inline-flex items-center gap-1 font-semibold text-[#0f1111]"><Star className="h-4 w-4 fill-[#ffa41c] text-[#de7921]" />{reviewCount ? average.toFixed(1) : "New"}{reviewCount > 0 && <span className="font-normal text-[#007185] hover:underline">({reviewCount} customer reviews)</span>}</span>
@@ -307,7 +307,7 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
                   </div> : <div className="flex flex-wrap items-center gap-2">
                     <AddToCartButton
                       projectId={product.id}
-                      title={product.title}
+                      title={briefTitle}
                       priceKes={Number(product.price_kes || 0)}
                       materialType={product.material_type}
                       disabled={isOwner}
@@ -315,7 +315,7 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
                     />
                     <BuyButton
                       projectId={product.id}
-                      title={product.title}
+                      title={briefTitle}
                       priceKes={Number(product.price_kes || 0)}
                       isOwner={isOwner}
                       hasAccount={Boolean(user?.email)}
@@ -370,7 +370,7 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
 
               <div className="divide-y divide-slate-100">
                 {relatedProducts.map((item, idx) => {
-                  const relTitle = getExactBusinessTitle(item.title);
+                  const relTitle = formatBriefTitle(item.title);
                   const palette = getCanvasPalette(item.title || item.id, idx);
                   return (
                     <Link
@@ -379,12 +379,12 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
                       className="w-full text-left py-2.5 group flex items-start gap-2.5 transition-colors hover:bg-slate-50/70 -mx-1 px-1 rounded-md block"
                     >
                       <div
-                        className={`h-8 w-8 rounded shrink-0 flex items-center justify-center text-white text-[10px] font-mono font-bold bg-gradient-to-br ${palette.bgGradient}`}
+                        className={`h-8 w-8 rounded shrink-0 flex items-center justify-center text-white text-[10px] font-mono font-semibold bg-gradient-to-br ${palette.bgGradient}`}
                       >
                         TH
                       </div>
                       <div className="min-w-0 flex-1">
-                        <h3 className="text-xs font-semibold text-slate-800 group-hover:text-[#087f8c] line-clamp-1 transition-colors">
+                        <h3 className="bp-project-title text-xs group-hover:text-[#087f8c] line-clamp-1 transition-colors" title={item.title}>
                           {relTitle}
                         </h3>
                         <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">

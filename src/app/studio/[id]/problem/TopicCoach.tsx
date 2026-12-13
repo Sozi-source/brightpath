@@ -7,6 +7,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import type { TopicNarrowingOption, TopicNarrowingResult } from "@/lib/studio/aiEngine";
+import { formatBriefTitle } from "@/lib/marketplace";
 
 interface TopicCoachProps {
   workspaceId: string;
@@ -146,8 +147,8 @@ export function TopicCoach({
                 }`}
               >
                 <div className="space-y-1.5">
-                  <h3 className="text-sm font-semibold text-slate-900 leading-snug">
-                    {opt.title}
+                  <h3 className="bp-project-title text-sm leading-snug" title={opt.title}>
+                    {formatBriefTitle(opt.title)}
                   </h3>
                   <p className="text-xs text-slate-500 line-clamp-3">
                     {opt.businessConcept || opt.problemSummary}

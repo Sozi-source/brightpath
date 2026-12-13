@@ -13,6 +13,7 @@ import { PageHeaderCard } from "@/components/layout/PageHeaderCard";
 import { hasStudioAccess } from "@/lib/studio/access";
 import { ChevronLeft, Sparkles } from "lucide-react";
 import type { UserProfile } from "@/types/database";
+import { formatBriefTitle } from "@/lib/marketplace";
 
 interface ProblemFinderPageProps {
   params: Promise<{ id: string }>;
@@ -81,14 +82,16 @@ export default async function ProblemFinderPage({ params }: ProblemFinderPagePro
       ? "Nutrition Research"
       : "Nutrition Enterprise";
 
+  const briefTitle = workspace.title ? formatBriefTitle(workspace.title) : "";
+
   return (
     <AppShell
       user={user}
       profile={profile}
       activeContextTitle={
         workspace.workspace_type === "business_plan"
-          ? `Business Plan: ${workspace.title || "Concept Formulation"}`
-          : `Topic: ${workspace.title || "Formulation"}`
+          ? `Business Plan: ${briefTitle || "Concept Formulation"}`
+          : `Topic: ${briefTitle || "Formulation"}`
       }
     >
       <PageHeaderCard
@@ -100,7 +103,7 @@ export default async function ProblemFinderPage({ params }: ProblemFinderPagePro
         breadcrumbs={[
           { label: "Home", href: "/" },
           { label: "Project Studio", href: "/studio" },
-          { label: workspace.title || "Overview", href: `/studio/${workspaceId}` },
+          { label: briefTitle || "Overview", href: `/studio/${workspaceId}` },
           {
             label: workspace.workspace_type === "business_plan" ? "Business Plan Concept" : "Topic",
             active: true,

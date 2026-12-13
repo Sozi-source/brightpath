@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { CheckoutPaymentModal } from "@/components/payments/CheckoutPaymentModal";
+import { formatBriefTitle } from "@/lib/marketplace";
 
 interface UnlockExportModalProps {
   workspaceId: string;
@@ -68,7 +69,7 @@ export function UnlockExportModal({ workspaceId, businessTitle }: UnlockExportMo
               </h2>
               <p className="text-xs text-slate-600 leading-relaxed">
                 Download your complete Microsoft Word (.docx) copy of{" "}
-                <span className="font-semibold text-slate-800">&ldquo;{businessTitle}&rdquo;</span> with all your personal and institutional details in place.
+                <span className="font-title font-normal text-slate-700">&ldquo;{formatBriefTitle(businessTitle)}&rdquo;</span> with all your personal and institutional details in place.
               </p>
             </div>
 
@@ -140,7 +141,7 @@ export function UnlockExportModal({ workspaceId, businessTitle }: UnlockExportMo
       <CheckoutPaymentModal
         isOpen={checkoutOpen}
         onClose={() => setCheckoutOpen(false)}
-        title={`Unlock Word Export: ${businessTitle}`}
+        title={`Unlock Word Export: ${formatBriefTitle(businessTitle)}`}
         amountKes={350}
         initialMethod={preferredMethod}
         workspaceId={workspaceId}

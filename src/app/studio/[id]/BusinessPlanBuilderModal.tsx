@@ -33,6 +33,7 @@ import {
   correctBusinessPlanLocationClaimsAction,
   reviewBusinessPlanDocumentAction,
 } from "@/app/studio/actions";
+import { formatBriefTitle } from "@/lib/marketplace";
 
 interface BusinessPlanBuilderModalProps {
   workspaceId: string;
@@ -673,8 +674,8 @@ export function BusinessPlanBuilderModal({
                               </div>
                             </div>
 
-                            <h5 className="text-xs font-semibold text-slate-900 leading-tight">
-                              {v.title}
+                            <h5 className="bp-project-title text-xs leading-tight" title={v.title}>
+                              {formatBriefTitle(v.title)}
                             </h5>
                             <p className="text-[11px] text-slate-500 truncate">
                               {v.defaultSpecs.primaryProduct || v.tagline}
@@ -704,8 +705,9 @@ export function BusinessPlanBuilderModal({
                   {/* Summary of Active Specifications */}
                   <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-800">
-                        Active Selected Enterprise: {specs.businessName}
+                      <span className="text-xs font-medium text-slate-700">
+                        Active Selected Enterprise:{" "}
+                        <span className="bp-project-title">{specs.businessName ? formatBriefTitle(specs.businessName) : ""}</span>
                       </span>
                       <button
                         type="button"

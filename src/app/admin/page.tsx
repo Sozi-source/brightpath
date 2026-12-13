@@ -24,6 +24,7 @@ import type {
   ContentReport,
 } from "@/types/database";
 import { AdminProjectsManager } from "@/components/admin/AdminProjectsManager";
+import { formatBriefTitle } from "@/lib/marketplace";
 
 export default async function AdminPage() {
   await connection();
@@ -105,7 +106,7 @@ export default async function AdminPage() {
       <div className="fixed inset-x-0 top-16 z-30 border-b border-slate-200/80 bg-white/95 px-4 py-2.5 shadow-2xs backdrop-blur-md md:left-60 sm:px-6 lg:px-8 xl:px-10">
         <div className="w-full flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 sm:gap-3">
           <div className="flex items-center gap-2">
-            <h1 className="text-sm sm:text-base font-bold tracking-tight text-slate-900">
+            <h1 className="text-sm sm:text-base font-semibold tracking-tight text-slate-900">
               Administration
             </h1>
             <span className="text-[9.5px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold border border-slate-200/60">
@@ -120,8 +121,8 @@ export default async function AdminPage() {
                 <GraduationCap className="h-3.5 w-3.5" />
               </span>
               <div className="min-w-0">
-                <div className="text-[9.5px] font-bold uppercase tracking-wider text-teal-900/70">Students</div>
-                <div className="text-xs sm:text-[13px] font-bold text-slate-900 tabular-nums leading-tight">{studentCount}</div>
+                <div className="text-[9.5px] font-semibold uppercase tracking-wider text-teal-900/70">Students</div>
+                <div className="text-xs sm:text-[13px] font-semibold text-slate-900 tabular-nums leading-tight">{studentCount}</div>
               </div>
             </div>
 
@@ -130,8 +131,8 @@ export default async function AdminPage() {
                 <Layers className="h-3.5 w-3.5" />
               </span>
               <div className="min-w-0">
-                <div className="text-[9.5px] font-bold uppercase tracking-wider text-indigo-900/70">Business Plans</div>
-                <div className="text-xs sm:text-[13px] font-bold text-slate-900 tabular-nums leading-tight">{projectsList.length}</div>
+                <div className="text-[9.5px] font-semibold uppercase tracking-wider text-indigo-900/70">Business Plans</div>
+                <div className="text-xs sm:text-[13px] font-semibold text-slate-900 tabular-nums leading-tight">{projectsList.length}</div>
               </div>
             </div>
 
@@ -140,8 +141,8 @@ export default async function AdminPage() {
                 <AlertCircle className="h-3.5 w-3.5" />
               </span>
               <div className="min-w-0">
-                <div className="text-[9.5px] font-bold uppercase tracking-wider text-amber-900/70">Pending Review</div>
-                <div className="text-xs sm:text-[13px] font-bold text-slate-900 tabular-nums leading-tight">{pendingProjects.length}</div>
+                <div className="text-[9.5px] font-semibold uppercase tracking-wider text-amber-900/70">Pending Review</div>
+                <div className="text-xs sm:text-[13px] font-semibold text-slate-900 tabular-nums leading-tight">{pendingProjects.length}</div>
               </div>
             </div>
 
@@ -150,8 +151,8 @@ export default async function AdminPage() {
                 <Coins className="h-3.5 w-3.5" />
               </span>
               <div className="min-w-0">
-                <div className="text-[9.5px] font-bold uppercase tracking-wider text-emerald-900/70">Total Sales</div>
-                <div className="text-xs sm:text-[13px] font-bold text-slate-900 tabular-nums leading-tight">
+                <div className="text-[9.5px] font-semibold uppercase tracking-wider text-emerald-900/70">Total Sales</div>
+                <div className="text-xs sm:text-[13px] font-semibold text-slate-900 tabular-nums leading-tight">
                   KES {totalVolumeKES.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                 </div>
               </div>
@@ -220,8 +221,8 @@ export default async function AdminPage() {
                     className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 text-xs"
                   >
                     <div className="min-w-0">
-                      <div className="font-semibold text-slate-900 truncate">
-                        {ws.title || "Studio Workspace"}
+                      <div className="bp-project-title text-[13px] truncate" title={ws.title || undefined}>
+                        {ws.title ? formatBriefTitle(ws.title) : "Studio Workspace"}
                       </div>
                       <div className="text-[11px] text-slate-500 font-mono">
                         Code: {req?.code || "—"} · {req?.phone || "—"} · KES {req?.amount_kes ?? 350}

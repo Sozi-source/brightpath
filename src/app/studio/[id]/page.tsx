@@ -34,6 +34,7 @@ import { resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/b
 import { UnlockExportModal } from "./UnlockExportModal";
 import { StudioDownloadModal } from "./StudioDownloadModal";
 import { verifyWorkspaceUnlockWithPaystack } from "@/lib/paystack";
+import { formatBriefTitle } from "@/lib/marketplace";
 
 interface WorkspaceOverviewPageProps {
   params: Promise<{ id: string }>;
@@ -204,11 +205,9 @@ export default async function WorkspaceOverviewPage({
       })
     )?.chapterKey || chapterGroups[0]?.chapterKey;
 
-  const cleanBusinessTitle = (
+  const cleanBusinessTitle = formatBriefTitle(
     workspace.title || (isBusiness ? "Untitled Business Enterprise" : "Untitled Project Workspace")
-  )
-    .replace(/^business\s+plan\s+for\s+/i, "")
-    .trim();
+  );
 
   const rawInst = profile?.institutions as unknown;
   const institutionName =
@@ -221,7 +220,7 @@ export default async function WorkspaceOverviewPage({
   const sidebarWorkspaces: SidebarWorkspaceItem[] = [
     {
       id: workspace.id,
-      title: workspace.title || "Untitled project",
+      title: workspace.title ? formatBriefTitle(workspace.title) : "Untitled project",
       typeLabel: isBusiness ? "Business Plan" : "Research Project",
       status: isApproved ? "approved" : isPending ? "pending" : "draft",
       completedSections: completedDefinedSections,
@@ -405,7 +404,7 @@ export default async function WorkspaceOverviewPage({
                 {workspace.student_id === user.id && (
                   <DeleteDraftButton
                     workspaceId={workspaceId}
-                    title={workspace.title}
+                    title={cleanBusinessTitle}
                     redirectAfter
                     compact
                   />
@@ -423,7 +422,7 @@ export default async function WorkspaceOverviewPage({
                     ? "TRADE FABRICATION"
                     : "RESEARCH PROJECT"}
                 </div>
-                <h1 className="text-base sm:text-lg font-semibold text-slate-900 tracking-tight leading-snug">
+                <h1 className="bp-project-title text-lg sm:text-xl leading-snug" title={workspace.title || undefined}>
                   {cleanBusinessTitle}
                 </h1>
               </div>

@@ -17,6 +17,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import type { ProjectWorkspace, UserProfile } from "@/types/database";
+import { formatBriefTitle } from "@/lib/marketplace";
 
 export default async function SupervisorPage() {
   await connection();
@@ -204,8 +205,8 @@ export default async function SupervisorPage() {
                       </div>
 
                       <div className="border-l-2 border-indigo-500 pl-3">
-                        <p className="text-sm font-semibold leading-snug text-slate-900">
-                          {ws.title || ws.problem_area || "Topic under ideation"}
+                        <p className="bp-project-title text-[14px] leading-snug" title={ws.title || undefined}>
+                          {ws.title ? formatBriefTitle(ws.title) : ws.problem_area || "Topic under ideation"}
                         </p>
                       </div>
 

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type { PublicTillConfig } from "@/lib/mpesaTill";
 import { useCart } from "@/components/cart/CartProvider";
+import { formatBriefTitle } from "@/lib/marketplace";
 
 export interface CheckoutPaymentModalProps {
   isOpen: boolean;
@@ -96,6 +97,12 @@ function CheckoutPaymentModalBody({
       }
     };
   }, []);
+
+  const displayTitle = /^cart\s+checkout\b/i.test(title)
+    ? title
+    : /^unlock\s+word\s+export\s*:\s*/i.test(title)
+    ? `Unlock Word Export: ${formatBriefTitle(title.replace(/^unlock\s+word\s+export\s*:\s*/i, ""))}`
+    : formatBriefTitle(title);
 
   const isBusy = isProcessingPaystack || isSubmittingTill || Boolean(stkWaitingMessage);
 
@@ -301,8 +308,8 @@ function CheckoutPaymentModalBody({
               <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 Checkout
               </div>
-              <h2 className="mt-0.5 text-base font-semibold text-slate-900 tracking-tight truncate">
-                {title}
+              <h2 className="bp-project-title mt-0.5 text-base truncate" title={title}>
+                {displayTitle}
               </h2>
               <div className="mt-1 font-mono text-lg font-semibold text-[#092B68]">
                 KES {Math.round(amountKes).toLocaleString()}

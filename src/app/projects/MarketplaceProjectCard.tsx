@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Star } from "lucide-react";
 import type { Project } from "@/types/database";
-import { getMaterialTypeLabel, getShortCardTitle } from "@/lib/marketplace";
+import { getMaterialTypeLabel, formatBriefTitle } from "@/lib/marketplace";
 import { BuyButton } from "@/components/BuyButton";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { AmazonPrice } from "@/components/ui/AmazonPrice";
@@ -106,7 +106,7 @@ export function MarketplaceProjectCard({
     ? "Research Project"
     : project.category || "Study Resource";
 
-  const cardTitle = getShortCardTitle(project.title);
+  const cardTitle = formatBriefTitle(project.title);
 
   const currentPrice = Number(project.price_kes) || 0;
   const origPrice = Number(project.original_price_kes) || 0;
@@ -163,7 +163,7 @@ export function MarketplaceProjectCard({
             )}
             <h3
               title={project.title}
-              className={`text-[12.5px] sm:text-[13px] font-semibold leading-snug tracking-tight text-[#0f294a] ${theme.hoverTitle} line-clamp-2 transition-colors min-h-[36px]`}
+              className={`bp-project-title text-[13px] sm:text-[13.5px] leading-snug ${theme.hoverTitle} line-clamp-2 transition-colors min-h-[36px]`}
             >
               {cardTitle}
             </h3>
@@ -195,7 +195,7 @@ export function MarketplaceProjectCard({
           >
             <AddToCartButton
               projectId={project.id}
-              title={project.title}
+              title={cardTitle}
               priceKes={Number(project.price_kes || 0)}
               materialType={project.material_type}
               disabled={viewerId === project.trainer_id}
@@ -203,7 +203,7 @@ export function MarketplaceProjectCard({
             />
             <BuyButton
               projectId={project.id}
-              title={project.title}
+              title={cardTitle}
               priceKes={Number(project.price_kes || 0)}
               isOwner={viewerId === project.trainer_id}
               hasAccount={viewerHasAccount}

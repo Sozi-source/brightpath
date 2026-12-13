@@ -10,6 +10,7 @@ import { submitProjectReview } from "./actions";
 import { claimGuestOrdersForUser, verifyTransactionWithPaystack } from "@/lib/paystack";
 import { PersonalizeDocumentModal } from "./PersonalizeDocumentModal";
 import { StructuredDescription } from "@/components/ui/StructuredDescription";
+import { formatBriefTitle } from "@/lib/marketplace";
 
 interface PurchasedProjectOrder extends Order {
   projects?: Project | null;
@@ -129,8 +130,8 @@ export default async function LibraryPage({
                   key={pending.id}
                   className="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-800"
                 >
-                  <span className="truncate font-medium">
-                    {projTitle || "Digital Resource"}
+                  <span className="truncate font-title font-normal text-slate-700" title={projTitle || undefined}>
+                    {projTitle ? formatBriefTitle(projTitle) : "Digital Resource"}
                   </span>
                   <span className="font-mono text-[11px]">
                     {pending.paystack_reference} · KES{" "}
@@ -179,8 +180,8 @@ export default async function LibraryPage({
                     </span>
                   </div>
 
-                  <h3 className="font-bold text-base text-slate-900 leading-snug">
-                    {project.title}
+                  <h3 className="bp-project-title text-base leading-snug" title={project.title}>
+                    {formatBriefTitle(project.title)}
                   </h3>
                   <StructuredDescription
                     text={project.description}
@@ -222,7 +223,7 @@ export default async function LibraryPage({
                 {project.file_path?.startsWith("workspace-export:") && (
                   <PersonalizeDocumentModal
                     projectId={project.id}
-                    projectTitle={project.title}
+                    projectTitle={formatBriefTitle(project.title)}
                     defaultFullName={profile?.full_name || ""}
                     defaultAdmissionNumber={profile?.admission_number || ""}
                     defaultInstitution={

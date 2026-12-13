@@ -9,6 +9,7 @@ import { isBusinessPlanProviderConfigured } from "@/lib/studio/businessPlanGener
 import type { ProjectWorkspace } from "@/types/database";
 import { StudioAccessGate } from "../StudioAccessGate";
 import { DraftUploadClient } from "./DraftUploadClient";
+import { formatBriefTitle } from "@/lib/marketplace";
 
 export default async function UploadDraftPage() {
   await connection();
@@ -72,7 +73,7 @@ export default async function UploadDraftPage() {
 
     return {
       id: ws.id,
-      title: ws.title || "Untitled project",
+      title: ws.title ? formatBriefTitle(ws.title) : "Untitled project",
       typeLabel,
       status,
       completedSections,

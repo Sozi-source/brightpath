@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { BookOpen, Sparkles, Loader2, CheckCircle2 } from "lucide-react";
 import { buildCompleteResearchProjectAction } from "../actions";
 import { RESEARCH_TOPIC_CATALOGUE, findBestResearchBlueprint } from "@/lib/studio/researchTopics";
+import { formatBriefTitle } from "@/lib/marketplace";
 
 interface ResearchBuilderButtonProps {
   workspaceId: string;
@@ -60,7 +61,7 @@ export function ResearchBuilderButton({
       >
         {RESEARCH_TOPIC_CATALOGUE.map((t) => (
           <option key={t.id} value={t.id}>
-            {t.title}
+            {formatBriefTitle(t.title)}
           </option>
         ))}
       </select>

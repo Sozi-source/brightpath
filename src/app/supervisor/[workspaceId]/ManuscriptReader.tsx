@@ -163,7 +163,7 @@ export function ManuscriptReader({
           <article onMouseUp={(event) => captureSelection(event.currentTarget)} onKeyUp={(event) => captureSelection(event.currentTarget)} className="rounded-lg border border-slate-200 bg-white px-5 py-7 shadow-xs sm:px-10 sm:py-10">
             <header className="mb-8 border-b-2 border-slate-200 pb-6">
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-600">{institution}</p>
-              <h1 className="mt-3 text-xl font-semibold leading-snug tracking-tight text-slate-900 sm:text-2xl">{title}</h1>
+              <h1 className="bp-project-title mt-3 text-xl leading-snug sm:text-2xl">{title}</h1>
               <p className="mt-3 text-sm font-semibold text-slate-800">{candidate} <span className="font-normal text-slate-500">({admissionNumber})</span></p>
               <p className="mt-1 text-xs text-slate-600">{course} <span aria-hidden="true">·</span> {level} Level <span aria-hidden="true">·</span> {planType}</p>
               <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-semibold text-slate-700">

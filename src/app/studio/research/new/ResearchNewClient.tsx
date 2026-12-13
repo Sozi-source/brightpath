@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BookOpen, Sparkles, Loader2, ArrowLeft, Database } from "lucide-react";
 import { RESEARCH_TOPIC_CATALOGUE } from "@/lib/studio/researchTopics";
 import { createAndBuildResearchWorkspace } from "../../actions";
+import { formatBriefTitle } from "@/lib/marketplace";
 
 interface ResearchNewClientProps {
   isAdmin: boolean;
@@ -176,7 +177,7 @@ export function ResearchNewClient({
               >
                 {filteredTopics.map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.title}
+                    {formatBriefTitle(t.title)}
                   </option>
                 ))}
               </select>
@@ -195,7 +196,7 @@ export function ResearchNewClient({
                 type="text"
                 value={customTitle}
                 onChange={(e) => setCustomTitle(e.target.value)}
-                placeholder={selectedTopic.title}
+                placeholder={formatBriefTitle(selectedTopic.title)}
                 className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400"
               />
             </label>

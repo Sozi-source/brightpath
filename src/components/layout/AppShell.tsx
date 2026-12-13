@@ -7,6 +7,7 @@ import { logout } from "@/app/(auth)/actions";
 import { BrandIcon, type BrandIconName } from "@/components/ui/BrandIcon";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { useCart } from "@/components/cart/CartProvider";
+import { formatBriefTitle } from "@/lib/marketplace";
 import {
   LayoutGrid,
   Home,
@@ -582,7 +583,7 @@ export function AppShell({
                                 ) : (
                                   <FileText className="h-3.5 w-3.5 shrink-0 text-teal-600" />
                                 )}
-                                <span className="truncate">{ws.title}</span>
+                                <span className="font-title font-normal truncate">{formatBriefTitle(ws.title)}</span>
                               </span>
                               <span className="shrink-0 font-mono text-[11px] text-slate-600">
                                 {ws.progressPct}%

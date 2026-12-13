@@ -40,6 +40,7 @@ import {
 import { NUTRITION_VENTURES, type NutritionVentureDefinition } from "@/lib/studio/catalog/nutritionVentures";
 import { createWorkspace } from "@/app/studio/actions";
 import { getCanvasPalette } from "@/lib/canvasTheme";
+import { formatBriefTitle } from "@/lib/marketplace";
 
 interface ProjectAreaCatalogProps {
   candidateName?: string;
@@ -232,7 +233,7 @@ export function ProjectAreaCatalog({
       : 0;
   const DetailCategoryIcon = detailVenture ? GROUP_VISUALS[detailVenture.group].Icon : null;
   const ventureNarrative = detailVenture ? getVentureProblemAndGap(detailVenture) : null;
-  const detailBusinessName = detailVenture?.defaultSpecs.businessName || detailVenture?.title || "Enterprise";
+  const detailBusinessName = formatBriefTitle(detailVenture?.defaultSpecs.businessName || detailVenture?.title || "Enterprise");
 
   const relatedVentures = useMemo(() => {
     if (!detailVenture) return [];
@@ -357,7 +358,7 @@ export function ProjectAreaCatalog({
                           className="w-full text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087f8c] rounded"
                           title={venture.title}
                         >
-                          <h4 className="font-semibold text-[15px] leading-snug tracking-tight text-slate-900 group-hover:text-[#087f8c] transition-colors line-clamp-2 min-h-[42px]">
+                          <h4 className="bp-project-title text-[15px] leading-snug group-hover:text-[#087f8c] transition-colors line-clamp-2 min-h-[42px]">
                             {shortName}
                           </h4>
                           <p className="mt-1.5 text-xs font-medium text-slate-600 truncate">
@@ -447,7 +448,7 @@ export function ProjectAreaCatalog({
                         </div>
 
                         <div className="relative z-10 my-auto text-center px-2 py-1">
-                          <p className="text-[13.5px] sm:text-[14px] font-bold tracking-tight !text-white line-clamp-3 leading-snug drop-shadow-sm font-sans">
+                          <p className="font-title text-[13.5px] sm:text-[14px] font-normal tracking-tight !text-white line-clamp-3 leading-snug drop-shadow-sm">
                             {detailBusinessName}
                           </p>
                           <span className="inline-block mt-2 px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-xs text-[8.5px] font-semibold tracking-wider uppercase !text-white border border-white/30 shadow-2xs">
@@ -537,7 +538,7 @@ export function ProjectAreaCatalog({
                       </span>
                     </div>
 
-                    <h1 className="mt-3 text-xl sm:text-2xl font-semibold leading-snug tracking-tight text-[#0f1111]">
+                    <h1 className="bp-project-title mt-3 text-xl sm:text-2xl leading-snug">
                       {detailBusinessName}
                     </h1>
 
@@ -686,7 +687,7 @@ export function ProjectAreaCatalog({
 
                   <div className="divide-y divide-slate-100">
                     {relatedVentures.map((item) => {
-                      const itemTitle = item.defaultSpecs.businessName || item.title;
+                      const itemTitle = formatBriefTitle(item.defaultSpecs.businessName || item.title);
                       const palette = getCanvasPalette(item.id || item.number);
                       return (
                         <button
@@ -701,12 +702,12 @@ export function ProjectAreaCatalog({
                           className="w-full text-left py-2.5 group flex items-start gap-2.5 transition-colors cursor-pointer hover:bg-slate-50/70 -mx-1 px-1 rounded-md"
                         >
                           <div
-                            className={`h-8 w-8 rounded shrink-0 flex items-center justify-center text-white text-[10px] font-mono font-bold bg-gradient-to-br ${palette.bgGradient}`}
+                            className={`h-8 w-8 rounded shrink-0 flex items-center justify-center text-white text-[10px] font-mono font-semibold bg-gradient-to-br ${palette.bgGradient}`}
                           >
                             #{item.number}
                           </div>
                           <div className="min-w-0 flex-1">
-                            <h3 className="text-xs font-semibold text-slate-800 group-hover:text-[#087f8c] line-clamp-1 transition-colors">
+                            <h3 className="bp-project-title text-xs group-hover:text-[#087f8c] line-clamp-1 transition-colors">
                               {itemTitle}
                             </h3>
                             <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
@@ -738,8 +739,8 @@ export function ProjectAreaCatalog({
                   </span>
                   <span className="text-xs text-slate-500 font-medium">{selectedVenture.groupName}</span>
                 </div>
-                <h3 className="mt-1 text-base font-semibold text-slate-900 tracking-tight">
-                  {selectedVenture.title}
+                <h3 className="bp-project-title mt-1 text-base">
+                  {formatBriefTitle(selectedVenture.title)}
                 </h3>
               </div>
               <button

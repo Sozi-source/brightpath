@@ -17,7 +17,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import type { Project, ContentStatus } from "@/types/database";
-import { MARKETPLACE_MATERIAL_TYPES, type MarketplaceMaterialType } from "@/lib/marketplace";
+import { MARKETPLACE_MATERIAL_TYPES, formatBriefTitle, type MarketplaceMaterialType } from "@/lib/marketplace";
 import { adminUpdateMarketplaceProduct, adminDeleteMarketplaceProduct } from "@/app/admin/actions";
 
 interface AdminProductEditModalProps {
@@ -294,8 +294,8 @@ export function AdminProductEditModal({
                         </span>
                       </div>
                       <div className="relative z-10 my-auto text-center px-1">
-                        <p className="text-[10px] font-bold !text-white line-clamp-3 leading-snug drop-shadow-sm">
-                          {(title || "Business Plan").replace(/^business\s+plan\s+(for|on|of|:|-)?\s*/i, "").trim() || title || "Business Plan"}
+                        <p className="font-title text-[10px] font-normal !text-white line-clamp-3 leading-snug drop-shadow-sm">
+                          {formatBriefTitle(title || "Business Plan")}
                         </p>
                       </div>
                       <div className="relative z-10 border-t border-white/20 pt-1 flex items-center justify-between text-[7.5px] !text-teal-100 font-mono px-0.5 font-semibold">
@@ -451,9 +451,14 @@ export function AdminProductEditModal({
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="block w-full px-3 py-2 text-xs font-semibold text-slate-900 border border-slate-300 rounded-lg focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none"
+                  className="block w-full px-3 py-2 text-xs font-normal text-slate-700 border border-slate-300 rounded-lg focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none"
                   placeholder="e.g. Business Plan for Maternal & Baby Care Center"
                 />
+                {title.trim() && (
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    Brief display: <span className="font-title font-normal text-slate-700">{formatBriefTitle(title)}</span>
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

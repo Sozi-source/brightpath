@@ -191,7 +191,7 @@ export function SectionEditor({
           </Link>
 
           <div className="min-w-0">
-            <span className="block text-xs font-semibold text-slate-900 truncate">
+            <span className="bp-project-title block text-[13px] truncate">
               {workspaceTitle || course}
             </span>
             <span className="block text-[11px] text-slate-500">

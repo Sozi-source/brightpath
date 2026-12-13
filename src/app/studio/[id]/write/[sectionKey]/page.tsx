@@ -18,6 +18,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { hasStudioAccess } from "@/lib/studio/access";
 import type { UserProfile } from "@/types/database";
 import { resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
+import { formatBriefTitle } from "@/lib/marketplace";
 
 interface WriteSectionPageProps {
   params: Promise<{ id: string; sectionKey: string }>;
@@ -191,7 +192,7 @@ export default async function WriteSectionPage({ params }: WriteSectionPageProps
     >
       <SectionEditor
         workspaceId={workspace.id}
-        workspaceTitle={workspace.title || workspace.course}
+        workspaceTitle={workspace.title ? formatBriefTitle(workspace.title) : workspace.course}
         course={workspace.course}
         sectionKey={sectionDef.key}
         sectionTitle={sectionDef.title}

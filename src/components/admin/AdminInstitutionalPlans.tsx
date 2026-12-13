@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { FileText, Plus, ShieldCheck } from "lucide-react";
 import { createIcmhsInstitutionalPlan } from "@/app/admin/actions";
+import { formatBriefTitle } from "@/lib/marketplace";
 
 export interface AdminInstitutionalPlanRow {
   id: string;
@@ -48,7 +49,9 @@ export function AdminInstitutionalPlans({ plans }: { plans: AdminInstitutionalPl
             <tbody className="divide-y divide-slate-100">
               {plans.map((plan) => (
                 <tr key={plan.id} className="hover:bg-slate-50/60">
-                  <td className="px-3 py-2.5 font-semibold text-slate-900">{plan.title || "ICMHS institutional plan"}</td>
+                  <td className="px-3 py-2.5 bp-project-title text-[13px]" title={plan.title || undefined}>
+                    {plan.title ? formatBriefTitle(plan.title) : "ICMHS institutional plan"}
+                  </td>
                   <td className="px-3 py-2.5"><span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">{plan.final_project_status || plan.status || "Draft"}</span></td>
                   <td className="px-3 py-2.5 font-mono text-[11px] text-slate-500">{new Date(plan.updated_at).toLocaleDateString()}</td>
                   <td className="px-3 py-2.5 text-right whitespace-nowrap">

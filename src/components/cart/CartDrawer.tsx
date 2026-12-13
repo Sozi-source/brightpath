@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShoppingCart, X, Trash2, Loader2, ArrowRight } from "lucide-react";
 import { useCart } from "./CartProvider";
-import { getShortCardTitle, getMaterialTypeLabel } from "@/lib/marketplace";
+import { formatBriefTitle, getMaterialTypeLabel } from "@/lib/marketplace";
 import { CheckoutPaymentModal } from "@/components/payments/CheckoutPaymentModal";
 
 export function CartDrawer() {
@@ -99,8 +99,8 @@ export function CartDrawer() {
                   {items.map((item) => (
                     <li key={item.id} className="flex items-start justify-between gap-3 py-3">
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-[#092B68] line-clamp-2">
-                          {getShortCardTitle(item.title)}
+                        <p className="bp-project-title text-xs line-clamp-2" title={item.title}>
+                          {formatBriefTitle(item.title)}
                         </p>
                         <p className="mt-0.5 text-[11px] text-slate-500">
                           {getMaterialTypeLabel(item.material_type)}

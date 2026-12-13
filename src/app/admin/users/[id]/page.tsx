@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import type { UserProfile, Order } from "@/types/database";
 import { AdminUserPasswordPanel } from "@/components/admin/AdminUserPasswordPanel";
+import { formatBriefTitle } from "@/lib/marketplace";
 import {
   updateUserRole,
   toggleStudentStudioAccess,
@@ -265,8 +266,8 @@ export default async function AdminUserDetailPage({
                     className="flex items-center justify-between gap-3 px-3 py-2.5 text-xs"
                   >
                     <div className="min-w-0">
-                      <p className="truncate font-semibold text-slate-900">
-                        {ws.title || "Untitled Workspace"}
+                      <p className="bp-project-title truncate text-[13px]" title={ws.title || undefined}>
+                        {ws.title ? formatBriefTitle(ws.title) : "Untitled Workspace"}
                       </p>
                       <p className="text-[11px] text-slate-500 capitalize">
                         {(ws.final_project_status || ws.status || "draft").replaceAll("_", " ")}

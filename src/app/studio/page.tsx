@@ -10,6 +10,7 @@ import { DeleteDraftButton } from "./DeleteDraftButton";
 import Link from "next/link";
 import { BookOpen, ArrowRight, UploadCloud } from "lucide-react";
 import type { ProjectWorkspace } from "@/types/database";
+import { formatBriefTitle } from "@/lib/marketplace";
 
 export default async function StudioDashboardPage() {
   await connection();
@@ -88,7 +89,7 @@ export default async function StudioDashboardPage() {
 
     return {
       id: ws.id,
-      title: ws.title || "Untitled project",
+      title: ws.title ? formatBriefTitle(ws.title) : "Untitled project",
       typeLabel,
       status,
       completedSections,
@@ -159,7 +160,7 @@ export default async function StudioDashboardPage() {
                         <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
                           {ws.typeLabel}
                         </span>
-                        <span className="truncate text-xs font-semibold text-slate-900">
+                        <span className="bp-project-title truncate text-[13px]">
                           {ws.title}
                         </span>
                       </div>

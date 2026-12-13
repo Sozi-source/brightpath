@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Download, X, User, Hash, Building, MapPin, UserCheck, FileText } from "lucide-react";
+import { formatBriefTitle } from "@/lib/marketplace";
 
 interface StudioDownloadModalProps {
   workspaceId: string;
@@ -120,7 +121,7 @@ export function StudioDownloadModal({
                   <h3 className="text-sm font-semibold text-slate-900 tracking-tight">
                     Candidate &amp; Location Details
                   </h3>
-                  <p className="text-xs text-slate-500 line-clamp-1">{projectTitle}</p>
+                  <p className="font-title font-normal text-xs text-slate-600 line-clamp-1" title={projectTitle}>{formatBriefTitle(projectTitle)}</p>
                 </div>
               </div>
               <button

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Layers, Search } from "lucide-react";
 import type { Project } from "@/types/database";
-import { getMaterialTypeLabel } from "@/lib/marketplace";
+import { formatBriefTitle, getMaterialTypeLabel } from "@/lib/marketplace";
 import { MarketplaceProjectCard } from "./MarketplaceProjectCard";
 
 export type RatingStat = {
@@ -134,7 +134,7 @@ export function ProjectsCatalogClient({
     const filtered = projects.filter((project) => {
       const matchesText =
         !normalizedQuery ||
-        [project.title, project.description, project.category, getMaterialTypeLabel(project.material_type)]
+        [project.title, formatBriefTitle(project.title), project.description, project.category, getMaterialTypeLabel(project.material_type)]
           .some((value) => value?.toLowerCase().includes(normalizedQuery));
       const matchesCategory =
         !selectedCategory || (project.category || "General") === selectedCategory;

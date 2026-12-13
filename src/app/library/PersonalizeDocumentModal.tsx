@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Sparkles, FileText, Check, Download, X, MapPin, Building, User, Hash, UserCheck } from "lucide-react";
 import { updateStudentPersonalizationAction } from "./actions";
+import { formatBriefTitle } from "@/lib/marketplace";
 
 interface PersonalizeDocumentModalProps {
   projectId: string;
@@ -161,11 +162,11 @@ export function PersonalizeDocumentModal({
                   <FileText className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900 leading-tight">
+                  <h3 className="text-sm font-semibold text-slate-900 leading-tight">
                     Personalize for College Submission
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">
-                    {projectTitle}
+                  <p className="font-title font-normal text-xs text-slate-600 mt-0.5 line-clamp-1" title={projectTitle}>
+                    {formatBriefTitle(projectTitle)}
                   </p>
                 </div>
               </div>
