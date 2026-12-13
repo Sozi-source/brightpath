@@ -2,14 +2,18 @@ import type { BusinessPlanDocxSection } from "./businessPlanDocx";
 
 const VERIFIED_ABBREVIATIONS: Record<string, string> = {
   APA: "American Psychological Association",
+  BM: "Bench mark",
   BMI: "Body mass index",
   BP: "Blood pressure",
   BRS: "Business Registration Service",
   CDC: "Centers for Disease Control and Prevention",
   CHP: "Community Health Promoter",
   CHOWC: "Community Health Outreach and Wellness Centre",
+  CIP: "Clean-in-place",
   CM: "Contribution margin",
   COC: "Clinical Officers Council",
+  DBO: "Dairy Business Operator",
+  DDS: "Dietary diversity score",
   EBITDA: "Earnings before interest, taxes, depreciation and amortization",
   EBT: "Earnings before tax",
   EBIT: "Earnings before interest and tax",
@@ -19,14 +23,18 @@ const VERIFIED_ABBREVIATIONS: Record<string, string> = {
   FAO: "Food and Agriculture Organization of the United Nations",
   FBD: "Foodborne disease",
   FEFO: "First-expiry, first-out",
+  FFQ: "Food frequency questionnaire",
+  FIFO: "First-in, first-out",
   GHP: "Good Hygiene Practices",
   GMP: "Good Manufacturing Practice",
   HACCP: "Hazard Analysis and Critical Control Points",
   HbA1c: "Glycated haemoglobin",
   HTS: "HIV testing services",
   ICMHS: "Imperial College of Medical and Health Sciences",
+  IFAS: "Iron and folic acid supplementation",
   KAP: "Knowledge, attitudes, and practices",
   KCB: "Kenya Commercial Bank",
+  KDB: "Kenya Dairy Board",
   KDHS: "Kenya Demographic and Health Survey",
   KES: "Kenya shilling",
   KEBS: "Kenya Bureau of Standards",
@@ -37,13 +45,18 @@ const VERIFIED_ABBREVIATIONS: Record<string, string> = {
   KNCCI: "Kenya National Chamber of Commerce and Industry",
   KNDI: "Kenya Nutritionists and Dieticians Institute",
   KNEC: "Kenya National Examinations Council",
+  KNMS: "Kenya National Micronutrient Survey",
   KPLC: "Kenya Power and Lighting Company",
   KRA: "Kenya Revenue Authority",
   KRCHN: "Kenya Registered Community Health Nurse",
   KS: "Kenya Standard",
+  MDDW: "Minimum Dietary Diversity for Women",
+  "MDD-W": "Minimum Dietary Diversity for Women",
+  MMS: "Multiple micronutrient supplementation",
   MOH: "Ministry of Health (Kenya)",
   MSEA: "Micro and Small Enterprises Authority",
   MSE: "Micro and small enterprise",
+  NARUWASCO: "Nakuru Rural Water and Sanitation Company",
   NCD: "Non-communicable disease",
   NCK: "Nursing Council of Kenya",
   NEMA: "National Environment Management Authority",
@@ -56,6 +69,7 @@ const VERIFIED_ABBREVIATIONS: Record<string, string> = {
   PIN: "Personal Identification Number",
   POS: "Point of sale",
   RDT: "Rapid diagnostic test",
+  RDA: "Recommended dietary allowance",
   RRP: "Recommended retail price",
   ROI: "Return on investment",
   ROE: "Return on equity",
@@ -64,19 +78,27 @@ const VERIFIED_ABBREVIATIONS: Record<string, string> = {
   SHA: "Social Health Authority",
   SHIF: "Social Health Insurance Fund",
   SM: "Standardization Mark",
+  SOP: "Standard operating procedure",
   SPSS: "Statistical Package for the Social Sciences",
+  SS304: "Food-grade 304 stainless steel",
   SWOT: "Strengths, weaknesses, opportunities and threats",
   TAM: "Total addressable market",
   TVET: "Technical and Vocational Education and Training",
+  UHT: "Ultra-high temperature",
   VAT: "Value Added Tax",
   WASH: "Water, sanitation, and hygiene",
+  WDDS: "Women's dietary diversity score",
   WHO: "World Health Organization",
+  WRA: "Women of reproductive age",
   YEDF: "Youth Enterprise Development Fund",
 };
 
 export function getVerifiedBusinessPlanAbbreviations(sections: BusinessPlanDocxSection[]): Array<[string, string]> {
   const text = sections.map((section) => `${section.title}\n${section.content}`).join("\n");
   return Object.entries(VERIFIED_ABBREVIATIONS)
-    .filter(([key]) => new RegExp(`\\b${key}s?\\b`, "i").test(text))
+    .filter(([key]) => {
+      const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return new RegExp(`\\b${escaped}s?\\b`, "i").test(text);
+    })
     .sort(([a], [b]) => a.localeCompare(b));
 }

@@ -115,6 +115,7 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
         ratingEntries={ratingEntries}
         browseCategories={browseCategories}
         viewerId={user?.id}
+        viewerHasAccount={Boolean(user?.email)}
         isPublisher={isPublisher}
         initialQuery={query}
         initialCategory={selectedCategory}

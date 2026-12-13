@@ -25,6 +25,7 @@ type ProjectsCatalogClientProps = {
   ratingEntries: [string, RatingStat][];
   browseCategories: BrowseCategory[];
   viewerId?: string;
+  viewerHasAccount?: boolean;
   isPublisher: boolean;
   initialQuery: string;
   initialCategory: string;
@@ -40,6 +41,7 @@ export function ProjectsCatalogClient({
   ratingEntries,
   browseCategories,
   viewerId,
+  viewerHasAccount,
   isPublisher,
   initialQuery,
   initialCategory,
@@ -295,6 +297,7 @@ export function ProjectsCatalogClient({
                           key={project.id}
                           project={project}
                           viewerId={viewerId}
+                          viewerHasAccount={viewerHasAccount}
                           rating={ratingByProject.get(project.id)}
                           colorIndex={index}
                           className="w-full min-w-0"
@@ -336,6 +339,7 @@ export function ProjectsCatalogClient({
                   key={project.id}
                   project={project}
                   viewerId={viewerId}
+                  viewerHasAccount={viewerHasAccount}
                   rating={ratingByProject.get(project.id)}
                   colorIndex={index}
                   className="w-full min-w-0"

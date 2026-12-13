@@ -1,5 +1,4 @@
-import { computeBusinessPlanTocEntries, type BusinessPlanDocxSection } from "./businessPlanDocx";
-import { businessPlanLogoSvg, createBusinessPlanBrand } from "./businessPlanBrand";
+import { computeBusinessPlanTocEntries, resolveCoverVariant, type BusinessPlanDocxSection } from "./businessPlanDocx";
 import { getVerifiedBusinessPlanAbbreviations } from "./businessPlanGlossary";
 import { cleanDiagramLines, parseFlowSteps, parseOrgDiagram } from "./businessPlanDiagrams";
 import { BUSINESS_PLAN_SECTIONS } from "./templates/business";
@@ -16,6 +15,9 @@ export interface BusinessPlanDocumentDetails {
   primaryProduct?: string | null;
   course: string;
   level: string;
+  documentKind?: "business_plan" | "research";
+  submissionDate?: string | null;
+  coverVariant?: number;
   sections: BusinessPlanDocxSection[];
 }
 
@@ -228,8 +230,68 @@ export function createBusinessPlanHtml(params: BusinessPlanDocumentDetails): str
   const course = /^(?:certificate|diploma|craft|higher\s+diploma)\b/i.test(rawCourse)
     ? rawCourse
     : `${rawLevel} in ${rawCourse}`.trim();
-  const brand = createBusinessPlanBrand({ name: params.businessName || params.title, industry: params.industrySector, product: params.primaryProduct });
-  const logo = businessPlanLogoSvg(brand);
+  const documentKind = params.documentKind || "business_plan";
+  const coverVariant = resolveCoverVariant(
+    `${params.candidate || ""}|${params.title}|${params.businessName || ""}|${params.institution || ""}|${documentKind}`,
+    params.coverVariant
+  );
+  const dateLabel = params.submissionDate?.trim() || new Date().toLocaleString("en-GB", { month: "long", year: "numeric", timeZone: "Africa/Nairobi" });
+  const statement = documentKind === "research"
+    ? `A Research Project Report Submitted to the Kenya National Examinations Council in Partial Fulfilment of the Requirements for the Award of ${course}.`
+    : `A Business Plan Submitted to the Kenya National Examinations Council in Partial Fulfilment of the Requirements for the Award of ${course}.`;
+  const coverHtml = (() => {
+    const titleUpper = escapeHtml(params.title.toUpperCase());
+    const cand = params.candidate ? escapeHtml(params.candidate) : "";
+    const adm = params.admissionNumber ? escapeHtml(params.admissionNumber) : "";
+    const inst = params.institution ? escapeHtml(params.institution) : "";
+    const sup = params.supervisor ? escapeHtml(params.supervisor) : "";
+    const dateEsc = escapeHtml(dateLabel);
+    if (coverVariant === 3) {
+      return `<section class="title-page title-page--left">
+  ${inst ? `<div class="details"><strong>${escapeHtml(params.institution!.toUpperCase())}</strong></div>` : ""}
+  <div class="cover-rule"></div>
+  <div class="title">${titleUpper}</div>
+  ${cand ? `<div class="details">Author: <strong>${cand}</strong>${adm ? `<br>Registration / Index No.: ${adm}` : ""}</div>` : ""}
+  ${sup ? `<div class="details">Supervised by: ${sup}</div>` : ""}
+  <div class="statement">${escapeHtml(statement)}</div>
+  <div class="details"><strong>${escapeHtml(dateLabel.toUpperCase())}</strong></div>
+</section>`;
+    }
+    if (coverVariant === 4) {
+      return `<section class="title-page">
+  <div class="cover-box"><div class="cover-kind">${documentKind === "research" ? "RESEARCH PROJECT REPORT" : "BUSINESS PLAN"}</div><div class="title" style="margin-bottom:0">${titleUpper}</div></div>
+  ${cand ? `<div class="details">SUBMITTED BY:<br><strong>${escapeHtml(params.candidate!.toUpperCase())}</strong>${adm ? `<br>Index / Admission Number: ${adm}` : ""}</div>` : ""}
+  ${inst ? `<div class="details"><strong>${inst}</strong></div>` : ""}
+  <div class="statement">${escapeHtml(statement)}</div>
+  ${sup ? `<div class="details">Supervisor: ${sup}</div>` : ""}
+  <div class="details"><strong>${escapeHtml(dateLabel.toUpperCase())}</strong></div>
+</section>`;
+    }
+    if (coverVariant === 2 || coverVariant === 6) {
+      return `<section class="title-page">
+  <div class="cover-rule"></div>
+  <div class="title">${titleUpper}</div>
+  <div class="cover-rule"></div>
+  <div class="statement">${escapeHtml(statement)}</div>
+  <table class="cover-meta"><tbody>
+    ${cand ? `<tr><th>Candidate Name</th><td>${cand}</td></tr>` : ""}
+    ${adm ? `<tr><th>Index / Admission No.</th><td>${adm}</td></tr>` : ""}
+    ${inst ? `<tr><th>Training Institution</th><td>${inst}</td></tr>` : ""}
+    ${sup ? `<tr><th>Project Supervisor</th><td>${sup}</td></tr>` : ""}
+    <tr><th>Submission Date</th><td>${dateEsc}</td></tr>
+  </tbody></table>
+</section>`;
+    }
+    return `<section class="title-page">
+  ${coverVariant === 0 && inst ? `<div class="details"><strong>${escapeHtml(params.institution!.toUpperCase())}</strong></div><div class="cover-rule"></div>` : ""}
+  <div class="title">${titleUpper}</div>
+  ${cand ? `<div class="details">${coverVariant === 7 ? "BY" : "Presented by:"}<br><strong>${cand}</strong>${adm ? `<br>Index / Admission Number: ${adm}` : ""}</div>` : ""}
+  ${coverVariant !== 0 && inst ? `<div class="details"><strong>${inst}</strong></div>` : ""}
+  <div class="statement">${escapeHtml(statement)}</div>
+  ${sup ? `<div class="details">Supervisor: ${sup}</div>` : ""}
+  <div class="details"><strong>${dateEsc}</strong></div>
+</section>`;
+  })();
   return `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(params.title)}</title><style>
 @page { size: A4; margin: 25.4mm 25.4mm 22mm 25.4mm; }
 * { box-sizing: border-box; }
@@ -251,12 +313,20 @@ table.table-dense th, table.table-dense td { padding: 3pt 3.5pt; white-space: no
 table.table-dense th:first-child, table.table-dense td:first-child { white-space: normal; min-width: 80pt; }
 strong { font-weight: bold; }
 code { font-family: "Courier New", monospace; font-size: 10pt; }
-.title-page { box-sizing: border-box; text-align: center; padding: 22mm 0 12mm; page-break-after: always; break-after: page; }
-.title-page .business-logo { margin: 0 auto 16pt; }
+.title-page { box-sizing: border-box; text-align: center; padding: 26mm 0 12mm; page-break-after: always; break-after: page; }
+.title-page--left { text-align: left; }
+.title-page .cover-rule { border-bottom: 1pt solid #0f172a; margin: 12pt auto 20pt; }
+.title-page .cover-box { border-top: 2.5pt double #0f172a; border-bottom: 2.5pt double #0f172a; border-left: 1pt solid #334155; border-right: 1pt solid #334155; padding: 14pt 16pt; margin: 0 auto 24pt; max-width: 155mm; }
+.title-page .cover-kind { font-size: 10pt; font-weight: bold; letter-spacing: 0.12em; color: #334155; margin-bottom: 8pt; }
+.title-page .cover-meta { width: 145mm; margin: 20pt auto 0; border-collapse: collapse; font-size: 11pt; }
+.title-page .cover-meta th, .title-page .cover-meta td { border: none; border-bottom: 0.5pt solid #cbd5e1; padding: 6pt 8pt; background: transparent; color: #0f172a; text-align: left; }
+.title-page .cover-meta th { width: 42%; color: #334155; font-weight: bold; }
 .title-page .tagline { font-style: italic; font-size: 11pt; color: #334155; margin-bottom: 24pt; }
 .title-page .title { max-width: 155mm; margin: 0 auto 26pt; font-size: 15pt; font-weight: bold; text-transform: uppercase; line-height: 1.4; color: #0f172a; }
-.title-page .statement { max-width: 145mm; margin: 24pt auto; font-size: 11.5pt; font-weight: bold; line-height: 1.5; color: #1e293b; }
-.title-page .details { font-size: 11.5pt; line-height: 1.6; margin: 16pt auto; }
+.title-page--left .title { margin-left: 0; }
+.title-page .statement { max-width: 145mm; margin: 24pt auto; font-size: 11.5pt; font-weight: bold; line-height: 1.5; color: #0f172a; }
+.title-page--left .statement { margin-left: 0; }
+.title-page .details { font-size: 11.5pt; line-height: 1.6; margin: 16pt auto; color: #0f172a; }
 .page-start { page-break-before: always; break-before: page; }
 .page-break { page-break-after: always; break-after: page; }
 .front-heading { text-align: center; text-transform: uppercase; margin: 0 0 18pt; font-size: 13pt; }
@@ -295,16 +365,7 @@ code { font-family: "Courier New", monospace; font-size: 10pt; }
 .layout-room { position: relative; min-height: 34mm; padding: 10pt 8pt 8pt 28pt; border: 1pt solid #64748b; background: #f8fafc; display: flex; align-items: center; }
 .layout-number { position: absolute; left: 8pt; top: 8pt; width: 16pt; height: 16pt; border-radius: 50%; background: #e0e7ff; color: #3730a3; text-align: center; font-weight: bold; }
 </style></head><body>
-<section class="title-page">
-  <div class="business-logo">${logo}</div>
-  ${params.tagline ? `<div class="tagline">${escapeHtml(params.tagline)}</div>` : ""}
-  <div class="title">${escapeHtml(params.title)}</div>
-  ${params.candidate ? `<div class="details">Presented by:<br><strong>${escapeHtml(params.candidate)}</strong>${params.admissionNumber ? `<br>Index / Admission Number: ${escapeHtml(params.admissionNumber)}` : ""}</div>` : ""}
-  ${params.institution ? `<div class="details">${escapeHtml(params.institution)}</div>` : ""}
-  <div class="statement">Business plan submitted to Kenya National Examinations Council in partial fulfilment for the award of ${escapeHtml(course)}.</div>
-  ${params.supervisor ? `<div class="details">Supervisor: ${escapeHtml(params.supervisor)}</div>` : ""}
-  <div class="details">${new Date().toLocaleString("en-GB", { month: "long", year: "numeric", timeZone: "Africa/Nairobi" })}</div>
-</section>
+${coverHtml}
 <div class="page-break" style="page-break-after: always; break-after: page;"></div>
 ${renderSections(front, "prelim-page")}
 <section class="toc prelim-page page-start"><h1 class="front-heading">Table of Contents</h1><ul>${toc}</ul></section>

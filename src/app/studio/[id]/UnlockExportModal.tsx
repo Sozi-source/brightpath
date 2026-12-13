@@ -144,6 +144,7 @@ export function UnlockExportModal({ workspaceId, businessTitle }: UnlockExportMo
         amountKes={350}
         initialMethod={preferredMethod}
         workspaceId={workspaceId}
+        hasAccount
       />
     </>
   );

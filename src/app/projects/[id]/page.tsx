@@ -318,6 +318,7 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
                       title={product.title}
                       priceKes={Number(product.price_kes || 0)}
                       isOwner={isOwner}
+                      hasAccount={Boolean(user?.email)}
                       className="px-4 py-2.5"
                     />
                   </div>}

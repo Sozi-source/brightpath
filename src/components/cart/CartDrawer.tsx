@@ -8,7 +8,7 @@ import { getShortCardTitle, getMaterialTypeLabel } from "@/lib/marketplace";
 import { CheckoutPaymentModal } from "@/components/payments/CheckoutPaymentModal";
 
 export function CartDrawer() {
-  const { items, isOpen, setIsOpen, removeItem, clearCart, totalKes } = useCart();
+  const { items, isOpen, setIsOpen, removeItem, clearCart, totalKes, hasAccount, authResolved } = useCart();
   const [loading, setLoading] = useState(false);
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const router = useRouter();
@@ -16,12 +16,12 @@ export function CartDrawer() {
   async function handleCheckout() {
     if (items.length === 0) return;
 
-    if (totalKes > 0) {
+    if (totalKes > 0 || !hasAccount) {
       setPaymentModalOpen(true);
       return;
     }
 
-    // Free cart (KES 0)
+    // Free cart (KES 0) for signed-in user
     setLoading(true);
     try {
       const res = await fetch("/api/paystack/initialize", {
@@ -173,6 +173,7 @@ export function CartDrawer() {
         title={`Cart Checkout (${items.length} ${items.length === 1 ? "item" : "items"})`}
         amountKes={totalKes}
         projectIds={items.map((i) => i.id)}
+        hasAccount={authResolved ? hasAccount : undefined}
         onPaystackSuccess={(ref) => {
           clearCart();
           setIsOpen(false);

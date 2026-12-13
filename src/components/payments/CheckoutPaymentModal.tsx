@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   X,
@@ -12,6 +13,7 @@ import {
   Clock,
 } from "lucide-react";
 import type { PublicTillConfig } from "@/lib/mpesaTill";
+import { useCart } from "@/components/cart/CartProvider";
 
 export interface CheckoutPaymentModalProps {
   isOpen: boolean;
@@ -22,6 +24,7 @@ export interface CheckoutPaymentModalProps {
   projectId?: string;
   projectIds?: string[];
   workspaceId?: string;
+  hasAccount?: boolean;
   onPaystackSuccess?: (reference?: string) => void;
 }
 
@@ -38,9 +41,15 @@ function CheckoutPaymentModalBody({
   projectId,
   projectIds,
   workspaceId,
+  hasAccount: hasAccountProp,
   onPaystackSuccess,
 }: CheckoutPaymentModalProps) {
   const router = useRouter();
+  const { hasAccount: cartHasAccount, authResolved } = useCart();
+  const hasAccount = typeof hasAccountProp === "boolean" ? hasAccountProp : cartHasAccount;
+  const isAuthChecking = typeof hasAccountProp !== "boolean" && !authResolved;
+  const needsGuestEmail = !isAuthChecking && !hasAccount;
+
   const [method, setMethod] = useState<"paystack" | "till">(initialMethod);
   const [config, setConfig] = useState<PublicTillConfig | null>(null);
   const [loadingConfig, setLoadingConfig] = useState(true);
@@ -92,13 +101,21 @@ function CheckoutPaymentModalBody({
 
   async function handlePaystackCheckout() {
     setError(null);
+    const trimmedEmail = email.trim();
+    if (needsGuestEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError("Enter a valid email address to receive your purchase access.");
+      return;
+    }
     setIsProcessingPaystack(true);
     try {
-      const payload = workspaceId
-        ? { workspaceId, email: email.trim() }
+      const targetPayload = workspaceId
+        ? { workspaceId }
         : projectIds && projectIds.length > 0
-        ? { projectIds, email: email.trim() }
-        : { projectId, email: email.trim() };
+        ? { projectIds }
+        : { projectId };
+      const payload = needsGuestEmail
+        ? { ...targetPayload, email: trimmedEmail }
+        : targetPayload;
 
       const res = await fetch("/api/paystack/initialize", {
         method: "POST",
@@ -170,11 +187,21 @@ function CheckoutPaymentModalBody({
   async function handleDarajaStkPush(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    const trimmedEmail = email.trim();
+    if (needsGuestEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError("Enter a valid email address to receive your purchase access.");
+      return;
+    }
     setIsSubmittingTill(true);
     try {
+      const targetPayload = workspaceId
+        ? { workspaceId }
+        : projectIds?.length
+        ? { projectIds }
+        : { projectId };
       const payload = {
-        ...(workspaceId ? { workspaceId } : projectIds?.length ? { projectIds } : { projectId }),
-        email: email.trim(),
+        ...targetPayload,
+        ...(needsGuestEmail ? { email: trimmedEmail } : {}),
         phone: phone.trim(),
       };
       const res = await fetch("/api/mpesa/till/stk", {
@@ -213,7 +240,7 @@ function CheckoutPaymentModalBody({
             ? `workspaceId=${encodeURIComponent(workspaceId)}`
             : `checkoutRequestId=${encodeURIComponent(checkoutId)}${
                 orderIds.length ? `&orderIds=${encodeURIComponent(orderIds.join(","))}` : ""
-              }&email=${encodeURIComponent(email.trim())}`;
+              }${needsGuestEmail ? `&email=${encodeURIComponent(trimmedEmail)}` : ""}`;
           const statusRes = await fetch(`/api/mpesa/status?${qs}`, { cache: "no-store" });
           const statusData = await statusRes.json();
           if (statusData.status === "paid") {
@@ -292,6 +319,65 @@ function CheckoutPaymentModalBody({
             </button>
           </div>
 
+          {isAuthChecking ? (
+            <div className="flex items-center justify-center py-8 text-xs text-slate-500 gap-2">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <span>Checking account session...</span>
+            </div>
+          ) : amountKes <= 0 ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handlePaystackCheckout();
+              }}
+              className="space-y-4"
+            >
+              {needsGuestEmail && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <label htmlFor="guest-free-email" className="font-semibold text-slate-700">
+                      Email for access
+                    </label>
+                    <Link href="/login" onClick={onClose} className="font-semibold text-[#092B68] hover:underline">
+                      Have an account? Sign in
+                    </Link>
+                  </div>
+                  <input
+                    id="guest-free-email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"
+                  />
+                </div>
+              )}
+              <button
+                type="submit"
+                disabled={isProcessingPaystack}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#092B68] hover:bg-[#07204f] text-white py-2.5 text-xs font-semibold shadow-2xs cursor-pointer disabled:opacity-60"
+              >
+                {isProcessingPaystack ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Processing...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Claim Free Resource</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </>
+                )}
+              </button>
+              {error && (
+                <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" />
+                  <span>{error}</span>
+                </div>
+              )}
+            </form>
+          ) : (
           <>
               {/* Payment Method Tabs */}
               <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1">
@@ -331,17 +417,27 @@ function CheckoutPaymentModalBody({
 
               {method === "paystack" ? (
                 <div className="space-y-4">
-                  <label className="grid gap-1 text-xs font-semibold text-slate-700">
-                    Email for access
-                    <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
-                      className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"
-                    />
-                  </label>
+                  {needsGuestEmail && (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <label htmlFor="guest-paystack-email" className="font-semibold text-slate-700">
+                          Email for access
+                        </label>
+                        <Link href="/login" onClick={onClose} className="font-semibold text-[#092B68] hover:underline">
+                          Have an account? Sign in
+                        </Link>
+                      </div>
+                      <input
+                        id="guest-paystack-email"
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="you@example.com"
+                        className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"
+                      />
+                    </div>
+                  )}
                   <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs text-slate-600">
                     Instant checkout via M-Pesa STK Push or Visa/Mastercard powered by Paystack.
                   </div>
@@ -388,17 +484,27 @@ function CheckoutPaymentModalBody({
                     </div>
                   ) : (
                     <form onSubmit={handleDarajaStkPush} className="space-y-3">
-                      <label className="grid gap-1 text-xs font-semibold text-slate-700">
-                        Email for access
-                        <input
-                          type="email"
-                          required
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          placeholder="you@example.com"
-                          className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"
-                        />
-                      </label>
+                      {needsGuestEmail && (
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <label htmlFor="guest-till-email" className="font-semibold text-slate-700">
+                              Email for access
+                            </label>
+                            <Link href="/login" onClick={onClose} className="font-semibold text-[#092B68] hover:underline">
+                              Have an account? Sign in
+                            </Link>
+                          </div>
+                          <input
+                            id="guest-till-email"
+                            type="email"
+                            required
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            placeholder="you@example.com"
+                            className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"
+                          />
+                        </div>
+                      )}
                       <label className="grid gap-1 text-xs font-semibold text-slate-700">
                         M-Pesa Phone Number
                         <input
@@ -436,6 +542,7 @@ function CheckoutPaymentModalBody({
                 </div>
               )}
           </>
+          )}
         </div>
       </div>
     </div>

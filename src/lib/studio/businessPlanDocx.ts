@@ -1,7 +1,4 @@
 import PizZip from "pizzip";
-import fs from "node:fs";
-import path from "node:path";
-import { createBusinessPlanBrand } from "./businessPlanBrand";
 import { getVerifiedBusinessPlanAbbreviations } from "./businessPlanGlossary";
 import { cleanDiagramLines, parseFlowSteps, parseOrgDiagram } from "./businessPlanDiagrams";
 
@@ -247,27 +244,428 @@ function sectionBreak(pageFormat?: "lowerRoman" | "decimal", numbered = false): 
   return `<w:p><w:pPr><w:sectPr>${footer}<w:type w:val="nextPage"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1270" w:bottom="1247" w:left="1270"/>${pageNumbering}</w:sectPr></w:pPr><w:r><w:t></w:t></w:r></w:p>`;
 }
 
-function coverAccentStripe(): string {
-  return `<w:tbl><w:tblPr><w:tblW w:w="9360" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="5616"/><w:gridCol w:w="3744"/></w:tblGrid><w:tr><w:trPr><w:trHeight w:val="120" w:hRule="exact"/></w:trPr><w:tc><w:tcPr><w:tcW w:w="5616" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="1E40AF"/></w:tcPr><w:p><w:pPr><w:spacing w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p></w:tc><w:tc><w:tcPr><w:tcW w:w="3744" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="D97706"/></w:tcPr><w:p><w:pPr><w:spacing w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p></w:tc></w:tr></w:tbl>`;
+function leftAlignedParagraph(
+  text: string,
+  style = "Normal",
+  opts: RunStyleOptions = {},
+  spacingXml = '<w:spacing w:after="120" w:line="360" w:lineRule="auto"/>',
+  extraPPr = ""
+): string {
+  const inner = inlineRuns(text, { ...opts, bold: opts.bold ?? style !== "Normal" });
+  return `<w:p><w:pPr><w:pStyle w:val="${style}"/><w:jc w:val="left"/>${spacingXml}${extraPPr}</w:pPr>${inner}</w:p>`;
 }
 
-function brandMarkCard(initials: string, accent: string, sector?: string | null): string {
-  const borderColor = accent.replace(/^#/, "") || "1E40AF";
-  return `<w:tbl><w:tblPr><w:tblW w:w="3200" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="single" w:sz="18" w:color="${borderColor}"/><w:left w:val="single" w:sz="6" w:color="CBD5E1"/><w:bottom w:val="single" w:sz="6" w:color="CBD5E1"/><w:right w:val="single" w:sz="6" w:color="CBD5E1"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="3200"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="3200" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="F8FAFC"/><w:tcMar><w:top w:w="180" w:type="dxa"/><w:bottom w:w="180" w:type="dxa"/><w:left w:w="180" w:type="dxa"/><w:right w:w="180" w:type="dxa"/></w:tcMar></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="40" w:line="360" w:lineRule="auto"/></w:pPr>${run(
-    initials,
-    { bold: true, sizeHalfPt: 44, color: borderColor }
-  )}</w:p>${
-    sector
-      ? `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>${run(
-          sector.toUpperCase(),
-          { bold: true, sizeHalfPt: 17, color: "475569" }
+function coverRule(doubleLine = false, spacingBefore = 120, spacingAfter = 200): string {
+  const borderType = doubleLine ? "double" : "single";
+  const sz = doubleLine ? "6" : "8";
+  return `<w:p><w:pPr><w:pBdr><w:bottom w:val="${borderType}" w:sz="${sz}" w:space="1" w:color="0F172A"/></w:pBdr><w:spacing w:before="${spacingBefore}" w:after="${spacingAfter}" w:line="240" w:lineRule="auto"/></w:pPr></w:p>`;
+}
+
+function coverMetadataTable(
+  rows: Array<[string, string]>,
+  bordered = false
+): string {
+  const borders = bordered
+    ? `<w:tblBorders><w:top w:val="single" w:sz="6" w:color="0F172A"/><w:left w:val="nil"/><w:bottom w:val="single" w:sz="6" w:color="0F172A"/><w:right w:val="nil"/><w:insideH w:val="single" w:sz="4" w:color="CBD5E1"/><w:insideV w:val="nil"/></w:tblBorders>`
+    : `<w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders>`;
+  const body = rows
+    .filter(([, value]) => Boolean(value.trim()))
+    .map(
+      ([label, value]) =>
+        `<w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc><w:tcPr><w:tcW w:w="3100" w:type="dxa"/><w:tcMar><w:top w:w="70" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tcMar></w:tcPr><w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="0" w:line="320" w:lineRule="auto"/></w:pPr>${run(
+          label,
+          { bold: true, sizeHalfPt: 22, color: "334155" }
+        )}</w:p></w:tc><w:tc><w:tcPr><w:tcW w:w="5660" w:type="dxa"/><w:tcMar><w:top w:w="70" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tcMar></w:tcPr><w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="0" w:line="320" w:lineRule="auto"/></w:pPr>${run(
+          value,
+          { bold: true, sizeHalfPt: 22, color: "0F172A" }
+        )}</w:p></w:tc></w:tr>`
+    )
+    .join("");
+  return `<w:tbl><w:tblPr><w:tblW w:w="8760" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/>${borders}</w:tblPr><w:tblGrid><w:gridCol w:w="3100"/><w:gridCol w:w="5660"/></w:tblGrid>${body}</w:tbl>`;
+}
+
+function coverTitleBox(title: string, label?: string | null): string {
+  return `<w:tbl><w:tblPr><w:tblW w:w="8800" w:type="dxa"/><w:jc w:val="center"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="double" w:sz="8" w:color="0F172A"/><w:left w:val="single" w:sz="6" w:color="334155"/><w:bottom w:val="double" w:sz="8" w:color="0F172A"/><w:right w:val="single" w:sz="6" w:color="334155"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="8800"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="8800" w:type="dxa"/><w:tcMar><w:top w:w="260" w:type="dxa"/><w:bottom w:w="260" w:type="dxa"/><w:left w:w="260" w:type="dxa"/><w:right w:w="260" w:type="dxa"/></w:tcMar></w:tcPr>${
+    label
+      ? `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="140" w:line="280" w:lineRule="auto"/></w:pPr>${run(
+          label,
+          { bold: true, sizeHalfPt: 20, color: "334155" }
         )}</w:p>`
       : ""
-  }</w:tc></w:tr></w:tbl>`;
+  }<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0" w:line="380" w:lineRule="auto"/></w:pPr>${run(
+    title,
+    { bold: true, sizeHalfPt: 29, color: "0F172A" }
+  )}</w:p></w:tc></w:tr></w:tbl>`;
 }
 
-function logoImageParagraph(rId: string, cx = 1600200, cy = 900000): string {
-  return `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="120" w:after="160"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="1" name="ICMHS official logo"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="icmhs-logo.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rId}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+export function resolveCoverVariant(seedInput: string, explicitVariant?: number): number {
+  if (typeof explicitVariant === "number" && Number.isFinite(explicitVariant)) {
+    return ((Math.trunc(explicitVariant) % 8) + 8) % 8;
+  }
+  const normalized = seedInput.trim().toLowerCase();
+  let hash = 2166136261;
+  for (let i = 0; i < normalized.length; i += 1) {
+    hash ^= normalized.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return Math.abs(hash >>> 0) % 8;
+}
+
+function buildCoverPageBlocks(params: {
+  title: string;
+  candidate?: string;
+  admissionNumber?: string | null;
+  institution?: string | null;
+  supervisor?: string | null;
+  businessName?: string | null;
+  tagline?: string | null;
+  isInstitutional?: boolean;
+  documentKind: DocumentKind;
+  awardCourse: string;
+  submissionDate?: string | null;
+  coverVariant?: number;
+}): string[] {
+  const dateText = (
+    params.submissionDate?.trim() ||
+    new Date().toLocaleString("en-GB", { month: "long", year: "numeric", timeZone: "Africa/Nairobi" })
+  );
+  const docLabel =
+    params.isInstitutional
+      ? "INSTITUTIONAL FEASIBILITY AND IMPLEMENTATION BRIEF"
+      : params.documentKind === "research"
+        ? "RESEARCH PROJECT REPORT"
+        : "BUSINESS PLAN";
+  const fulfilmentStatement =
+    params.documentKind === "research"
+      ? `A Research Project Report Submitted to the Kenya National Examinations Council in Partial Fulfilment of the Requirements for the Award of ${params.awardCourse}.`
+      : `A Business Plan Submitted to the Kenya National Examinations Council in Partial Fulfilment of the Requirements for the Award of ${params.awardCourse}.`;
+
+  if (params.isInstitutional) {
+    return [
+      `<w:p><w:pPr><w:spacing w:before="900" w:after="200"/></w:pPr></w:p>`,
+      ...(params.institution
+        ? [
+            centeredParagraph(params.institution.toUpperCase(), "Normal", {
+              bold: true,
+              sizeHalfPt: 24,
+              color: "0F172A",
+            }),
+          ]
+        : []),
+      coverRule(false, 120, 320),
+      centeredParagraph(docLabel, "Normal", { bold: true, sizeHalfPt: 21, color: "334155" }),
+      centeredParagraph(
+        params.title.toUpperCase(),
+        "Title",
+        { bold: true, sizeHalfPt: 30, color: "0F172A" },
+        '<w:spacing w:before="240" w:after="320" w:line="380" w:lineRule="auto"/>'
+      ),
+      centeredParagraph(
+        dateText.toUpperCase(),
+        "Normal",
+        { bold: true, sizeHalfPt: 22, color: "0F172A" },
+        '<w:spacing w:before="480" w:after="120" w:line="360" w:lineRule="auto"/>'
+      ),
+      sectionBreak(),
+    ];
+  }
+
+  const variant = resolveCoverVariant(
+    `${params.candidate || ""}|${params.title}|${params.businessName || ""}|${params.institution || ""}|${params.documentKind}`,
+    params.coverVariant
+  );
+
+  const candUpper = params.candidate ? params.candidate.toUpperCase() : "";
+  const candName = params.candidate ? params.candidate.trim() : "";
+  const adm = params.admissionNumber?.trim() || "";
+  const inst = params.institution?.trim() || "";
+  const sup = params.supervisor?.trim() || "";
+
+  switch (variant) {
+    case 0:
+      // Classic KNEC institutional header first, thin monochrome divider, centered stack
+      return [
+        `<w:p><w:pPr><w:spacing w:before="360" w:after="120"/></w:pPr></w:p>`,
+        ...(inst
+          ? [
+              centeredParagraph(inst.toUpperCase(), "Normal", {
+                bold: true,
+                sizeHalfPt: 26,
+                color: "0F172A",
+              }),
+            ]
+          : []),
+        centeredParagraph("KENYA NATIONAL EXAMINATIONS COUNCIL", "Normal", {
+          bold: true,
+          sizeHalfPt: 21,
+          color: "334155",
+        }),
+        coverRule(false, 140, 360),
+        centeredParagraph(docLabel, "Normal", { bold: true, sizeHalfPt: 21, color: "1E293B" }),
+        centeredParagraph(
+          params.title.toUpperCase(),
+          "Title",
+          { bold: true, sizeHalfPt: 29, color: "0F172A" },
+          '<w:spacing w:before="220" w:after="420" w:line="380" w:lineRule="auto"/>'
+        ),
+        centeredParagraph("PRESENTED BY:", "Normal", { bold: true, sizeHalfPt: 21, color: "334155" }),
+        ...(candUpper ? [centeredParagraph(candUpper, "Normal", { bold: true, sizeHalfPt: 24, color: "0F172A" })] : []),
+        ...(adm ? [centeredParagraph(`Index Number: ${adm}`, "Normal", { bold: true, sizeHalfPt: 22, color: "1E293B" })] : []),
+        centeredParagraph(
+          fulfilmentStatement,
+          "Normal",
+          { bold: false, sizeHalfPt: 22, color: "0F172A" },
+          '<w:spacing w:before="360" w:after="360" w:line="360" w:lineRule="auto"/>'
+        ),
+        ...(sup ? [centeredParagraph(`Supervisor: ${sup}`, "Normal", { bold: true, sizeHalfPt: 22, color: "1E293B" })] : []),
+        centeredParagraph(
+          dateText.toUpperCase(),
+          "Normal",
+          { bold: true, sizeHalfPt: 22, color: "0F172A" },
+          '<w:spacing w:before="280" w:after="120" w:line="360" w:lineRule="auto"/>'
+        ),
+        sectionBreak(),
+      ];
+
+    case 1:
+      // Title-first traditional KNEC cover (Title Case details, understated spacing)
+      return [
+        `<w:p><w:pPr><w:spacing w:before="640" w:after="160"/></w:pPr></w:p>`,
+        centeredParagraph(
+          params.title.toUpperCase(),
+          "Title",
+          { bold: true, sizeHalfPt: 30, color: "0F172A" },
+          '<w:spacing w:before="120" w:after="240" w:line="380" w:lineRule="auto"/>'
+        ),
+        ...(params.tagline
+          ? [
+              centeredParagraph(`“${params.tagline}”`, "Normal", {
+                italic: true,
+                sizeHalfPt: 22,
+                color: "334155",
+              }),
+            ]
+          : []),
+        `<w:p><w:pPr><w:spacing w:before="260" w:after="100"/></w:pPr></w:p>`,
+        centeredParagraph("Prepared by", "Normal", { italic: true, sizeHalfPt: 22, color: "334155" }),
+        ...(candName ? [centeredParagraph(candName, "Normal", { bold: true, sizeHalfPt: 25, color: "0F172A" })] : []),
+        ...(adm ? [centeredParagraph(`Admission / Index No.: ${adm}`, "Normal", { bold: false, sizeHalfPt: 22, color: "1E293B" })] : []),
+        ...(inst ? [centeredParagraph(inst, "Normal", { bold: true, sizeHalfPt: 22, color: "0F172A" })] : []),
+        centeredParagraph(
+          fulfilmentStatement,
+          "Normal",
+          { bold: true, sizeHalfPt: 22, color: "0F172A" },
+          '<w:spacing w:before="340" w:after="340" w:line="360" w:lineRule="auto"/>'
+        ),
+        ...(sup ? [centeredParagraph(`Project Supervisor: ${sup}`, "Normal", { bold: false, sizeHalfPt: 22, color: "1E293B" })] : []),
+        centeredParagraph(
+          dateText,
+          "Normal",
+          { bold: true, sizeHalfPt: 22, color: "0F172A" },
+          '<w:spacing w:before="300" w:after="120" w:line="360" w:lineRule="auto"/>'
+        ),
+        sectionBreak(),
+      ];
+
+    case 2:
+      // Monochrome double-ruled title header + clean 2-column metadata grid at bottom
+      return [
+        `<w:p><w:pPr><w:spacing w:before="460" w:after="120"/></w:pPr></w:p>`,
+        centeredParagraph(params.awardCourse.toUpperCase(), "Normal", {
+          bold: true,
+          sizeHalfPt: 21,
+          color: "334155",
+        }),
+        coverRule(true, 100, 260),
+        centeredParagraph(
+          params.title.toUpperCase(),
+          "Title",
+          { bold: true, sizeHalfPt: 29, color: "0F172A" },
+          '<w:spacing w:before="140" w:after="240" w:line="380" w:lineRule="auto"/>'
+        ),
+        coverRule(true, 80, 320),
+        centeredParagraph(
+          fulfilmentStatement,
+          "Normal",
+          { bold: false, sizeHalfPt: 22, color: "1E293B" },
+          '<w:spacing w:before="200" w:after="420" w:line="360" w:lineRule="auto"/>'
+        ),
+        coverMetadataTable(
+          [
+            ["Candidate Name", candName],
+            ["Index / Admission No.", adm],
+            ["Training Institution", inst],
+            ["Programme", params.awardCourse],
+            ["Supervisor", sup],
+            ["Submission Date", dateText],
+          ],
+          true
+        ),
+        sectionBreak(),
+      ];
+
+    case 3:
+      // Left-aligned formal academic monograph cover
+      return [
+        `<w:p><w:pPr><w:spacing w:before="420" w:after="120"/></w:pPr></w:p>`,
+        ...(inst
+          ? [
+              leftAlignedParagraph(inst.toUpperCase(), "Normal", {
+                bold: true,
+                sizeHalfPt: 22,
+                color: "334155",
+              }),
+            ]
+          : []),
+        leftAlignedParagraph(docLabel, "Normal", { bold: true, sizeHalfPt: 20, color: "475569" }),
+        coverRule(false, 80, 320),
+        leftAlignedParagraph(
+          params.title.toUpperCase(),
+          "Title",
+          { bold: true, sizeHalfPt: 30, color: "0F172A" },
+          '<w:spacing w:before="180" w:after="260" w:line="380" w:lineRule="auto"/>'
+        ),
+        ...(params.tagline
+          ? [
+              leftAlignedParagraph(params.tagline, "Normal", {
+                italic: true,
+                sizeHalfPt: 22,
+                color: "334155",
+              }),
+            ]
+          : []),
+        `<w:p><w:pPr><w:spacing w:before="420" w:after="120"/></w:pPr></w:p>`,
+        ...(candName
+          ? [leftAlignedParagraph(`Author: ${candName}`, "Normal", { bold: true, sizeHalfPt: 23, color: "0F172A" })]
+          : []),
+        ...(adm
+          ? [leftAlignedParagraph(`Registration / Index No.: ${adm}`, "Normal", { bold: false, sizeHalfPt: 22, color: "1E293B" })]
+          : []),
+        ...(sup
+          ? [leftAlignedParagraph(`Supervised by: ${sup}`, "Normal", { bold: false, sizeHalfPt: 22, color: "1E293B" })]
+          : []),
+        leftAlignedParagraph(
+          fulfilmentStatement,
+          "Normal",
+          { italic: true, sizeHalfPt: 21, color: "334155" },
+          '<w:spacing w:before="320" w:after="240" w:line="360" w:lineRule="auto"/>'
+        ),
+        leftAlignedParagraph(dateText.toUpperCase(), "Normal", { bold: true, sizeHalfPt: 22, color: "0F172A" }),
+        sectionBreak(),
+      ];
+
+    case 4:
+      // Monochrome boxed title panel in upper half, clean centered submission details below
+      return [
+        `<w:p><w:pPr><w:spacing w:before="560" w:after="200"/></w:pPr></w:p>`,
+        coverTitleBox(params.title.toUpperCase(), docLabel),
+        `<w:p><w:pPr><w:spacing w:before="360" w:after="120"/></w:pPr></w:p>`,
+        centeredParagraph("SUBMITTED BY:", "Normal", { bold: true, sizeHalfPt: 20, color: "334155" }),
+        ...(candUpper ? [centeredParagraph(candUpper, "Normal", { bold: true, sizeHalfPt: 24, color: "0F172A" })] : []),
+        ...(adm ? [centeredParagraph(`Index / Admission Number: ${adm}`, "Normal", { bold: false, sizeHalfPt: 22, color: "1E293B" })] : []),
+        ...(inst ? [centeredParagraph(inst, "Normal", { bold: true, sizeHalfPt: 22, color: "0F172A" })] : []),
+        centeredParagraph(
+          fulfilmentStatement,
+          "Normal",
+          { bold: false, sizeHalfPt: 22, color: "1E293B" },
+          '<w:spacing w:before="300" w:after="300" w:line="360" w:lineRule="auto"/>'
+        ),
+        ...(sup ? [centeredParagraph(`Supervisor: ${sup}`, "Normal", { bold: true, sizeHalfPt: 22, color: "1E293B" })] : []),
+        centeredParagraph(
+          dateText.toUpperCase(),
+          "Normal",
+          { bold: true, sizeHalfPt: 22, color: "0F172A" },
+          '<w:spacing w:before="220" w:after="120" w:line="360" w:lineRule="auto"/>'
+        ),
+        sectionBreak(),
+      ];
+
+    case 5:
+      // Minimalist split: Institution & Award top, centered Title middle, compact bottom footer
+      return [
+        `<w:p><w:pPr><w:spacing w:before="320" w:after="80"/></w:pPr></w:p>`,
+        ...(inst
+          ? [centeredParagraph(inst, "Normal", { bold: true, sizeHalfPt: 25, color: "0F172A" })]
+          : []),
+        centeredParagraph(params.awardCourse, "Normal", { bold: false, sizeHalfPt: 22, color: "334155" }),
+        `<w:p><w:pPr><w:spacing w:before="720" w:after="120"/></w:pPr></w:p>`,
+        centeredParagraph(
+          params.title.toUpperCase(),
+          "Title",
+          { bold: true, sizeHalfPt: 30, color: "0F172A" },
+          '<w:spacing w:before="120" w:after="240" w:line="380" w:lineRule="auto"/>'
+        ),
+        `<w:p><w:pPr><w:spacing w:before="640" w:after="120"/></w:pPr></w:p>`,
+        centeredParagraph(fulfilmentStatement, "Normal", { italic: true, sizeHalfPt: 21, color: "334155" }),
+        ...(candName
+          ? [centeredParagraph(`${candName}${adm ? `  |  ${adm}` : ""}`, "Normal", { bold: true, sizeHalfPt: 22, color: "0F172A" })]
+          : []),
+        ...(sup
+          ? [centeredParagraph(`Supervisor: ${sup}`, "Normal", { bold: false, sizeHalfPt: 22, color: "1E293B" })]
+          : []),
+        centeredParagraph(dateText, "Normal", { bold: true, sizeHalfPt: 22, color: "0F172A" }),
+        sectionBreak(),
+      ];
+
+    case 6:
+      // Title + immediate fulfilment statement + borderless candidate table
+      return [
+        `<w:p><w:pPr><w:spacing w:before="600" w:after="120"/></w:pPr></w:p>`,
+        centeredParagraph(
+          params.title.toUpperCase(),
+          "Title",
+          { bold: true, sizeHalfPt: 29, color: "0F172A" },
+          '<w:spacing w:before="120" w:after="280" w:line="380" w:lineRule="auto"/>'
+        ),
+        centeredParagraph(
+          fulfilmentStatement,
+          "Normal",
+          { bold: false, sizeHalfPt: 22, color: "1E293B" },
+          '<w:spacing w:before="120" w:after="480" w:line="360" w:lineRule="auto"/>'
+        ),
+        coverMetadataTable(
+          [
+            ["Presented By:", candUpper || candName],
+            ["Index / Admission No.:", adm],
+            ["Institution:", inst],
+            ["Project Supervisor:", sup],
+            ["Date:", dateText.toUpperCase()],
+          ],
+          false
+        ),
+        sectionBreak(),
+      ];
+
+    default:
+      // Variant 7: Classic thesis stack (Title top, "BY" candidate middle, institution & supervisor lower)
+      return [
+        `<w:p><w:pPr><w:spacing w:before="540" w:after="140"/></w:pPr></w:p>`,
+        centeredParagraph(
+          params.title.toUpperCase(),
+          "Title",
+          { bold: true, sizeHalfPt: 29, color: "0F172A" },
+          '<w:spacing w:before="120" w:after="360" w:line="380" w:lineRule="auto"/>'
+        ),
+        centeredParagraph("BY", "Normal", { bold: true, sizeHalfPt: 22, color: "334155" }),
+        ...(candUpper ? [centeredParagraph(candUpper, "Normal", { bold: true, sizeHalfPt: 24, color: "0F172A" })] : []),
+        ...(adm ? [centeredParagraph(adm, "Normal", { bold: true, sizeHalfPt: 22, color: "1E293B" })] : []),
+        centeredParagraph(
+          fulfilmentStatement,
+          "Normal",
+          { bold: false, sizeHalfPt: 22, color: "0F172A" },
+          '<w:spacing w:before="380" w:after="380" w:line="360" w:lineRule="auto"/>'
+        ),
+        ...(inst ? [centeredParagraph(inst.toUpperCase(), "Normal", { bold: true, sizeHalfPt: 22, color: "0F172A" })] : []),
+        ...(sup ? [centeredParagraph(`Supervisor: ${sup}`, "Normal", { bold: false, sizeHalfPt: 22, color: "1E293B" })] : []),
+        centeredParagraph(
+          dateText.toUpperCase(),
+          "Normal",
+          { bold: true, sizeHalfPt: 22, color: "0F172A" },
+          '<w:spacing w:before="280" w:after="120" w:line="360" w:lineRule="auto"/>'
+        ),
+        sectionBreak(),
+      ];
+  }
 }
 
 /**
@@ -932,20 +1330,14 @@ export function createBusinessPlanDocx(params: {
   primaryProduct?: string | null;
   isInstitutional?: boolean;
   documentKind?: DocumentKind;
+  submissionDate?: string | null;
+  coverVariant?: number;
   course: string;
   level: string;
   sections: BusinessPlanDocxSection[];
 }): Uint8Array {
   const documentKind: DocumentKind = params.documentKind || "business_plan";
   const sections = orderSections(params.sections);
-  const brand = createBusinessPlanBrand({
-    name: params.businessName || params.title,
-    industry: params.industrySector,
-    product: params.primaryProduct,
-  });
-  const icmhsLogo = params.isInstitutional
-    ? fs.readFileSync(path.join(process.cwd(), "public", "branding", "icmhs-logo.png"))
-    : null;
   const rawCourse = (params.course || "Human Nutrition and Dietetics").trim();
   const rawLevel = (params.level || "Diploma").trim();
   const awardCourse = /^(?:certificate|diploma|craft|higher\s+diploma)\b/i.test(rawCourse)
@@ -967,90 +1359,20 @@ export function createBusinessPlanDocx(params: {
     tocEntries: [],
   };
 
-  const content: string[] = [
-    coverAccentStripe(),
-    `<w:p><w:pPr><w:spacing w:before="240" w:after="120"/></w:pPr></w:p>`,
-    ...(icmhsLogo ? [logoImageParagraph("rId5")] : []),
-    ...(documentKind === "research" ? [] : [brandMarkCard(brand.initials, brand.accent, params.industrySector)]),
-    ...(params.tagline
-      ? [
-          centeredParagraph(
-            `“${params.tagline}”`,
-            "Normal",
-            { italic: true, sizeHalfPt: 23, color: "334155" },
-            '<w:spacing w:before="180" w:after="200" w:line="320" w:lineRule="auto"/>'
-          ),
-        ]
-      : []),
-    centeredParagraph(
-      params.title.toUpperCase(),
-      "Title",
-      { bold: true, sizeHalfPt: 30, color: "0F172A" },
-      '<w:spacing w:before="200" w:after="280" w:line="360" w:lineRule="auto"/>'
-    ),
-    centeredParagraph(params.isInstitutional ? "INSTITUTIONAL FEASIBILITY AND IMPLEMENTATION BRIEF" : "PRESENTED BY:", "Normal", {
-      bold: true,
-      sizeHalfPt: 20,
-      color: "475569",
-    }),
-    ...(!params.isInstitutional && params.candidate
-      ? [
-          centeredParagraph(params.candidate.toUpperCase(), "Normal", {
-            bold: true,
-            sizeHalfPt: 24,
-            color: "0F172A",
-          }),
-        ]
-      : []),
-    ...(!params.isInstitutional && params.admissionNumber
-      ? [
-          centeredParagraph(`Index / Admission Number: ${params.admissionNumber}`, "Normal", {
-            bold: true,
-            sizeHalfPt: 22,
-            color: "1E293B",
-          }),
-        ]
-      : []),
-    ...(params.institution
-      ? [
-          centeredParagraph(params.institution.toUpperCase(), "Normal", {
-            bold: true,
-            sizeHalfPt: 22,
-            color: "1E3A8A",
-          }),
-        ]
-      : []),
-    ...(!params.isInstitutional
-      ? [
-          centeredParagraph(
-            documentKind === "research"
-              ? `A Research Project Report Submitted in Partial Fulfilment of the Requirements for the Award of ${awardCourse}.`
-              : `A Business Plan Submitted in Partial Fulfilment of the Requirements for the Award of ${awardCourse}.`,
-            "Normal",
-            { bold: true, sizeHalfPt: 22, color: "0F172A" },
-            '<w:spacing w:before="280" w:after="280" w:line="360" w:lineRule="auto"/>'
-          ),
-        ]
-      : []),
-    ...(!params.isInstitutional && params.supervisor
-      ? [
-          centeredParagraph(`Project Supervisor: ${params.supervisor}`, "Normal", {
-            bold: true,
-            sizeHalfPt: 22,
-            color: "1E293B",
-          }),
-        ]
-      : []),
-    centeredParagraph(
-      new Date()
-        .toLocaleString("en-GB", { month: "long", year: "numeric", timeZone: "Africa/Nairobi" })
-        .toUpperCase(),
-      "Normal",
-      { bold: true, sizeHalfPt: 22, color: "0F172A" },
-      '<w:spacing w:before="240" w:after="120" w:line="360" w:lineRule="auto"/>'
-    ),
-    sectionBreak(),
-  ];
+  const content: string[] = buildCoverPageBlocks({
+    title: params.title,
+    candidate: params.candidate,
+    admissionNumber: params.admissionNumber,
+    institution: params.institution,
+    supervisor: params.supervisor,
+    businessName: params.businessName,
+    tagline: params.tagline,
+    isInstitutional: params.isInstitutional,
+    documentKind,
+    awardCourse,
+    submissionDate: params.submissionDate,
+    coverVariant: params.coverVariant,
+  });
 
   let tocPlaceholderIndex = -1;
   let previousGroup = "";
@@ -1170,7 +1492,7 @@ export function createBusinessPlanDocx(params: {
   const zip = new PizZip();
   zip.file(
     "[Content_Types].xml",
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>`
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>`
   );
   zip.file(
     "_rels/.rels",
@@ -1178,9 +1500,8 @@ export function createBusinessPlanDocx(params: {
   );
   zip.file(
     "word/_rels/document.xml.rels",
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/><Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>${icmhsLogo ? '<Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/icmhs-logo.png"/>' : ""}</Relationships>`
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/><Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/></Relationships>`
   );
-  if (icmhsLogo) zip.file("word/media/icmhs-logo.png", icmhsLogo);
   zip.file(
     "word/document.xml",
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${content.join(

@@ -4,12 +4,14 @@ import { useState } from "react";
 import { ShoppingBag, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { CheckoutPaymentModal } from "@/components/payments/CheckoutPaymentModal";
+import { useCart } from "@/components/cart/CartProvider";
 
 interface BuyButtonProps {
   projectId: string;
   title?: string;
   priceKes?: number;
   isOwner?: boolean;
+  hasAccount?: boolean;
   className?: string;
 }
 
@@ -18,19 +20,23 @@ export function BuyButton({
   title = "Digital Resource",
   priceKes = 0,
   isOwner = false,
+  hasAccount: hasAccountProp,
   className = "",
 }: BuyButtonProps) {
   const [loading, setLoading] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const router = useRouter();
+  const { hasAccount: cartHasAccount, authResolved } = useCart();
+  const effectiveHasAccount = typeof hasAccountProp === "boolean" ? hasAccountProp : cartHasAccount;
+  const resolvedHasAccount = typeof hasAccountProp === "boolean" ? hasAccountProp : authResolved ? cartHasAccount : undefined;
 
   async function handleBuy() {
-    if (priceKes > 0) {
+    if (priceKes > 0 || !effectiveHasAccount) {
       setCheckoutOpen(true);
       return;
     }
 
-    // Free item (KES 0): record order directly without payment modal
+    // Free item (KES 0) for signed-in user: record order directly without payment modal
     setLoading(true);
     try {
       const res = await fetch("/api/paystack/initialize", {
@@ -84,6 +90,7 @@ export function BuyButton({
         title={title}
         amountKes={priceKes}
         projectId={projectId}
+        hasAccount={resolvedHasAccount}
       />
     </>
   );

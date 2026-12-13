@@ -65,11 +65,13 @@ const DEFAULT_THEME = {
 export function MarketplaceProjectCard({
   project,
   viewerId,
+  viewerHasAccount,
   rating,
   className = "w-full min-w-0",
 }: {
   project: Project;
   viewerId?: string;
+  viewerHasAccount?: boolean;
   rating?: { rating_average: number; review_count: number };
   colorIndex?: number;
   className?: string;
@@ -204,6 +206,7 @@ export function MarketplaceProjectCard({
               title={project.title}
               priceKes={Number(project.price_kes || 0)}
               isOwner={viewerId === project.trainer_id}
+              hasAccount={viewerHasAccount}
               className="w-full min-w-0 px-2 py-1.5 text-[11px] h-8 gap-1"
             />
           </div>
