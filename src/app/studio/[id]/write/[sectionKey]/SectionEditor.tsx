@@ -201,14 +201,14 @@ export function SectionEditor({
         </div>
 
         <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
-          <span className="text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-md">
+          <span className="text-[11px] font-semibold text-white bg-[#092B68] border border-[#092B68] px-2.5 py-1 rounded-md">
             Section {currentStepIndex + 1} of {steps.length}
           </span>
           <span
             className={`text-[11px] font-mono px-2.5 py-1 rounded-md border transition-colors ${
               isMinMet && wordsCount > 0
-                ? "bg-emerald-50 text-emerald-700 border-emerald-200 font-semibold"
-                : "bg-slate-50 text-slate-600 border-slate-200"
+                ? "bg-emerald-700 text-white border-emerald-700 font-semibold"
+                : "bg-slate-50 text-slate-700 border-slate-200"
             }`}
           >
             {wordsCount} / {minWords} words
@@ -246,12 +246,12 @@ export function SectionEditor({
                   isCurrent
                     ? "bg-indigo-600 text-white shadow-xs"
                     : isDone
-                    ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200"
-                    : "bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200"
+                    ? "bg-emerald-700 text-white hover:bg-emerald-800 border border-emerald-700"
+                    : "bg-white text-slate-700 hover:bg-slate-50 border border-slate-300"
                 }`}
               >
                 {isDone && !isCurrent ? (
-                  <CheckCircle className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                  <CheckCircle className="h-3.5 w-3.5 text-white shrink-0" />
                 ) : (
                   <span
                     className={`inline-flex items-center justify-center h-4 w-4 rounded-full text-[10px] font-mono ${
@@ -276,7 +276,7 @@ export function SectionEditor({
             <div className="h-full w-2/5 bg-amber-500" />
           </div>
           <div className="p-8 text-center space-y-3">
-            <div className="h-12 w-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
+            <div className="h-12 w-12 rounded-xl bg-[#F5A000] text-[#092B68] flex items-center justify-center mx-auto">
               <Lock className="h-6 w-6" />
             </div>
             <h3 className="text-base font-semibold text-slate-900">
@@ -322,7 +322,7 @@ export function SectionEditor({
                     type="button"
                     onClick={handlePolish}
                     disabled={isPolishing || isLocked || !text.trim()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition-colors cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#F5A000] hover:bg-amber-400 text-[#092B68] border border-[#F5A000] transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {isPolishing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
                     <span>{isPolishing ? "Polishing..." : "Polish my draft"}</span>
@@ -363,7 +363,7 @@ export function SectionEditor({
             </div>
 
             {polishResult && (
-              <div className="rounded-lg border border-indigo-200 bg-indigo-50/60 p-4 space-y-3">
+              <div className="rounded-lg border border-slate-200 border-l-4 border-l-[#092B68] bg-white p-4 space-y-3 shadow-2xs">
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="text-sm font-semibold text-slate-900">Review polished draft</h2>
                   <span className="text-[11px] text-slate-600">Your current draft is unchanged until you apply this.</span>
@@ -402,7 +402,7 @@ export function SectionEditor({
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="p-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-100">
+                    <span className="p-1.5 rounded-lg bg-[#092B68] text-white">
                       <BookOpen className="h-3.5 w-3.5" />
                     </span>
                     <div>
@@ -436,29 +436,29 @@ export function SectionEditor({
                         onClick={() => handleCopyAndLaunchNotebook(item)}
                         className={`p-3 rounded-lg border text-left transition-all cursor-pointer flex flex-col justify-between gap-2 ${
                           isCopied
-                            ? "bg-emerald-50 border-emerald-300 text-emerald-900"
-                            : "bg-white hover:border-indigo-300 border-slate-200 text-slate-800 shadow-2xs"
+                            ? "bg-emerald-700 border-emerald-700 text-white"
+                            : "bg-white hover:border-[#092B68] border-slate-200 text-slate-800 shadow-2xs"
                         }`}
                       >
                         <div className="space-y-0.5">
                           <div className="flex items-center justify-between gap-1.5">
-                            <span className="text-xs font-semibold text-slate-900">
+                            <span className={`text-xs font-semibold ${isCopied ? "text-white" : "text-slate-900"}`}>
                               {item.label}
                             </span>
                             {isCopied ? (
-                              <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                              <Check className="h-3.5 w-3.5 text-white shrink-0" />
                             ) : (
                               <Copy className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                             )}
                           </div>
-                          <p className="text-[11px] text-slate-500 line-clamp-1">
+                          <p className={`text-[11px] line-clamp-1 ${isCopied ? "text-white/85" : "text-slate-500"}`}>
                             {item.shortHint}
                           </p>
                         </div>
 
-                        <span className="text-[10px] font-mono font-semibold text-indigo-700 flex items-center gap-1">
+                        <span className={`text-[10px] font-mono font-semibold flex items-center gap-1 ${isCopied ? "text-white" : "text-[#092B68]"}`}>
                           {isCopied ? (
-                            <span className="text-emerald-700">Copied! Paste in NotebookLM ✓</span>
+                            <span>Copied! Paste in NotebookLM ✓</span>
                           ) : (
                             <>
                               <span>Copy Query &amp; Launch</span>
@@ -475,20 +475,20 @@ export function SectionEditor({
 
             {/* Error banner if save fails */}
             {saveStatus === "error" && (
-              <div className="rounded-lg bg-rose-50 border border-rose-200 p-2.5 text-xs font-semibold text-rose-800 flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" />
+              <div className="rounded-lg bg-white border border-slate-200 border-l-4 border-l-rose-700 p-2.5 text-xs font-semibold text-rose-800 flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 text-rose-700 shrink-0" />
                 <span>{errorMessage || "Failed to save draft."}</span>
               </div>
             )}
 
             {/* Prominent Open-Ended Guided Question Card */}
-            <div className="p-4 sm:p-5 rounded-xl bg-gradient-to-r from-indigo-50/90 via-blue-50/50 to-slate-50 border border-indigo-200 shadow-2xs space-y-3">
+            <div className="p-4 sm:p-5 rounded-xl bg-white border border-slate-200 border-t-4 border-t-[#092B68] shadow-2xs space-y-3">
               <div className="flex items-start gap-3">
-                <div className="p-2 rounded-lg bg-indigo-600 text-white shrink-0 mt-0.5 shadow-2xs">
+                <div className="p-2 rounded-lg bg-[#092B68] text-white shrink-0 mt-0.5 shadow-2xs">
                   <HelpCircle className="h-4 w-4" />
                 </div>
                 <div className="space-y-1">
-                  <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-indigo-700 bg-indigo-100/70 px-2 py-0.5 rounded">
+                  <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-white bg-[#092B68] px-2 py-0.5 rounded">
                     Guided Question Prompt
                   </span>
                   <h2 className="text-sm sm:text-base font-semibold text-slate-900 tracking-tight leading-snug">
@@ -552,7 +552,7 @@ export function SectionEditor({
               >
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3.5">
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center justify-center p-1.5 rounded-lg bg-amber-100 text-amber-800">
+                    <span className="inline-flex items-center justify-center p-1.5 rounded-lg bg-[#F5A000] text-[#092B68]">
                       <Lock className="h-4 w-4" />
                     </span>
                     <div>
@@ -623,7 +623,7 @@ export function SectionEditor({
                 {nextStep ? (
                   <Link
                     href={`/studio/${workspaceId}/write/${encodeURIComponent(nextStep.key)}`}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition-colors"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[#092B68] hover:bg-[#0c3780] text-white border border-[#092B68] transition-colors"
                   >
                     <span>Next: {nextStep.title}</span>
                     <ArrowRight className="h-3.5 w-3.5" />

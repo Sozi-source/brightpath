@@ -179,7 +179,7 @@ button, input, select, textarea { max-width: 100%; font: inherit; }
 .bp-card-interactive { transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
 .bp-card-interactive:hover { border-color: rgba(79, 70, 229, 0.35); box-shadow: var(--shadow-hover); transform: translateY(-1px); }
 .bp-eyebrow { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
-.bp-icon-tile { display: inline-flex; align-items: center; justify-content: center; border: 1px solid #c7d2fe; background: #eef2ff; color: #4338ca; border-radius: 8px; flex: none; }
+.bp-icon-tile { display: inline-flex; align-items: center; justify-content: center; border: 1px solid #092B68; background: #092B68; color: #ffffff; border-radius: 8px; flex: none; }
 .bp-icon-tile svg { width: 20px; height: 20px; }
 .bp-btn-primary { background: var(--brand); color: white; border-radius: 10px; font-weight: 600; transition: background .16s ease, box-shadow .16s ease; }
 .bp-btn-primary:hover { background: var(--brand-strong); box-shadow: 0 3px 10px rgba(79,70,229,.18); }

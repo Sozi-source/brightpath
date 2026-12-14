@@ -13,52 +13,52 @@ const MATERIAL_THEMES: Record<
 > = {
   business_plan: {
     bar: "bg-[#092B68]",
-    badge: "bg-slate-100 text-[#092B68] border-slate-200",
-    hoverBorder: "hover:border-[#092B68]/40",
+    badge: "bg-[#092B68] text-white border-[#092B68]",
+    hoverBorder: "hover:border-[#092B68]/50",
     hoverTitle: "group-hover:text-[#092B68]",
   },
   lecture_notes: {
     bar: "bg-slate-700",
-    badge: "bg-slate-100 text-slate-700 border-slate-200",
-    hoverBorder: "hover:border-slate-300",
+    badge: "bg-slate-700 text-white border-slate-700",
+    hoverBorder: "hover:border-slate-400",
     hoverTitle: "group-hover:text-[#092B68]",
   },
   past_paper: {
     bar: "bg-[#F5A000]",
-    badge: "bg-amber-50 text-amber-800 border-amber-200/80",
-    hoverBorder: "hover:border-amber-300",
+    badge: "bg-[#b45309] text-white border-[#b45309]",
+    hoverBorder: "hover:border-[#b45309]/50",
     hoverTitle: "group-hover:text-[#092B68]",
   },
   study_guide: {
-    bar: "bg-slate-700",
-    badge: "bg-slate-100 text-slate-700 border-slate-200",
-    hoverBorder: "hover:border-slate-300",
+    bar: "bg-[#0f766e]",
+    badge: "bg-[#0f766e] text-white border-[#0f766e]",
+    hoverBorder: "hover:border-[#0f766e]/50",
     hoverTitle: "group-hover:text-[#092B68]",
   },
   reference_book: {
-    bar: "bg-slate-700",
-    badge: "bg-slate-100 text-slate-700 border-slate-200",
-    hoverBorder: "hover:border-slate-300",
+    bar: "bg-[#0f766e]",
+    badge: "bg-[#0f766e] text-white border-[#0f766e]",
+    hoverBorder: "hover:border-[#0f766e]/50",
     hoverTitle: "group-hover:text-[#092B68]",
   },
   technical_project: {
-    bar: "bg-[#092B68]",
-    badge: "bg-slate-100 text-[#092B68] border-slate-200",
-    hoverBorder: "hover:border-[#092B68]/40",
+    bar: "bg-[#1d4ed8]",
+    badge: "bg-[#1d4ed8] text-white border-[#1d4ed8]",
+    hoverBorder: "hover:border-[#1d4ed8]/50",
     hoverTitle: "group-hover:text-[#092B68]",
   },
   research_project: {
-    bar: "bg-[#092B68]",
-    badge: "bg-slate-100 text-[#092B68] border-slate-200",
-    hoverBorder: "hover:border-[#092B68]/40",
+    bar: "bg-[#1d4ed8]",
+    badge: "bg-[#1d4ed8] text-white border-[#1d4ed8]",
+    hoverBorder: "hover:border-[#1d4ed8]/50",
     hoverTitle: "group-hover:text-[#092B68]",
   },
 };
 
 const DEFAULT_THEME = {
   bar: "bg-slate-700",
-  badge: "bg-slate-100 text-slate-700 border-slate-200",
-  hoverBorder: "hover:border-slate-300",
+  badge: "bg-slate-700 text-white border-slate-700",
+  hoverBorder: "hover:border-slate-400",
   hoverTitle: "group-hover:text-slate-900",
 };
 
@@ -183,7 +183,7 @@ export function MarketplaceProjectCard({
               size="sm"
             />
             {discountPct > 0 && (
-              <span className="rounded border border-emerald-200/80 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 tabular-nums">
+              <span className="rounded border border-emerald-700 bg-emerald-700 px-1.5 py-0.5 text-[10px] font-semibold text-white tabular-nums">
                 -{discountPct}%
               </span>
             )}

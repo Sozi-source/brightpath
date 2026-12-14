@@ -51,7 +51,7 @@ export function PageHeaderCard({
                   {crumb.href && !isLast ? (
                     <Link
                       href={crumb.href}
-                      className="rounded-md bg-white px-2.5 py-1 text-indigo-700 shadow-xs transition-colors hover:bg-indigo-50"
+                      className="rounded-md bg-white px-2.5 py-1 text-[#092B68] shadow-xs transition-colors hover:bg-[#092B68] hover:text-white"
                     >
                       {crumb.label}
                     </Link>

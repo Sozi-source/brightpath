@@ -26,7 +26,13 @@ export function FeatureCard({
   const content = (
     <div className={`bp-card bp-card-interactive flex h-full min-w-0 flex-col p-4 sm:p-5 lg:p-6 2xl:p-7 ${className}`}>
       <div className="flex items-start justify-between gap-3">
-        <span className="bp-icon-tile h-10 w-10 sm:h-11 sm:w-11">
+        <span
+          className={
+            brandIcon
+              ? "inline-flex h-10 w-10 flex-none items-center justify-center rounded-lg border border-slate-200 bg-white shadow-2xs sm:h-11 sm:w-11"
+              : "bp-icon-tile h-10 w-10 sm:h-11 sm:w-11"
+          }
+        >
           {brandIcon ? (
             <BrandIcon name={brandIcon} size="sm" />
           ) : Icon ? (

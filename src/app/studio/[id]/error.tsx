@@ -25,7 +25,7 @@ export default function WorkspaceError({
         </div>
         <div className="space-y-4 p-6">
           <div className="flex items-center gap-3">
-            <span className="rounded-lg bg-amber-50 p-2 text-amber-700">
+            <span className="rounded-lg bg-[#F5A000] p-2 text-[#092B68]">
               <TriangleAlert className="h-5 w-5" />
             </span>
             <div>

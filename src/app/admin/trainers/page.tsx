@@ -55,7 +55,7 @@ export default async function AdminTrainersPage() {
         icon={ShieldCheck}
         compact
         headerRight={
-          <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+          <span className="rounded-full border border-[#b45309] bg-[#b45309] px-2.5 py-0.5 text-[11px] font-semibold text-white">
             {pendingTrainerProfiles?.length || 0} Pending
           </span>
         }

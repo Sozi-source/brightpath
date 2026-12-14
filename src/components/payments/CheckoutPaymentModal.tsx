@@ -378,8 +378,8 @@ function CheckoutPaymentModalBody({
                 )}
               </button>
               {error && (
-                <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" />
+                <div className="flex items-start gap-2 rounded-lg border border-slate-200 border-l-4 border-l-rose-700 bg-white px-3 py-2 text-xs text-rose-800 shadow-2xs">
+                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-700 mt-0.5" />
                   <span>{error}</span>
                 </div>
               )}
@@ -473,21 +473,21 @@ function CheckoutPaymentModalBody({
                   <span>Loading Till details...</span>
                 </div>
               ) : !config?.darajaEnabled ? (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 space-y-1.5">
-                  <div className="font-semibold">M-Pesa STK unavailable</div>
-                  <p className="text-amber-800">
+                <div className="rounded-xl border border-slate-200 border-l-4 border-l-[#F5A000] bg-white p-4 text-xs text-slate-800 space-y-1.5 shadow-2xs">
+                  <div className="font-semibold text-slate-900">M-Pesa STK unavailable</div>
+                  <p className="text-slate-600">
                     Use Paystack above while M-Pesa STK Push is being configured.
                   </p>
                 </div>
               ) : (
                 <div className="space-y-3.5">
                   {stkWaitingMessage ? (
-                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center space-y-2">
-                      <Clock className="h-5 w-5 text-emerald-600 mx-auto animate-pulse" />
-                      <div className="text-xs font-semibold text-emerald-900">
+                    <div className="rounded-xl border border-slate-200 border-l-4 border-l-emerald-700 bg-white p-4 text-center space-y-2 shadow-2xs">
+                      <Clock className="h-5 w-5 text-emerald-700 mx-auto animate-pulse" />
+                      <div className="text-xs font-semibold text-emerald-800">
                         Waiting for M-Pesa Confirmation
                       </div>
-                      <p className="text-[11px] text-emerald-800">{stkWaitingMessage}</p>
+                      <p className="text-[11px] text-slate-700">{stkWaitingMessage}</p>
                     </div>
                   ) : (
                     <form onSubmit={handleDarajaStkPush} className="space-y-3">
@@ -543,8 +543,8 @@ function CheckoutPaymentModalBody({
               )}
 
               {error && (
-                <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" />
+                <div className="flex items-start gap-2 rounded-lg border border-slate-200 border-l-4 border-l-rose-700 bg-white px-3 py-2 text-xs text-rose-800 shadow-2xs">
+                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-700 mt-0.5" />
                   <span>{error}</span>
                 </div>
               )}

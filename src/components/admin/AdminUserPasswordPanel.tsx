@@ -430,8 +430,8 @@ export function AdminUserPasswordPanel({
           aria-live="polite"
           className={`flex items-start gap-2 rounded-lg border p-2.5 text-xs font-medium ${
             activeBanner.ok
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-              : "border-rose-200 bg-rose-50 text-rose-800"
+              ? "border-slate-200 border-l-4 border-l-emerald-700 bg-white text-emerald-800"
+              : "border-slate-200 border-l-4 border-l-rose-700 bg-white text-rose-800"
           }`}
         >
           {activeBanner.ok ? (

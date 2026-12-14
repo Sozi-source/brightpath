@@ -288,7 +288,7 @@ export function DraftUploadClient({
           <div className="p-5 sm:p-6 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-lg bg-blue-50 text-blue-700">
+                <div className="p-2.5 rounded-lg bg-[#092B68] text-white">
                   <UploadCloud className="h-5 w-5" />
                 </div>
                 <div>
@@ -328,7 +328,7 @@ export function DraftUploadClient({
             </div>
 
             {inputMode === "file" ? (
-              <label className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-8 text-center hover:border-indigo-400 hover:bg-indigo-50/30 transition-colors cursor-pointer">
+              <label className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-8 text-center hover:border-[#092B68] hover:bg-slate-100/60 transition-colors cursor-pointer">
                 <div className="p-2.5 rounded-xl bg-white border border-slate-200 text-indigo-600 shadow-2xs">
                   <FileText className="h-5 w-5" />
                 </div>
@@ -372,7 +372,7 @@ export function DraftUploadClient({
                       onClick={() => setWorkspaceType(value)}
                       className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
                         active
-                          ? "border-indigo-600 bg-indigo-50/50 ring-1 ring-indigo-600"
+                          ? "border-indigo-600 bg-white ring-1 ring-indigo-600 shadow-2xs"
                           : "border-slate-200 bg-white hover:bg-slate-50"
                       }`}
                     >
@@ -439,8 +439,8 @@ export function DraftUploadClient({
             </div>
 
             {analyzeError && (
-              <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-medium text-rose-800">
-                <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+              <div className="flex items-center gap-2 rounded-lg border border-slate-200 border-l-4 border-l-rose-700 bg-white px-3 py-2.5 text-xs font-medium text-rose-800 shadow-2xs">
+                <AlertCircle className="h-4 w-4 shrink-0 text-rose-700" />
                 <span>{analyzeError}</span>
               </div>
             )}
@@ -487,7 +487,7 @@ export function DraftUploadClient({
                     {analysis.totalWords.toLocaleString()}
                   </div>
                 </div>
-                <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700">
+                <span className="rounded-lg bg-[#092B68] px-2.5 py-1 text-[11px] font-semibold text-white">
                   {analysis.fileFormat}
                 </span>
               </div>
@@ -504,7 +504,7 @@ export function DraftUploadClient({
                     {analysis.matchedCount}/{analysis.totalTemplateSections}
                   </div>
                 </div>
-                <span className="rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+                <span className="rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-semibold text-white">
                   {Math.round((analysis.matchedCount / Math.max(1, analysis.totalTemplateSections)) * 100)}%
                 </span>
               </div>
@@ -525,7 +525,7 @@ export function DraftUploadClient({
                       : "Trade Fabrication"}
                   </div>
                 </div>
-                <span className="rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 uppercase">
+                <span className="rounded-lg bg-[#F5A000] px-2.5 py-1 text-[11px] font-semibold text-[#092B68] uppercase">
                   {analysis.level}
                 </span>
               </div>
@@ -533,7 +533,7 @@ export function DraftUploadClient({
           </div>
 
           {analysis.warnings.length > 0 && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 space-y-1">
+            <div className="rounded-xl border border-slate-200 border-l-4 border-l-[#F5A000] bg-white px-4 py-3 text-xs text-slate-800 space-y-1 shadow-2xs">
               {analysis.warnings.map((w, idx) => (
                 <div key={idx}>{w}</div>
               ))}
@@ -785,10 +785,10 @@ export function DraftUploadClient({
                               <span
                                 className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
                                   sec.matchConfidence === "exact"
-                                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                    ? "bg-emerald-700 text-white border border-emerald-700"
                                     : sec.matchConfidence === "keyword"
-                                    ? "bg-blue-50 text-blue-700 border border-blue-200"
-                                    : "bg-slate-100 text-slate-600"
+                                    ? "bg-[#1d4ed8] text-white border border-[#1d4ed8]"
+                                    : "bg-slate-200 text-slate-800"
                                 }`}
                               >
                                 {sec.wordCount > 0 ? `${sec.wordCount}w matched` : "To draft"}
@@ -811,8 +811,8 @@ export function DraftUploadClient({
           </div>
 
           {buildError && (
-            <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-medium text-rose-800">
-              <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+            <div className="flex items-center gap-2 rounded-lg border border-slate-200 border-l-4 border-l-rose-700 bg-white px-3 py-2.5 text-xs font-medium text-rose-800 shadow-2xs">
+              <AlertCircle className="h-4 w-4 shrink-0 text-rose-700" />
               <span>{buildError}</span>
             </div>
           )}

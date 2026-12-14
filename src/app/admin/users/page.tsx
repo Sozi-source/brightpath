@@ -125,7 +125,7 @@ export default async function AdminUsersPage() {
                           {p.full_name || "Unnamed"}
                         </Link>
                         {p.archived_at && (
-                          <span className="rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                          <span className="rounded border border-[#b45309] bg-[#b45309] px-1.5 py-0.5 text-[10px] font-semibold text-white">
                             Archived
                           </span>
                         )}
@@ -148,8 +148,8 @@ export default async function AdminUsersPage() {
                       <span
                         className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold ${
                           studioAllowed
-                            ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                            : "bg-slate-100 text-slate-600 border border-slate-200"
+                            ? "bg-emerald-700 text-white border border-emerald-700"
+                            : "bg-slate-200 text-slate-800 border border-slate-300"
                         }`}
                       >
                         {studioAllowed ? "Studio Class" : "Store Only"}

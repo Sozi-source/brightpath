@@ -234,12 +234,12 @@ export default async function AdminUserDetailPage({
                 </dt>
                 <dd className="mt-0.5">
                   {target.archived_at ? (
-                    <span className="inline-block rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10.5px] font-semibold text-amber-800">
+                    <span className="inline-block rounded border border-[#b45309] bg-[#b45309] px-2 py-0.5 text-[10.5px] font-semibold text-white">
                       Archived on{" "}
                       {new Date(target.archived_at).toLocaleDateString()}
                     </span>
                   ) : (
-                    <span className="inline-block rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-800">
+                    <span className="inline-block rounded border border-emerald-700 bg-emerald-700 px-2 py-0.5 text-[10.5px] font-semibold text-white">
                       Active
                     </span>
                   )}
@@ -318,7 +318,7 @@ export default async function AdminUserDetailPage({
                       type="submit"
                       className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                         studioAllowed
-                          ? "border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
+                          ? "border border-slate-300 bg-white text-rose-700 hover:border-rose-700 hover:bg-rose-700 hover:text-white"
                           : "bg-[#087f8c] text-white hover:bg-teal-800 shadow-2xs"
                       }`}
                     >
@@ -384,7 +384,7 @@ export default async function AdminUserDetailPage({
               compact
             >
               <div className="space-y-3">
-                <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-200/80 bg-amber-50/40 p-3">
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 border-l-4 border-l-[#F5A000] bg-white p-3">
                   <div>
                     <p className="text-xs font-semibold text-slate-900">
                       {target.archived_at
@@ -406,7 +406,7 @@ export default async function AdminUserDetailPage({
                     />
                     <button
                       type="submit"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-50 cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 hover:border-[#b45309] hover:bg-[#b45309] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <Archive className="h-3.5 w-3.5" />
                       <span>{target.archived_at ? "Restore" : "Archive"}</span>
@@ -414,12 +414,12 @@ export default async function AdminUserDetailPage({
                   </form>
                 </div>
 
-                <div className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50/50 p-3">
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 border-l-4 border-l-rose-700 bg-white p-3">
                   <div>
-                    <p className="text-xs font-semibold text-rose-950">
+                    <p className="text-xs font-semibold text-slate-900">
                       Delete Student Permanently
                     </p>
-                    <p className="text-[11px] text-rose-700">
+                    <p className="text-[11px] text-slate-600">
                       Removes auth login and profile record permanently.
                     </p>
                   </div>

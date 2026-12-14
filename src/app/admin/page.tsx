@@ -109,50 +109,50 @@ export default async function AdminPage() {
             <h1 className="text-sm sm:text-base font-semibold tracking-tight text-slate-900">
               Administration
             </h1>
-            <span className="text-[9.5px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold border border-slate-200/60">
+            <span className="text-[9.5px] font-mono px-2 py-0.5 rounded-md bg-[#092B68] text-white font-semibold">
               Console
             </span>
           </div>
 
           {/* 4 Compact Sticky Live KPI Chips */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
-            <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-teal-50/60 border border-teal-100/80">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-teal-100/70 text-teal-800">
+            <div className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-2xs">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#0f766e] text-white">
                 <GraduationCap className="h-3.5 w-3.5" />
               </span>
               <div className="min-w-0">
-                <div className="text-[9.5px] font-semibold uppercase tracking-wider text-teal-900/70">Students</div>
+                <div className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-600">Students</div>
                 <div className="text-xs sm:text-[13px] font-semibold text-slate-900 tabular-nums leading-tight">{studentCount}</div>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-indigo-50/60 border border-indigo-100/80">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-indigo-100/70 text-indigo-800">
+            <div className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-2xs">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#092B68] text-white">
                 <Layers className="h-3.5 w-3.5" />
               </span>
               <div className="min-w-0">
-                <div className="text-[9.5px] font-semibold uppercase tracking-wider text-indigo-900/70">Business Plans</div>
+                <div className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-600">Business Plans</div>
                 <div className="text-xs sm:text-[13px] font-semibold text-slate-900 tabular-nums leading-tight">{projectsList.length}</div>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-amber-50/60 border border-amber-100/80">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-amber-100/70 text-amber-800">
+            <div className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-2xs">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#F5A000] text-[#092B68]">
                 <AlertCircle className="h-3.5 w-3.5" />
               </span>
               <div className="min-w-0">
-                <div className="text-[9.5px] font-semibold uppercase tracking-wider text-amber-900/70">Pending Review</div>
+                <div className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-600">Pending Review</div>
                 <div className="text-xs sm:text-[13px] font-semibold text-slate-900 tabular-nums leading-tight">{pendingProjects.length}</div>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-emerald-50/60 border border-emerald-100/80">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-emerald-100/70 text-emerald-800">
+            <div className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-2xs">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-emerald-700 text-white">
                 <Coins className="h-3.5 w-3.5" />
               </span>
               <div className="min-w-0">
-                <div className="text-[9.5px] font-semibold uppercase tracking-wider text-emerald-900/70">Total Sales</div>
-                <div className="text-xs sm:text-[13px] font-semibold text-slate-900 tabular-nums leading-tight">
+                <div className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-600">Total Sales</div>
+                <div className="text-xs sm:text-[13px] font-semibold text-emerald-700 tabular-nums leading-tight">
                   KES {totalVolumeKES.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                 </div>
               </div>
@@ -192,7 +192,7 @@ export default async function AdminPage() {
                 <form action={purgePendingOrdersAction}>
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-md bg-rose-700 hover:bg-rose-800 text-white border border-rose-700 transition-colors cursor-pointer"
                   >
                     <span>Purge {pendingOrdersCount} Abandoned</span>
                   </button>
@@ -205,11 +205,11 @@ export default async function AdminPage() {
           }
         >
         {pendingTillWorkspaces.length > 0 && (
-          <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 space-y-2">
+          <div className="mb-4 rounded-xl border border-slate-200 border-l-4 border-l-emerald-700 bg-white p-3 space-y-2 shadow-2xs">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
               Pending Studio Export Till Unlocks ({pendingTillWorkspaces.length})
             </div>
-            <div className="divide-y divide-emerald-100 rounded-lg border border-emerald-200 bg-white">
+            <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
               {pendingTillWorkspaces.map((ws) => {
                 const req = ws.business_plan_specs?.till_unlock_request;
                 const studentName = Array.isArray(ws.student)
@@ -244,7 +244,7 @@ export default async function AdminPage() {
                         <input type="hidden" name="workspaceId" value={ws.id} />
                         <button
                           type="submit"
-                          className="rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 px-2.5 py-1 text-[11px] font-semibold cursor-pointer"
+                          className="rounded-md border border-slate-300 bg-white hover:border-rose-700 hover:bg-rose-700 hover:text-white text-rose-700 px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer"
                         >
                           Reject
                         </button>
@@ -284,8 +284,8 @@ export default async function AdminPage() {
                       <span
                         className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold ${
                           isTill
-                            ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                            : "bg-indigo-50 text-indigo-800 border border-indigo-200"
+                            ? "bg-emerald-700 text-white"
+                            : "bg-[#092B68] text-white"
                         }`}
                       >
                         {isTill ? "Lipa na Till" : "Paystack"}
@@ -297,8 +297,8 @@ export default async function AdminPage() {
                       <span
                         className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold ${
                           o.status === "paid"
-                            ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                            : "bg-slate-100 text-slate-700 border border-slate-200"
+                            ? "bg-emerald-700 text-white"
+                            : "bg-slate-200 text-slate-800"
                         }`}
                       >
                         {o.status}
@@ -327,7 +327,7 @@ export default async function AdminPage() {
                                 <input type="hidden" name="reference" value={o.paystack_reference} />
                                 <button
                                   type="submit"
-                                  className="rounded-md border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                                  className="rounded-md border border-slate-300 bg-white hover:border-amber-700 hover:bg-amber-700 hover:text-white text-amber-800 px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
                                 >
                                   Reject
                                 </button>
@@ -338,7 +338,7 @@ export default async function AdminPage() {
                             <input type="hidden" name="orderId" value={o.id} />
                             <button
                               type="submit"
-                              className="rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                              className="rounded-md border border-slate-300 bg-white hover:border-rose-700 hover:bg-rose-700 hover:text-white text-rose-700 px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
                             >
                               Delete
                             </button>

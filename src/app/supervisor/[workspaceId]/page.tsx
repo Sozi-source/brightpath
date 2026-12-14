@@ -42,13 +42,13 @@ function reviewAnchor(value: string) {
 function ReviewContentsLinks({ chapters }: { chapters: ManuscriptChapter[] }) {
   return <nav aria-label="Project chapters and sections" className="space-y-3">
     {chapters.map((chapter, index) => <section key={chapter.key}>
-      <a href={`#chapter-${reviewAnchor(chapter.key)}`} className="flex items-start gap-2 rounded-md px-2 py-1.5 text-xs font-semibold leading-snug text-slate-800 hover:bg-indigo-50 hover:text-indigo-800">
+      <a href={`#chapter-${reviewAnchor(chapter.key)}`} className="flex items-start gap-2 rounded-md px-2 py-1.5 text-xs font-semibold leading-snug text-slate-800 hover:bg-slate-100 hover:text-[#092B68]">
         <span className="mt-0.5 font-mono text-[10px] text-slate-400">{String(index + 1).padStart(2, "0")}</span>
         <span>{chapter.title}</span>
       </a>
       <ul className="ml-4 space-y-0.5 border-l border-slate-200 pl-2.5">
         {chapter.sections.map((section) => <li key={section.key}>
-          <a href={`#section-${reviewAnchor(section.key)}`} title={section.title} className="block rounded-md px-2 py-1.5 text-[11px] leading-snug text-slate-600 hover:bg-indigo-50 hover:text-indigo-800">{section.title}</a>
+          <a href={`#section-${reviewAnchor(section.key)}`} title={section.title} className="block rounded-md px-2 py-1.5 text-[11px] leading-snug text-slate-600 hover:bg-slate-100 hover:text-[#092B68]">{section.title}</a>
         </li>)}
       </ul>
     </section>)}
@@ -206,7 +206,7 @@ export default async function SupervisorWorkspacePage({ params }: SupervisorWork
           <div className="border-b border-slate-200 px-4 py-4">
             <Link href="/supervisor" className="text-[11px] font-semibold text-indigo-700 hover:underline">← Supervisor queue</Link>
             <div className="mt-3 flex items-center gap-2 text-slate-800">
-              <span className="rounded-lg bg-indigo-50 p-2 text-indigo-700"><ListTree className="h-4 w-4" /></span>
+              <span className="rounded-lg bg-[#092B68] p-2 text-white"><ListTree className="h-4 w-4" /></span>
               <div><h2 className="text-sm font-semibold tracking-tight">Review outline</h2><p className="text-[10px] text-slate-500">Chapters and sections</p></div>
             </div>
             <p className="bp-project-title mt-3 line-clamp-2 text-xs leading-snug" title={workspace.title || undefined}>{briefTitle}</p>
@@ -244,12 +244,12 @@ export default async function SupervisorWorkspacePage({ params }: SupervisorWork
             <span
               className={`text-xs font-semibold px-3 py-2 rounded-lg ${
                 isApproved
-                  ? "bg-emerald-50 text-emerald-800 border border-emerald-300"
+                  ? "bg-emerald-700 text-white border border-emerald-700"
                   : isReviewPending
-                  ? "bg-amber-50 text-amber-800 border border-amber-300"
+                  ? "bg-[#b45309] text-white border border-[#b45309]"
                   : workspace.final_project_status === "changes_requested"
-                  ? "bg-rose-50 text-rose-800 border border-rose-300"
-                  : "bg-slate-100 text-slate-700 border border-slate-300"
+                  ? "bg-rose-700 text-white border border-rose-700"
+                  : "bg-slate-700 text-white border border-slate-700"
               }`}
             >
               {isApproved
@@ -284,12 +284,12 @@ export default async function SupervisorWorkspacePage({ params }: SupervisorWork
           headerRight={
             <span className={`rounded-md border px-2 py-1 text-[11px] font-semibold ${
               isApproved
-                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                ? "border-emerald-700 bg-emerald-700 text-white"
                 : isReviewPending
-                ? "border-amber-200 bg-amber-50 text-amber-800"
+                ? "border-[#b45309] bg-[#b45309] text-white"
                 : workspace.final_project_status === "changes_requested"
-                ? "border-rose-200 bg-rose-50 text-rose-800"
-                : "border-slate-200 bg-slate-50 text-slate-700"
+                ? "border-rose-700 bg-rose-700 text-white"
+                : "border-slate-600 bg-slate-600 text-white"
             }`}>
               {isApproved
                 ? "Approved & Published"
@@ -302,7 +302,7 @@ export default async function SupervisorWorkspacePage({ params }: SupervisorWork
           }
         >
           {isApproved ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50/70 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 border-l-4 border-l-emerald-700 bg-white p-4">
               <div>
                 <p className="text-sm font-semibold text-emerald-900">{isInstitutional ? "Institutional Plan Approved" : "Project Approved &amp; Published Live to Marketplace"}</p>
                 <p className="mt-1 text-xs text-slate-600">{isInstitutional ? "Approved for internal ICMHS management use. Marketplace publication is blocked." : "This business plan meets all TVET & KMTC standards and is published live in the marketplace catalog."}</p>
@@ -326,7 +326,7 @@ export default async function SupervisorWorkspacePage({ params }: SupervisorWork
                   successMessage={isInstitutional ? "Institutional plan approved for internal use." : "Completed project approved and published live to marketplace."}
                   submitLabel={isInstitutional ? "Approve for internal use" : "Approve & publish to marketplace"}
                   pendingLabel="Approving & publishing..."
-                  className="space-y-2 rounded-lg border border-emerald-200 bg-emerald-50/50 p-3"
+                  className="space-y-2 rounded-lg border border-slate-200 border-l-4 border-l-emerald-700 bg-white p-3"
                 >
                   <input type="hidden" name="workspaceId" value={workspaceId} />
                   <label className="grid gap-1 text-xs font-medium text-slate-700">
@@ -340,7 +340,7 @@ export default async function SupervisorWorkspacePage({ params }: SupervisorWork
                   submitLabel="Request changes"
                   pendingLabel="Sending request..."
                   tone="danger"
-                  className="space-y-2 rounded-lg border border-rose-200 bg-rose-50/50 p-3"
+                  className="space-y-2 rounded-lg border border-slate-200 border-l-4 border-l-rose-700 bg-white p-3"
                 >
                   <input type="hidden" name="workspaceId" value={workspaceId} />
                   <label className="grid gap-1 text-xs font-medium text-slate-700">
@@ -351,8 +351,8 @@ export default async function SupervisorWorkspacePage({ params }: SupervisorWork
               </div>
             </div>
           ) : workspace.final_project_status === "changes_requested" ? (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-xs text-rose-900 space-y-1">
-              <p className="font-semibold">Revisions Requested</p>
+            <div className="rounded-lg border border-slate-200 border-l-4 border-l-rose-700 bg-white p-4 text-xs text-slate-800 space-y-1">
+              <p className="font-semibold text-rose-800">Revisions Requested</p>
               <p className="text-slate-700">{reviews[0]?.comment || "Candidate has been notified to revise the manuscript."}</p>
             </div>
           ) : (
@@ -370,7 +370,7 @@ export default async function SupervisorWorkspacePage({ params }: SupervisorWork
               <h2 className="text-base font-semibold tracking-tight text-slate-900">Project Manuscript</h2>
               <p className="mt-0.5 text-xs text-slate-600">Browse chapters and sections</p>
             </div>
-            <span className="rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-indigo-800">{totalWords.toLocaleString()} words</span>
+            <span className="rounded-md border border-[#092B68] bg-[#092B68] px-2.5 py-1.5 font-mono text-[11px] font-semibold text-white">{totalWords.toLocaleString()} words</span>
           </div>
           <ManuscriptReader
             workspaceId={workspaceId}

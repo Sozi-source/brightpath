@@ -114,7 +114,7 @@ export function StudioDownloadModal({
 
             <div className="p-5 border-b border-slate-100 flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-blue-50 text-blue-700 shrink-0">
+                <div className="p-2 rounded-lg bg-[#092B68] text-white shrink-0">
                   <FileText className="h-5 w-5" />
                 </div>
                 <div>

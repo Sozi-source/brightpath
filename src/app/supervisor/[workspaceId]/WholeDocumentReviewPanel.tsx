@@ -46,10 +46,10 @@ export function WholeDocumentReviewPanel({ workspaceId }: { workspaceId: string 
   };
 
   return (
-    <section className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-3">
+    <section className="rounded-xl border border-slate-200 border-t-4 border-t-[#092B68] bg-white p-4 space-y-3 shadow-xs">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-2.5">
-          <span className="rounded-lg bg-indigo-100 p-2 text-indigo-700">
+          <span className="rounded-lg bg-[#092B68] p-2 text-white">
             <SearchCheck className="h-4 w-4" />
           </span>
           <div>
@@ -83,7 +83,7 @@ export function WholeDocumentReviewPanel({ workspaceId }: { workspaceId: string 
       </div>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+        <div className="flex items-start gap-2 rounded-lg border border-slate-200 border-l-4 border-l-rose-700 bg-white p-3 text-xs text-rose-800">
           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <p>{error}</p>
         </div>
@@ -111,10 +111,10 @@ export function WholeDocumentReviewPanel({ workspaceId }: { workspaceId: string 
                 <span className="text-xs font-semibold text-slate-900">{finding.sectionKey.replaceAll(".", " ")}</span>
                 <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
                   finding.severity === "high"
-                    ? "bg-rose-100 text-rose-800"
+                    ? "bg-rose-700 text-white"
                     : finding.severity === "medium"
-                    ? "bg-amber-100 text-amber-800"
-                    : "bg-slate-100 text-slate-700"
+                    ? "bg-[#b45309] text-white"
+                    : "bg-slate-700 text-white"
                 }`}>
                   {finding.severity} · {finding.category}
                 </span>

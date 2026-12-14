@@ -63,7 +63,7 @@ export function CartDrawer() {
 
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50 border border-amber-200 text-[#092B68]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#092B68] border border-[#092B68] text-[#F5A000]">
                   <ShoppingCart className="h-4 w-4" />
                 </div>
                 <div>
@@ -86,7 +86,7 @@ export function CartDrawer() {
             <div className="flex-1 overflow-y-auto p-5">
               {items.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center text-center py-12">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-[#F5A000] border border-amber-200">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#092B68] text-[#F5A000] border border-[#092B68]">
                     <ShoppingCart className="h-6 w-6" />
                   </div>
                   <p className="mt-3 text-sm font-semibold text-slate-900">Your cart is empty</p>
@@ -114,7 +114,7 @@ export function CartDrawer() {
                           type="button"
                           onClick={() => removeItem(item.id)}
                           aria-label={`Remove ${item.title}`}
-                          className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                          className="rounded p-1 text-slate-400 hover:bg-rose-700 hover:text-white cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>

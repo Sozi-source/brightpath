@@ -41,7 +41,7 @@ export default async function CheckoutSuccessPage({
           <div className="h-full w-2/5 bg-[#F5A000]" />
         </div>
         <div className="space-y-4 p-6 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-600">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-emerald-700 bg-emerald-700 text-white">
             <CheckCircle2 className="h-6 w-6" />
           </div>
           <div>

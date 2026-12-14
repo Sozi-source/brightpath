@@ -191,7 +191,7 @@ export function AdminProductEditModal({
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 bg-slate-50/70">
           <div>
             <div className="flex items-center gap-2">
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 border border-indigo-200/80 text-indigo-700">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#092B68] text-white">
                 <Sparkles className="h-4 w-4" />
               </span>
               <h2 id="modal-title" className="text-base font-semibold tracking-tight text-slate-900">
@@ -216,14 +216,14 @@ export function AdminProductEditModal({
           <div className="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
             {/* Feedback Banners */}
             {errorMessage && (
-              <div className="flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
-                <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" />
+              <div className="flex items-start gap-2.5 rounded-lg border border-slate-200 border-l-4 border-l-rose-700 bg-white p-3 text-xs text-rose-800 shadow-2xs">
+                <AlertCircle className="h-4 w-4 shrink-0 text-rose-700 mt-0.5" />
                 <div className="flex-1 font-medium">{errorMessage}</div>
               </div>
             )}
             {successMessage && (
-              <div className="flex items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
+              <div className="flex items-start gap-2.5 rounded-lg border border-slate-200 border-l-4 border-l-emerald-700 bg-white p-3 text-xs text-emerald-800 shadow-2xs">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700 mt-0.5" />
                 <div className="flex-1 font-medium">{successMessage}</div>
               </div>
             )}
@@ -321,7 +321,7 @@ export function AdminProductEditModal({
                       htmlFor="cover-upload"
                       className="flex flex-col items-center justify-center cursor-pointer space-y-1.5"
                     >
-                      <div className="h-9 w-9 rounded-lg bg-indigo-50 border border-indigo-200/80 text-indigo-600 flex items-center justify-center shadow-xs">
+                      <div className="h-9 w-9 rounded-lg bg-[#092B68] text-white flex items-center justify-center shadow-xs">
                         <Upload className="h-4 w-4" />
                       </div>
                       <span className="text-xs font-semibold text-indigo-700 hover:underline">
@@ -533,39 +533,39 @@ export function AdminProductEditModal({
                     value: "published",
                     label: "Published",
                     desc: "Live in catalog",
-                    activeClass: "border-emerald-600 bg-emerald-50/60 text-emerald-900",
+                    activeClass: "border-emerald-700 bg-emerald-700 text-white",
                   },
                   {
                     value: "pending_review",
                     label: "Pending",
                     desc: "Review queue",
-                    activeClass: "border-amber-600 bg-amber-50/60 text-amber-900",
+                    activeClass: "border-[#b45309] bg-[#b45309] text-white",
                   },
                   {
                     value: "draft",
                     label: "Draft",
                     desc: "Hidden / Unlisted",
-                    activeClass: "border-slate-600 bg-slate-100 text-slate-900",
+                    activeClass: "border-slate-700 bg-slate-700 text-white",
                   },
                   {
                     value: "rejected",
                     label: "Rejected",
                     desc: "Declined publication",
-                    activeClass: "border-rose-600 bg-rose-50/60 text-rose-900",
+                    activeClass: "border-rose-700 bg-rose-700 text-white",
                   },
                 ].map((item) => (
                   <button
                     key={item.value}
                     type="button"
                     onClick={() => setStatus(item.value as ContentStatus)}
-                    className={`p-2.5 rounded-lg border text-left transition-all ${
+                    className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
                       status === item.value
-                        ? `${item.activeClass} font-semibold ring-1 ring-inset ring-current`
+                        ? `${item.activeClass} font-semibold shadow-xs`
                         : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                     }`}
                   >
                     <div className="text-xs font-semibold">{item.label}</div>
-                    <div className="text-[10px] text-slate-500">{item.desc}</div>
+                    <div className={`text-[10px] ${status === item.value ? "text-white/85" : "text-slate-500"}`}>{item.desc}</div>
                   </button>
                 ))}
               </div>
@@ -591,7 +591,7 @@ export function AdminProductEditModal({
                   <>
                     <Link
                       href={`/supervisor/${project.file_path.replace("workspace-export:", "")}`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 shadow-xs"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#092B68] bg-[#092B68] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#0c3780] shadow-xs"
                     >
                       <ExternalLink className="h-3.5 w-3.5" /> Review Manuscript
                     </Link>
@@ -634,7 +634,7 @@ export function AdminProductEditModal({
                   type="button"
                   disabled={isPending}
                   onClick={() => setConfirmDelete(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-rose-700 hover:border-rose-700 hover:bg-rose-700 hover:text-white transition-colors cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   Delete Listing

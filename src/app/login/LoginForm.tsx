@@ -21,8 +21,8 @@ export function LoginForm({ error, message, redirectUrl }: LoginFormProps) {
           <h1 className="mt-2.5 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">Welcome back</h1>
           <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">Sign in with your email and password.</p>
         </div>
-        {error && <div role="alert" className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs font-semibold text-rose-800"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" /><span>{error}</span></div>}
-        {message && <div role="status" className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-xs font-semibold text-emerald-800"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /><span>{message}</span></div>}
+        {error && <div role="alert" className="flex items-start gap-2 rounded-lg border border-slate-200 border-l-4 border-l-rose-700 bg-white p-2.5 text-xs font-semibold text-rose-800 shadow-2xs"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-700" /><span>{error}</span></div>}
+        {message && <div role="status" className="flex items-start gap-2 rounded-lg border border-slate-200 border-l-4 border-l-emerald-700 bg-white p-2.5 text-xs font-semibold text-emerald-800 shadow-2xs"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" /><span>{message}</span></div>}
         <GoogleSignInButton redirectUrl={redirectUrl} />
         <div className="relative flex items-center">
           <div className="grow border-t border-slate-200" />

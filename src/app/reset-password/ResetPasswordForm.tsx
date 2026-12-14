@@ -216,7 +216,7 @@ export function ResetPasswordForm({
           <div className="space-y-4">
             <div
               role="status"
-              className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800"
+              className="flex items-start gap-2 rounded-lg border border-slate-200 border-l-4 border-l-emerald-700 bg-white p-3 text-xs font-semibold text-emerald-800 shadow-2xs"
             >
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
               <span>Password updated. Sign in with your new password.</span>
@@ -233,7 +233,7 @@ export function ResetPasswordForm({
           <div className="space-y-4">
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800"
+              className="flex items-start gap-2 rounded-lg border border-slate-200 border-l-4 border-l-rose-700 bg-white p-3 text-xs font-semibold text-rose-800 shadow-2xs"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
               <span>
@@ -252,7 +252,7 @@ export function ResetPasswordForm({
             {submitError && (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs font-semibold text-rose-800"
+                className="flex items-start gap-2 rounded-lg border border-slate-200 border-l-4 border-l-rose-700 bg-white p-2.5 text-xs font-semibold text-rose-800 shadow-2xs"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
                 <span>{submitError}</span>

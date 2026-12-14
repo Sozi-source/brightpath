@@ -79,9 +79,9 @@ export function GoogleSignInButton({
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs font-semibold text-rose-800"
+          className="flex items-start gap-2 rounded-lg border border-slate-200 border-l-4 border-l-rose-700 bg-white p-2.5 text-xs font-semibold text-rose-800 shadow-2xs"
         >
-          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600" />
+          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-700" />
           <span>{error}</span>
         </div>
       )}

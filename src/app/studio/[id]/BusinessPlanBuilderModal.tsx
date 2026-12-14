@@ -451,7 +451,7 @@ export function BusinessPlanBuilderModal({
             {/* Modal Header */}
             <div className="flex flex-col gap-3 border-b border-slate-200 bg-white px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4 shrink-0">
               <div className="flex min-w-0 items-center gap-3">
-                <div className="p-2 rounded-lg bg-indigo-50 text-indigo-700">
+                <div className="p-2 rounded-lg bg-[#092B68] text-white">
                   <Calculator className="h-5 w-5" />
                 </div>
                 <div>
@@ -556,8 +556,8 @@ export function BusinessPlanBuilderModal({
               {/* TAB 1: 1-CLICK PRESETS */}
               {activeTab === "presets" && (
                 <div className="space-y-4">
-                  <div className="p-4 rounded-xl border border-indigo-100 bg-indigo-50/50">
-                    <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-indigo-700">
+                  <div className="p-4 rounded-xl border border-slate-200 border-l-4 border-l-[#092B68] bg-white shadow-2xs">
+                    <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-[#092B68]">
                       Curated TVET Commercial Enterprises
                     </span>
                     <h4 className="text-sm font-semibold text-slate-900 mt-1">
@@ -650,7 +650,7 @@ export function BusinessPlanBuilderModal({
                           onClick={() => loadVenturePreset(v.id)}
                           className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
                             isSelected
-                              ? "border-indigo-600 bg-indigo-50/40 shadow-xs ring-1 ring-indigo-600"
+                              ? "border-indigo-600 bg-white shadow-xs ring-1 ring-indigo-600"
                               : "border-slate-200 hover:border-slate-300 hover:bg-slate-50/50 bg-white"
                           }`}
                         >
@@ -663,10 +663,10 @@ export function BusinessPlanBuilderModal({
                                 <span
                                   className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                                     v.capitalTier === "Low"
-                                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                      ? "bg-emerald-700 text-white border border-emerald-700"
                                       : v.capitalTier === "Medium"
-                                      ? "bg-amber-50 text-amber-700 border border-amber-200"
-                                      : "bg-indigo-50 text-indigo-700 border border-indigo-200"
+                                      ? "bg-[#b45309] text-white border border-[#b45309]"
+                                      : "bg-[#092B68] text-white border border-[#092B68]"
                                   }`}
                                 >
                                   {v.capitalTier} Capital
@@ -828,7 +828,7 @@ export function BusinessPlanBuilderModal({
                       rows={2}
                       value={specs.locationRationale || ""}
                       onChange={(event) => setSpecs((previous) => ({ ...previous, locationRationale: event.target.value }))}
-                      className={`w-full text-xs px-3 py-2 border rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 ${locationRationaleCorrection ? "border-rose-300 bg-rose-50/40" : "border-slate-300"}`}
+                      className={`w-full text-xs px-3 py-2 border rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 ${locationRationaleCorrection ? "border-rose-700 bg-white ring-1 ring-rose-700" : "border-slate-300"}`}
                       placeholder="Describe local access and site features you have confirmed."
                     />
                     {locationRationaleCorrection && (
@@ -1159,7 +1159,7 @@ export function BusinessPlanBuilderModal({
                   </div>
 
                   {/* Pricing Margin Metric Box */}
-                  <div className="p-3 bg-indigo-50/60 border border-indigo-200 rounded-lg flex items-center justify-between text-xs">
+                  <div className="p-3 bg-slate-50 border border-slate-200 border-l-4 border-l-[#092B68] rounded-lg flex items-center justify-between text-xs">
                     <div>
                       <span className="text-slate-600">{isConsultancy ? "Contribution per Consultation: " : isCustomModel ? "Contribution per Unit / Service: " : "Gross Margin per Unit: "}</span>
                       <span className="font-semibold text-slate-900 font-mono">
@@ -1185,7 +1185,7 @@ export function BusinessPlanBuilderModal({
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <label className="text-xs font-semibold text-slate-800">Competitor observations</label>
-                      <button type="button" onClick={addCompetitor} className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-700">
+                      <button type="button" onClick={addCompetitor} className="inline-flex items-center gap-1 rounded-lg border border-[#092B68] bg-[#092B68] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#0c3780] cursor-pointer">
                         <Plus className="h-3 w-3" /> Add competitor
                       </button>
                     </div>
@@ -1211,7 +1211,7 @@ export function BusinessPlanBuilderModal({
                       <label className="text-xs font-semibold text-slate-800">
                         {modelGuidance.equipment} (Chapter 4.3)
                       </label>
-                      <button type="button" onClick={addEquipment} className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-700">
+                      <button type="button" onClick={addEquipment} className="inline-flex items-center gap-1 rounded-lg border border-[#092B68] bg-[#092B68] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#0c3780] cursor-pointer">
                         <Plus className="h-3 w-3" /> Add item
                       </button>
                     </div>
@@ -1243,7 +1243,7 @@ export function BusinessPlanBuilderModal({
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <label className="text-xs font-semibold text-slate-800">{isConsultancy ? "Consumables and suppliers" : "Materials and suppliers"}</label>
-                      <button type="button" onClick={addRawMaterial} className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-700">
+                      <button type="button" onClick={addRawMaterial} className="inline-flex items-center gap-1 rounded-lg border border-[#092B68] bg-[#092B68] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#0c3780] cursor-pointer">
                         <Plus className="h-3 w-3" /> Add material
                       </button>
                     </div>
@@ -1263,7 +1263,7 @@ export function BusinessPlanBuilderModal({
                       <label className="text-xs font-semibold text-slate-800">
                         Personnel & Payroll (Chapter 3.3 - 3.4)
                       </label>
-                      <button type="button" onClick={addStaff} className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-700">
+                      <button type="button" onClick={addStaff} className="inline-flex items-center gap-1 rounded-lg border border-[#092B68] bg-[#092B68] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#0c3780] cursor-pointer">
                         <Plus className="h-3 w-3" /> Add role
                       </button>
                     </div>
@@ -1460,13 +1460,13 @@ export function BusinessPlanBuilderModal({
 
               {/* LIVE RECONCILED FINANCIAL PREVIEW CARD */}
               {false && (
-                <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/40 space-y-3">
+                <div className="p-4 rounded-xl border border-slate-200 border-l-4 border-l-emerald-700 bg-white space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
                       <span>Chapter 5 Mathematically Balanced Preview</span>
                     </span>
-                    <span className="text-[10px] font-mono text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded">
+                    <span className="text-[10px] font-mono text-white bg-emerald-700 px-2 py-0.5 rounded">
                       Assets ≡ Liabilities + Equity
                     </span>
                   </div>
@@ -1508,7 +1508,7 @@ export function BusinessPlanBuilderModal({
 
               {/* Error Alert */}
               {generationError && (
-                <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-800">
+                <div className="p-3 bg-white border border-slate-200 border-l-4 border-l-rose-700 rounded-lg text-xs text-rose-800 shadow-2xs">
                   {generationError}
                   {locationRationaleCorrection && /location rationale|proximity claim/i.test(generationError) && (
                     <button
@@ -1542,26 +1542,26 @@ export function BusinessPlanBuilderModal({
               )}
 
               {locationCorrectionMessage && (
-                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800">
+                <div className="p-3 bg-white border border-slate-200 border-l-4 border-l-emerald-700 rounded-lg text-xs text-emerald-800 shadow-2xs">
                   {locationCorrectionMessage}
                 </div>
               )}
 
               {/* Success Notification */}
               {generationSuccess && (
-                <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl space-y-2">
+                <div className="p-4 bg-white border border-slate-200 border-l-4 border-l-emerald-700 rounded-xl space-y-2 shadow-2xs">
                   <div className="flex items-center gap-2 text-emerald-800 font-semibold text-sm">
-                    <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                    <CheckCircle2 className="h-5 w-5 text-emerald-700" />
                     <span>Business plan draft built</span>
                   </div>
-                  <p className="text-xs text-emerald-950 leading-relaxed">
+                  <p className="text-xs text-slate-700 leading-relaxed">
                     Added {generationSuccess.sectionsCount} sections. Preserved {generationSuccess.preservedSectionsCount} existing sections.
                   </p>
                   {generationSuccess.factReviewWarning && (
                     <p className="text-[11px] text-amber-800">Some research, review, or section saves need attention. Verify the draft before submission.</p>
                   )}
                   <div className="space-y-1.5">
-                    <p className="text-[11px] font-semibold text-emerald-900">
+                    <p className="text-[11px] font-semibold text-slate-900">
                       Web sources ({generationSuccess.researchSources.length})
                     </p>
                     {generationSuccess.researchSources.length === 0 ? (
@@ -1580,13 +1580,13 @@ export function BusinessPlanBuilderModal({
                     type="button"
                     onClick={handleReviewWholeDocument}
                     disabled={isReviewing || isGenerating}
-                    className="inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-800 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex items-center gap-2 rounded-lg border border-[#092B68] bg-[#092B68] px-3 py-2 text-xs font-semibold text-white hover:bg-[#0c3780] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
                   >
                     {isReviewing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}
                     {isReviewing ? "Reviewing whole document..." : "Review Whole Document"}
                   </button>
                   {documentReviewError && (
-                    <p className="rounded-lg border border-rose-200 bg-rose-50 p-2 text-xs text-rose-800">
+                    <p className="rounded-lg border border-slate-200 border-l-4 border-l-rose-700 bg-white p-2 text-xs text-rose-800">
                       {documentReviewError}
                     </p>
                   )}
@@ -1613,10 +1613,10 @@ export function BusinessPlanBuilderModal({
                             <span className="text-xs font-semibold text-slate-900">{finding.sectionKey.replaceAll(".", " ")}</span>
                             <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
                               finding.severity === "high"
-                                ? "bg-rose-100 text-rose-800"
+                                ? "bg-rose-700 text-white"
                                 : finding.severity === "medium"
-                                ? "bg-amber-100 text-amber-800"
-                                : "bg-slate-100 text-slate-700"
+                                ? "bg-[#b45309] text-white"
+                                : "bg-slate-700 text-white"
                             }`}>
                               {finding.severity} · {finding.category}
                             </span>
@@ -1694,7 +1694,7 @@ export function BusinessPlanBuilderModal({
                   onClick={() => handleSaveDetails(true)}
                   disabled={isGenerating}
                   title="Replaces saved section text, including manual edits"
-                  className="flex-1 px-3.5 py-2 rounded-lg border border-amber-300 text-xs font-semibold text-amber-800 hover:bg-amber-50 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed sm:flex-none"
+                  className="flex-1 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-amber-800 hover:border-[#b45309] hover:bg-[#b45309] hover:text-white transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed sm:flex-none"
                 >
                   Rebuild Existing Draft
                 </button>

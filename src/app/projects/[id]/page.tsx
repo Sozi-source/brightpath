@@ -269,7 +269,7 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
               </div>
               <div className="flex min-w-0 flex-col font-sans">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded border border-sky-100 bg-sky-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#007185]">{getMaterialTypeLabel(product.material_type)}</span>
+                  <span className="rounded border border-[#092B68] bg-[#092B68] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white">{getMaterialTypeLabel(product.material_type)}</span>
                   {product.category && <span className="rounded border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold text-[#565959]">{product.category}</span>}
                   <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#007600] ml-auto">
                     <CheckCircle2 className="h-3 w-3" /> In Stock · Instant Download
@@ -328,7 +328,7 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
           </section>
 
           <section id="preview" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3"><div className="flex items-center gap-2"><span className="rounded-lg bg-blue-50 p-2 text-blue-700"><Eye className="h-4 w-4" /></span><div><h2 className="text-sm font-semibold text-slate-900">Sample preview</h2><p className="text-xs text-slate-600">Publisher supplied excerpt</p></div></div>{product.preview_path && <a href={`/api/projects/${product.id}/preview`} target="_blank" rel="noreferrer" className="text-xs font-semibold text-indigo-700 hover:text-indigo-900">Open preview</a>}</div>
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3"><div className="flex items-center gap-2"><span className="rounded-lg bg-[#1d4ed8] p-2 text-white"><Eye className="h-4 w-4" /></span><div><h2 className="text-sm font-semibold text-slate-900">Sample preview</h2><p className="text-xs text-slate-600">Publisher supplied excerpt</p></div></div>{product.preview_path && <a href={`/api/projects/${product.id}/preview`} target="_blank" rel="noreferrer" className="text-xs font-semibold text-indigo-700 hover:text-indigo-900">Open preview</a>}</div>
             {product.preview_path ? <iframe title={`${product.title} sample preview`} src={`/api/projects/${product.id}/preview#toolbar=0&navpanes=0`} className="h-[520px] w-full bg-slate-50" /> : <div className="flex min-h-44 flex-col items-center justify-center gap-2 bg-slate-50/50 px-5 text-center"><FileText className="h-7 w-7 text-slate-400" /><p className="text-xs text-slate-600">A sample preview isn’t available for this material.</p></div>}
           </section>
 
@@ -341,7 +341,7 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
         <aside className="space-y-4 xl:sticky xl:top-20 h-fit">
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="mb-3 flex items-center gap-2">
-              <span className="rounded-lg bg-indigo-50 p-2 text-indigo-700"><BookOpen className="h-4 w-4" /></span>
+              <span className="rounded-lg bg-[#092B68] p-2 text-white"><BookOpen className="h-4 w-4" /></span>
               <h2 className="text-sm font-semibold text-slate-900">What’s included</h2>
             </div>
             <dl className="divide-y divide-slate-100 text-xs">
@@ -357,7 +357,7 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="rounded-lg bg-teal-50 p-2 text-[#087f8c]">
+                  <span className="rounded-lg bg-[#0f766e] p-2 text-white">
                     <FileText className="h-4 w-4" />
                   </span>
                   <div>

@@ -57,7 +57,7 @@ export function SupervisorDecisionForm({
         <p
           role={feedback.kind === "error" ? "alert" : "status"}
           aria-live="polite"
-          className={`rounded-md px-2.5 py-2 text-xs ${feedback.kind === "error" ? "border border-rose-200 bg-rose-50 text-rose-800" : "border border-emerald-200 bg-emerald-50 text-emerald-800"}`}
+          className={`rounded-md px-2.5 py-2 text-xs ${feedback.kind === "error" ? "border border-slate-200 border-l-4 border-l-rose-700 bg-white text-rose-800" : "border border-slate-200 border-l-4 border-l-emerald-700 bg-white text-emerald-800"}`}
         >
           {feedback.text}
         </p>

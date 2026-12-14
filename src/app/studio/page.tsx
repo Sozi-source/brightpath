@@ -112,7 +112,7 @@ export default async function StudioDashboardPage() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-lg bg-indigo-50 text-indigo-700">
+              <div className="p-2 rounded-lg bg-[#092B68] text-white">
                 <BookOpen className="h-4 w-4" />
               </div>
               <div>

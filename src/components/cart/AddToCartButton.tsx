@@ -37,13 +37,13 @@ export function AddToCartButton({
       }}
       className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
         added
-          ? "border-amber-300 bg-amber-50 text-[#092B68] hover:bg-amber-100"
-          : "border-slate-300 bg-white text-slate-700 hover:border-[#F5A000] hover:bg-amber-50/60 hover:text-[#092B68]"
+          ? "border-[#F5A000] bg-[#F5A000] text-[#092B68] hover:bg-amber-400"
+          : "border-slate-300 bg-white text-slate-700 hover:border-[#092B68] hover:bg-slate-50 hover:text-[#092B68]"
       } ${className}`}
     >
       {added ? (
         <>
-          <Check className="h-3.5 w-3.5 text-[#F5A000]" />
+          <Check className="h-3.5 w-3.5 text-[#092B68]" />
           <span>In Cart</span>
         </>
       ) : (

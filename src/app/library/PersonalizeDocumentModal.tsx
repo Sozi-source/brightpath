@@ -111,7 +111,7 @@ export function PersonalizeDocumentModal({
   return (
     <>
       {/* Library Card Trigger Strip */}
-      <div className="mt-3.5 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-teal-50/50 p-2.5 rounded-lg border border-teal-100/80">
+      <div className="mt-3.5 pt-3 flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
         <div className="flex items-center gap-1.5 min-w-0">
           <Sparkles className="h-3.5 w-3.5 text-teal-700 shrink-0" />
           <span className="text-[11px] font-medium text-teal-900 truncate">
@@ -158,7 +158,7 @@ export function PersonalizeDocumentModal({
             {/* Modal Header */}
             <div className="p-5 border-b border-slate-100 flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-teal-50 border border-teal-200/80 text-teal-700 flex items-center justify-center shrink-0">
+                <div className="h-10 w-10 rounded-xl bg-[#0f766e] border border-[#0f766e] text-white flex items-center justify-center shrink-0">
                   <FileText className="h-5 w-5" />
                 </div>
                 <div>
@@ -183,7 +183,7 @@ export function PersonalizeDocumentModal({
 
             {/* Modal Body Form */}
             <form onSubmit={(e) => { handleSave(e); setIsOpen(false); }} className="p-5 space-y-4">
-              <p className="text-[11.5px] text-slate-600 leading-relaxed bg-amber-50/80 border border-amber-200/60 rounded-lg p-2.5">
+              <p className="text-[11.5px] text-slate-700 leading-relaxed bg-white border border-slate-200 border-l-4 border-l-[#F5A000] rounded-lg p-2.5">
                 The details below will be injected into your official title page, student declaration, market analysis, and institutional sign-off sections.
               </p>
 

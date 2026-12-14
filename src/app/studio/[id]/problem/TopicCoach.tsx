@@ -81,7 +81,7 @@ export function TopicCoach({
         <div className="p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
             <div className="flex items-center gap-2">
-              <span className="p-1.5 rounded-lg bg-indigo-50 text-indigo-700">
+              <span className="p-1.5 rounded-lg bg-[#092B68] text-white">
                 <Sparkles className="h-4 w-4" />
               </span>
               <h2 className="text-sm font-semibold text-slate-900 tracking-tight">
@@ -191,7 +191,7 @@ export function TopicCoach({
         </h3>
 
         {actionError && (
-          <div className="rounded-lg bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-medium text-rose-800">
+          <div className="rounded-lg bg-white border border-slate-200 border-l-4 border-l-rose-700 px-3.5 py-2.5 text-xs font-medium text-rose-800 shadow-2xs">
             {actionError}
           </div>
         )}

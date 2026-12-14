@@ -60,7 +60,7 @@ export function UnlockExportModal({ workspaceId, businessTitle }: UnlockExportMo
             </button>
 
             <div className="space-y-2">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[#e8f5f5] text-[#087f8c] border border-[#d8ebec] uppercase tracking-wider">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[#092B68] text-white border border-[#092B68] uppercase tracking-wider">
                 <Sparkles className="h-3 w-3" />
                 <span>Official Word Export License</span>
               </span>

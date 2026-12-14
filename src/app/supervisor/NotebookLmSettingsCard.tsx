@@ -44,7 +44,7 @@ export function NotebookLmSettingsCard({
         className="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-slate-50/70 transition-colors cursor-pointer"
       >
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-100">
+          <div className="p-2 rounded-lg bg-[#092B68] text-white border border-[#092B68]">
             <BookOpen className="h-4 w-4" />
           </div>
           <div>
@@ -55,8 +55,8 @@ export function NotebookLmSettingsCard({
               <span
                 className={`text-[11px] font-mono font-semibold px-2 py-0.5 rounded border ${
                   isLinked
-                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                    : "bg-slate-100 text-slate-600 border-slate-200"
+                    ? "bg-emerald-700 text-white border-emerald-700"
+                    : "bg-slate-600 text-white border-slate-600"
                 }`}
               >
                 {isLinked ? "Linked" : "Not Linked"}
@@ -80,7 +80,7 @@ export function NotebookLmSettingsCard({
           className="p-5 border-t border-slate-100 bg-slate-50/40 space-y-3"
         >
           {error && (
-            <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">
+            <div className="p-2.5 rounded-lg bg-white border border-slate-200 border-l-4 border-l-rose-700 text-xs font-semibold text-rose-800">
               {error}
             </div>
           )}

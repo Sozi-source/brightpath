@@ -113,9 +113,9 @@ export default async function LibraryPage({
       />
 
       {pendingTillOrders.length > 0 && (
-        <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 space-y-2">
+        <div className="mb-6 rounded-xl border border-slate-200 border-l-4 border-l-emerald-700 bg-white p-4 space-y-2 shadow-2xs">
           <div className="flex items-center gap-2 text-xs font-semibold text-emerald-900">
-            <Clock className="h-4 w-4 text-emerald-600 shrink-0" />
+            <Clock className="h-4 w-4 text-emerald-700 shrink-0" />
             <span>
               Pending M-Pesa Till Verification ({pendingTillOrders.length})
             </span>
@@ -128,7 +128,7 @@ export default async function LibraryPage({
               return (
                 <div
                   key={pending.id}
-                  className="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-800"
+                  className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700"
                 >
                   <span className="truncate font-title font-normal text-slate-700" title={projTitle || undefined}>
                     {projTitle ? formatBriefTitle(projTitle) : "Digital Resource"}
@@ -171,10 +171,10 @@ export default async function LibraryPage({
               >
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-blue-800 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-white bg-[#092B68] border border-[#092B68] px-2.5 py-0.5 rounded">
                       {project.category || "Project Package"}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-white bg-emerald-700 border border-emerald-700 px-2 py-0.5 rounded">
                       <ShieldCheck className="h-3.5 w-3.5" />
                       Paid & Verified
                     </span>
@@ -202,7 +202,7 @@ export default async function LibraryPage({
                     Review
                     <input name="comment" maxLength={1000} defaultValue={project.project_reviews?.[0]?.comment || ""} placeholder="Optional" className="h-8 min-w-0 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800" />
                   </label>
-                  <button className="h-8 rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Save</button>
+                  <button className="h-8 rounded-md border border-[#092B68] bg-white px-3 text-xs font-semibold text-[#092B68] hover:bg-[#092B68] hover:text-white transition-colors cursor-pointer">Save</button>
                 </form>
 
                 <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">

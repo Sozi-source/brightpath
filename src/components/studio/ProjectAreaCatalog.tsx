@@ -66,14 +66,14 @@ const GROUP_LABELS: Record<GroupFilter, string> = {
 };
 
 const GROUP_VISUALS = {
-  A: { Icon: HeartPulse, tile: "bg-rose-50 text-rose-700", accent: "border-rose-100" },
-  B: { Icon: Factory, tile: "bg-amber-50 text-amber-700", accent: "border-amber-100" },
-  C: { Icon: Utensils, tile: "bg-orange-50 text-orange-700", accent: "border-orange-100" },
-  D: { Icon: Sprout, tile: "bg-green-50 text-green-700", accent: "border-green-100" },
-  E: { Icon: Store, tile: "bg-violet-50 text-violet-700", accent: "border-violet-100" },
-  F: { Icon: GraduationCap, tile: "bg-sky-50 text-sky-700", accent: "border-sky-100" },
-  G: { Icon: ClipboardCheck, tile: "bg-indigo-50 text-indigo-700", accent: "border-indigo-100" },
-  H: { Icon: PawPrint, tile: "bg-teal-50 text-teal-700", accent: "border-teal-100" },
+  A: { Icon: HeartPulse, tile: "bg-[#be123c] text-white", accent: "border-rose-700" },
+  B: { Icon: Factory, tile: "bg-[#b45309] text-white", accent: "border-amber-700" },
+  C: { Icon: Utensils, tile: "bg-[#c2410c] text-white", accent: "border-orange-700" },
+  D: { Icon: Sprout, tile: "bg-emerald-700 text-white", accent: "border-emerald-700" },
+  E: { Icon: Store, tile: "bg-purple-700 text-white", accent: "border-purple-700" },
+  F: { Icon: GraduationCap, tile: "bg-[#0369a1] text-white", accent: "border-sky-700" },
+  G: { Icon: ClipboardCheck, tile: "bg-[#092B68] text-white", accent: "border-[#092B68]" },
+  H: { Icon: PawPrint, tile: "bg-[#0f766e] text-white", accent: "border-teal-700" },
 } as const;
 
 function getVentureProblemAndGap(venture: NutritionVentureDefinition) {
@@ -318,7 +318,7 @@ export function ProjectAreaCatalog({
                   setSelectedGroup("ALL");
                   setSelectedCapital("ALL");
                 }}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#e8f5f5] px-3 py-1.5 text-xs font-semibold text-[#087f8c] hover:bg-teal-100 cursor-pointer"
+                className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#092B68] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0c3780] cursor-pointer"
               >
                 Reset filters
               </button>
@@ -527,7 +527,7 @@ export function ProjectAreaCatalog({
                   {/* Right: Un-decorated Academic Metadata & Actions */}
                   <div className="flex min-w-0 flex-col font-sans">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded border border-sky-100 bg-sky-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#007185]">
+                      <span className="rounded border border-[#092B68] bg-[#092B68] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white">
                         TVET &amp; KMTC Business Plan
                       </span>
                       <span className="rounded border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold text-[#565959]">
@@ -605,7 +605,7 @@ export function ProjectAreaCatalog({
               {/* Card 1: What's Included (Mirrors Marketplace Details Aside 1:1) */}
               <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
                 <div className="mb-3 flex items-center gap-2">
-                  <span className="rounded-lg bg-indigo-50 p-2 text-indigo-700">
+                  <span className="rounded-lg bg-[#092B68] p-2 text-white">
                     <BookOpen className="h-4 w-4" />
                   </span>
                   <h2 className="text-sm font-semibold text-slate-900">What’s included</h2>
@@ -674,7 +674,7 @@ export function ProjectAreaCatalog({
                 <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="rounded-lg bg-teal-50 p-2 text-[#087f8c]">
+                      <span className="rounded-lg bg-[#0f766e] p-2 text-white">
                         <Building2 className="h-4 w-4" />
                       </span>
                       <div>
@@ -734,7 +734,7 @@ export function ProjectAreaCatalog({
             <div className="flex items-start justify-between border-b border-slate-100 pb-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-indigo-700">
+                  <span className="rounded bg-[#092B68] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white">
                     Area #{selectedVenture.number}
                   </span>
                   <span className="text-xs text-slate-500 font-medium">{selectedVenture.groupName}</span>

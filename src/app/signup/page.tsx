@@ -42,9 +42,9 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
           {error && (
             <div
               role="alert"
-              className="rounded-lg bg-rose-50 border border-rose-200 p-3 text-xs font-semibold text-rose-800 flex items-start gap-2"
+              className="rounded-lg bg-white border border-slate-200 border-l-4 border-l-rose-700 p-3 text-xs font-semibold text-rose-800 flex items-start gap-2 shadow-2xs"
             >
-              <AlertCircle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
+              <AlertCircle className="h-4 w-4 text-rose-700 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}

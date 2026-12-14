@@ -26,7 +26,7 @@ function getProjectTypeMeta(project: Project): { label: string; className: strin
   if (isResearch) {
     return {
       label: "Research Project",
-      className: "bg-indigo-50 text-indigo-700 border-indigo-200/80",
+      className: "bg-[#1d4ed8] text-white border-[#1d4ed8]",
     };
   }
 
@@ -37,7 +37,7 @@ function getProjectTypeMeta(project: Project): { label: string; className: strin
   if (isBusinessPlan) {
     return {
       label: "Business Plan",
-      className: "bg-amber-50 text-amber-800 border-amber-200/80",
+      className: "bg-[#092B68] text-white border-[#092B68]",
     };
   }
 
@@ -52,7 +52,7 @@ function getProjectTypeMeta(project: Project): { label: string; className: strin
 
   return {
     label: singularLabels[project.material_type || ""] || getMaterialTypeLabel(project.material_type),
-    className: "bg-slate-100 text-slate-700 border-slate-200",
+    className: "bg-slate-700 text-white border-slate-700",
   };
 }
 
@@ -114,10 +114,10 @@ export function AdminProjectsManager({
           <button
             type="button"
             onClick={() => setStatusFilter("all")}
-            className={`px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap transition-all ${
+            className={`px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap border transition-all cursor-pointer ${
               statusFilter === "all"
-                ? "bg-slate-900 text-white shadow-xs"
-                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                ? "bg-slate-900 border-slate-900 text-white shadow-xs"
+                : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
             }`}
           >
             All Plans ({projects.length})
@@ -125,34 +125,34 @@ export function AdminProjectsManager({
           <button
             type="button"
             onClick={() => setStatusFilter("published")}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap transition-all ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap border transition-all cursor-pointer ${
               statusFilter === "published"
-                ? "bg-emerald-700 text-white shadow-xs"
-                : "bg-emerald-50 text-emerald-800 border border-emerald-200/60 hover:bg-emerald-100"
+                ? "bg-emerald-700 border-emerald-700 text-white shadow-xs"
+                : "bg-white text-emerald-800 border-slate-300 hover:border-emerald-700 hover:bg-slate-50"
             }`}
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            <span className={`h-1.5 w-1.5 rounded-full ${statusFilter === "published" ? "bg-white" : "bg-emerald-700"}`} />
             Published ({publishedCount})
           </button>
           <button
             type="button"
             onClick={() => setStatusFilter("pending_review")}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap transition-all ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap border transition-all cursor-pointer ${
               statusFilter === "pending_review"
-                ? "bg-amber-600 text-white shadow-xs"
-                : "bg-amber-50 text-amber-800 border border-amber-200/60 hover:bg-amber-100"
+                ? "bg-[#b45309] border-[#b45309] text-white shadow-xs"
+                : "bg-white text-amber-800 border-slate-300 hover:border-[#b45309] hover:bg-slate-50"
             }`}
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+            <span className={`h-1.5 w-1.5 rounded-full ${statusFilter === "pending_review" ? "bg-[#F5A000]" : "bg-[#b45309]"}`} />
             Pending ({pendingCount})
           </button>
           <button
             type="button"
             onClick={() => setStatusFilter("draft")}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap transition-all ${
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap border transition-all cursor-pointer ${
               statusFilter === "draft"
-                ? "bg-slate-700 text-white shadow-xs"
-                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                ? "bg-slate-700 border-slate-700 text-white shadow-xs"
+                : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
             }`}
           >
             Draft/Inactive ({draftCount})
@@ -266,18 +266,18 @@ export function AdminProjectsManager({
                     {/* Status Badge */}
                     <td className="py-2 px-3 whitespace-nowrap">
                       <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold ${
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold border ${
                           p.status === "published"
-                            ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                            ? "bg-emerald-700 text-white border-emerald-700"
                             : p.status === "pending_review"
-                            ? "bg-amber-50 text-amber-800 border border-amber-200"
+                            ? "bg-[#b45309] text-white border-[#b45309]"
                             : p.status === "draft"
-                            ? "bg-slate-100 text-slate-700 border border-slate-200"
-                            : "bg-rose-50 text-rose-800 border border-rose-200"
+                            ? "bg-slate-600 text-white border-slate-600"
+                            : "bg-rose-700 text-white border-rose-700"
                         }`}
                       >
-                        {p.status === "published" && <CheckCircle2 className="h-3 w-3 text-emerald-600" />}
-                        {p.status === "pending_review" && <Clock className="h-3 w-3 text-amber-600" />}
+                        {p.status === "published" && <CheckCircle2 className="h-3 w-3 text-white" />}
+                        {p.status === "pending_review" && <Clock className="h-3 w-3 text-[#F5A000]" />}
                         {p.status}
                       </span>
                     </td>
@@ -305,7 +305,7 @@ export function AdminProjectsManager({
                               <input type="hidden" name="status" value="rejected" />
                               <button
                                 type="submit"
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold bg-white hover:bg-rose-700 text-rose-700 hover:text-white border border-slate-300 hover:border-rose-700 transition-colors cursor-pointer"
                                 title="Reject marketplace publication"
                               >
                                 <span>Reject</span>

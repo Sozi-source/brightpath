@@ -20,12 +20,12 @@ import type { UserProfile } from "@/types/database";
 import { formatBriefTitle } from "@/lib/marketplace";
 
 const resourceCards = [
-  { title: "Business plans", description: "Explore ready examples and build your own plan.", href: "/projects?type=business_plan", icon: BriefcaseBusiness, tone: "bg-amber-50 text-amber-700", tag: "Plan" },
-  { title: "Trade projects", description: "Find practical project ideas for your course.", href: "/projects?type=technical_project", icon: ClipboardCheck, tone: "bg-indigo-50 text-indigo-700", tag: "Practice" },
-  { title: "Study notes", description: "Review organised notes for focused study.", href: "/projects?type=lecture_notes", icon: BookOpen, tone: "bg-sky-50 text-sky-700", tag: "Learn" },
-  { title: "Revision papers", description: "Test your knowledge with past papers.", href: "/projects?type=past_paper", icon: FileText, tone: "bg-rose-50 text-rose-700", tag: "Revise" },
-  { title: "Ebooks & guides", description: "Read useful references and study guides.", href: "/projects?type=study_resources", icon: Library, tone: "bg-emerald-50 text-emerald-700", tag: "Read" },
-  { title: "Short courses", description: "Build practical skills in focused lessons.", href: "/projects?type=study_resources", icon: PlayCircle, tone: "bg-violet-50 text-violet-700", tag: "Grow" },
+  { title: "Business plans", description: "Explore ready examples and build your own plan.", href: "/projects?type=business_plan", icon: BriefcaseBusiness, tone: "bg-[#b45309] text-white", tag: "Plan" },
+  { title: "Trade projects", description: "Find practical project ideas for your course.", href: "/projects?type=technical_project", icon: ClipboardCheck, tone: "bg-[#1d4ed8] text-white", tag: "Practice" },
+  { title: "Study notes", description: "Review organised notes for focused study.", href: "/projects?type=lecture_notes", icon: BookOpen, tone: "bg-[#0369a1] text-white", tag: "Learn" },
+  { title: "Revision papers", description: "Test your knowledge with past papers.", href: "/projects?type=past_paper", icon: FileText, tone: "bg-[#be123c] text-white", tag: "Revise" },
+  { title: "Ebooks & guides", description: "Read useful references and study guides.", href: "/projects?type=study_resources", icon: Library, tone: "bg-emerald-700 text-white", tag: "Read" },
+  { title: "Short courses", description: "Build practical skills in focused lessons.", href: "/projects?type=study_resources", icon: PlayCircle, tone: "bg-purple-700 text-white", tag: "Grow" },
 ];
 
 export default async function LearningHubPage() {
@@ -53,8 +53,8 @@ export default async function LearningHubPage() {
         <div className="h-1 w-full bg-gradient-to-r from-[#087f8c] via-[#087f8c] to-amber-400" />
         <div className="flex flex-col justify-between gap-6 p-5 sm:p-7 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-md border border-teal-200/80 bg-teal-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[.14em] text-[#087f8c]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#087f8c]" />
+            <div className="inline-flex items-center gap-2 rounded-md border border-[#0f766e] bg-[#0f766e] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[.14em] text-white">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#F5A000]" />
               <span>Welcome back{firstName ? `, ${firstName}` : ""}</span>
             </div>
             <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
@@ -107,7 +107,7 @@ export default async function LearningHubPage() {
             </div>
           </div>
         )}
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-5"><span className="inline-flex rounded-lg bg-indigo-50 p-2 text-indigo-700"><GraduationCap className="h-5 w-5" /></span><h2 className="bp-title mt-4 text-xl">Need direction?</h2><p className="mt-1 text-sm leading-5 text-slate-600">Start with a resource, then move into guided practice.</p><Link href="/projects" className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-indigo-700">View all resources <ArrowRight className="h-3.5 w-3.5" /></Link></div>
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"><span className="inline-flex rounded-lg bg-[#092B68] p-2 text-white"><GraduationCap className="h-5 w-5" /></span><h2 className="bp-title mt-4 text-xl">Need direction?</h2><p className="mt-1 text-sm leading-5 text-slate-600">Start with a resource, then move into guided practice.</p><Link href="/projects" className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-indigo-700">View all resources <ArrowRight className="h-3.5 w-3.5" /></Link></div>
       </section>
     </AppShell>
   );

@@ -105,7 +105,7 @@ export function BusinessPlanCorrectionChat({
   return (
     <div className="mt-3">
       {isFinancialSection ? (
-        <p className="rounded-md bg-amber-50 px-2.5 py-2 text-[11px] text-amber-800">
+        <p className="rounded-md border border-slate-200 border-l-4 border-l-[#F5A000] bg-white px-2.5 py-2 text-[11px] text-slate-700">
           AI edits are disabled for financial statements and calculated totals. Review assumptions with the supervisor.
         </p>
       ) : (
@@ -113,16 +113,16 @@ export function BusinessPlanCorrectionChat({
           <button
             type="button"
             onClick={() => setOpen((value) => !value)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-800 hover:bg-indigo-100"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#092B68] bg-[#092B68] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#0c3780] cursor-pointer"
           >
             <MessageCircle className="h-3.5 w-3.5" />
             {open ? "Close correction chat" : "Discuss and correct"}
           </button>
 
           {open && (
-            <div className="mt-2 space-y-3 rounded-lg border border-indigo-200 bg-indigo-50/40 p-3">
+            <div className="mt-2 space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-white p-1.5 text-indigo-700"><Sparkles className="h-3.5 w-3.5" /></span>
+                <span className="rounded-md bg-[#092B68] p-1.5 text-white"><Sparkles className="h-3.5 w-3.5" /></span>
                 <div>
                   <p className="text-xs font-semibold text-slate-900">Correction chat</p>
                   <p className="text-[10px] text-slate-600">Focused on {sectionTitle}. Your text changes only after confirmation.</p>
@@ -165,11 +165,11 @@ export function BusinessPlanCorrectionChat({
                   <div className="grid gap-2 md:grid-cols-2">
                     <div>
                       <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Before</p>
-                      <pre className="max-h-36 overflow-auto whitespace-pre-wrap rounded-md bg-rose-50 p-2 text-[10px] leading-4 text-slate-700">{baseText}</pre>
+                      <pre className="max-h-36 overflow-auto whitespace-pre-wrap rounded-md border border-slate-200 border-l-4 border-l-rose-700 bg-slate-50 p-2 text-[10px] leading-4 text-slate-700">{baseText}</pre>
                     </div>
                     <div>
                       <label htmlFor={`proposal-${sectionKey}`} className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-slate-500">After · editable</label>
-                      <textarea id={`proposal-${sectionKey}`} value={proposal} onChange={(event) => { setProposal(event.target.value); setConfirmed(false); }} rows={7} maxLength={30000} className="max-h-36 min-h-24 w-full resize-y overflow-auto rounded-md border border-emerald-200 bg-emerald-50/50 p-2 text-[10px] leading-4 text-slate-800" />
+                      <textarea id={`proposal-${sectionKey}`} value={proposal} onChange={(event) => { setProposal(event.target.value); setConfirmed(false); }} rows={7} maxLength={30000} className="max-h-36 min-h-24 w-full resize-y overflow-auto rounded-md border border-emerald-700 bg-white p-2 text-[10px] leading-4 text-slate-800" />
                     </div>
                   </div>
                   <label className="flex items-start gap-2 text-[11px] text-slate-700">
@@ -182,8 +182,8 @@ export function BusinessPlanCorrectionChat({
                 </div>
               )}
 
-              {error && <p role="alert" className="rounded-md border border-rose-200 bg-rose-50 p-2 text-[11px] text-rose-800">{error}</p>}
-              {saved && <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 p-2 text-[11px] text-emerald-800">Correction applied. The previous version remains in section history.</p>}
+              {error && <p role="alert" className="rounded-md border border-slate-200 border-l-4 border-l-rose-700 bg-white p-2 text-[11px] text-rose-800">{error}</p>}
+              {saved && <p role="status" className="rounded-md border border-slate-200 border-l-4 border-l-emerald-700 bg-white p-2 text-[11px] text-emerald-800">Correction applied. The previous version remains in section history.</p>}
               <p className="text-[10px] text-slate-500">AI suggestions are not verified evidence. Check facts before applying.</p>
             </div>
           )}

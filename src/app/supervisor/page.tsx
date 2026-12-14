@@ -107,7 +107,7 @@ export default async function SupervisorPage() {
         ]}
         actions={
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-semibold px-2.5 py-1 rounded bg-indigo-50 text-indigo-800 border border-indigo-200">
+            <span className="text-[11px] font-semibold px-2.5 py-1 rounded bg-[#092B68] text-white border border-[#092B68]">
               {profile?.role === "admin" ? "Admin Oversight" : "Faculty Supervisor"}
             </span>
           </div>
@@ -193,13 +193,13 @@ export default async function SupervisorPage() {
                             : ws.student?.full_name || "Unknown Student"}
                         </h3>
                         {ws.supervisor_id === null && ws.institution_id === null ? (
-                          <span className="rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-teal-800">
+                          <span className="rounded-md border border-[#0f766e] bg-[#0f766e] px-2 py-0.5 text-[10px] font-semibold text-white">
                             Admin Built
                           </span>
                         ) : (
                           ws.student?.admission_number && <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[11px] text-slate-700">{ws.student.admission_number}</span>
                         )}
-                        <span className="rounded-md border border-indigo-100 bg-indigo-50 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-indigo-800">
+                        <span className="rounded-md border border-[#092B68] bg-[#092B68] px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-white">
                           {ws.level === "craft" ? "Certificate" : "Diploma"}
                         </span>
                       </div>
@@ -220,12 +220,12 @@ export default async function SupervisorPage() {
                     <div className="flex shrink-0 flex-row items-center justify-between gap-3 border-t border-slate-100 pt-3 sm:flex-col sm:items-end sm:border-0 sm:pt-0">
                       <span className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold ${
                         ws.final_project_status === "approved"
-                          ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                          ? "border-emerald-700 bg-emerald-700 text-white"
                           : ws.final_project_status === "pending_review"
-                          ? "border-amber-200 bg-amber-50 text-amber-900"
+                          ? "border-[#b45309] bg-[#b45309] text-white"
                           : ws.final_project_status === "changes_requested"
-                          ? "border-rose-200 bg-rose-50 text-rose-800"
-                          : "border-slate-200 bg-slate-50 text-slate-700"
+                          ? "border-rose-700 bg-rose-700 text-white"
+                          : "border-slate-600 bg-slate-600 text-white"
                       }`}>
                         {ws.final_project_status === "approved"
                           ? "Approved"

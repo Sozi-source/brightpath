@@ -42,7 +42,7 @@ export function StudioAccessGate() {
 
         <div className="p-5 sm:p-6 space-y-5">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-indigo-100 bg-indigo-50 text-indigo-700">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#092B68] bg-[#092B68] text-white">
               <KeyRound className="h-4.5 w-4.5" />
             </div>
             <div>
@@ -57,8 +57,8 @@ export function StudioAccessGate() {
 
           <form onSubmit={handleSubmit} className="space-y-3">
             {error && (
-              <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800">
-                <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+              <div className="flex items-center gap-2 rounded-lg border border-slate-200 border-l-4 border-l-rose-700 bg-white px-3 py-2 text-xs font-medium text-rose-800 shadow-2xs">
+                <AlertCircle className="h-4 w-4 shrink-0 text-rose-700" />
                 <span>{error}</span>
               </div>
             )}

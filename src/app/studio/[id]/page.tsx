@@ -240,9 +240,9 @@ export default async function WorkspaceOverviewPage({
       <div className="space-y-4">
         {/* Payment Confirmation Banner */}
         {isUnlocked && (resolvedParams.unlocked === "true" || redirectRef) && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 border-l-4 border-l-emerald-700 bg-white px-4 py-3 text-xs text-slate-800 shadow-xs">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0" />
               <span>
                 <strong>Payment confirmed!</strong> Official Word (.docx) export has been unlocked for this workspace.
               </span>
@@ -292,23 +292,23 @@ export default async function WorkspaceOverviewPage({
                 <span className="text-slate-300">|</span>
 
                 {workspace.final_project_status === "approved" ? (
-                  <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
-                    <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                  <span className="inline-flex items-center gap-1 rounded-md border border-emerald-700 bg-emerald-700 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                    <CheckCircle2 className="h-3 w-3 text-white" />
                     <span>Approved & Published</span>
                   </span>
                 ) : workspace.final_project_status === "pending_review" ? (
-                  <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
-                    <Clock className="h-3 w-3 text-amber-600" />
+                  <span className="inline-flex items-center gap-1 rounded-md border border-[#b45309] bg-[#b45309] px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                    <Clock className="h-3 w-3 text-[#F5A000]" />
                     <span>Under Review</span>
                   </span>
                 ) : workspace.final_project_status === "changes_requested" ? (
-                  <span className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-800">
-                    <ShieldAlert className="h-3 w-3 text-rose-600" />
+                  <span className="inline-flex items-center gap-1 rounded-md border border-rose-700 bg-rose-700 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                    <ShieldAlert className="h-3 w-3 text-white" />
                     <span>Revisions Requested</span>
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
-                    <Clock className="h-3 w-3 text-slate-400" />
+                  <span className="inline-flex items-center gap-1 rounded-md border border-slate-600 bg-slate-600 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                    <Clock className="h-3 w-3 text-slate-200" />
                     <span>Draft Workspace</span>
                   </span>
                 )}
@@ -322,8 +322,8 @@ export default async function WorkspaceOverviewPage({
               <div className="flex flex-wrap items-center gap-2">
                 {hasPlanContent && isUnlocked && (
                   <>
-                    <span className="hidden sm:inline-flex items-center gap-1 rounded-md bg-emerald-50 border border-emerald-200 px-2 py-1 text-[11px] font-semibold text-emerald-800">
-                      <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                    <span className="hidden sm:inline-flex items-center gap-1 rounded-md bg-emerald-700 border border-emerald-700 px-2 py-1 text-[11px] font-semibold text-white">
+                      <CheckCircle2 className="h-3 w-3 text-white" />
                       <span>Word Export Unlocked</span>
                     </span>
                     {workspace.workspace_type === "research_secondary" ? (
@@ -351,8 +351,8 @@ export default async function WorkspaceOverviewPage({
                 {hasPlanContent && !isUnlocked && (isBusiness || workspace.workspace_type === "research_secondary") && (
                   <>
                     {tillUnlockRequest?.status === "pending" && tillUnlockRequest.code && (
-                      <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">
-                        <Clock className="h-3 w-3 text-emerald-600" />
+                      <span className="inline-flex items-center gap-1 rounded-md border border-emerald-700 bg-emerald-700 px-2.5 py-1 text-[11px] font-semibold text-white">
+                        <Clock className="h-3 w-3 text-white" />
                         <span>Till Pending ({tillUnlockRequest.code})</span>
                       </span>
                     )}
@@ -448,12 +448,12 @@ export default async function WorkspaceOverviewPage({
 
         {/* 2. Supervisor Feedback Alert (Only when changes are requested) */}
         {hasChangesRequested && latestReview && (
-          <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 space-y-2">
+          <div className="bg-white border border-slate-200 border-l-4 border-l-rose-700 rounded-xl p-4 space-y-2 shadow-2xs">
             <div className="flex items-center gap-2 text-rose-800 font-semibold text-xs sm:text-sm">
-              <ShieldAlert className="h-4 w-4 text-rose-600" />
+              <ShieldAlert className="h-4 w-4 text-rose-700" />
               <span>Supervisor Feedback</span>
             </div>
-            <p className="text-xs text-rose-950 leading-relaxed bg-white p-3 rounded-lg border border-rose-200">
+            <p className="text-xs text-slate-800 leading-relaxed bg-slate-50 p-3 rounded-lg border border-slate-200">
               &ldquo;{latestReview.comment}&rdquo;
             </p>
           </div>
@@ -465,13 +465,13 @@ export default async function WorkspaceOverviewPage({
           subtitle="Select any section to review, edit, or refine its manuscript content."
           headerRight={
             workspace.final_project_status === "approved" ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-[#e8f5f5] text-[#087f8c] border border-[#d8ebec]">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#087f8c]" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-emerald-700 text-white border border-emerald-700">
+                <CheckCircle2 className="h-3.5 w-3.5 text-white" />
                 <span>Approved & Published</span>
               </span>
             ) : workspace.final_project_status === "pending_review" ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                <Clock className="h-3.5 w-3.5 text-amber-600" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-[#b45309] text-white border border-[#b45309]">
+                <Clock className="h-3.5 w-3.5 text-[#F5A000]" />
                 <span>Under Review</span>
               </span>
             ) : isProjectComplete && (workspace.student_id === user.id || profile?.role === "admin") ? (
@@ -538,7 +538,7 @@ export default async function WorkspaceOverviewPage({
                                   </span>
                                 )}
                                 {sectionThreads.length > 0 && (
-                                  <span className={`rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${openComments ? "border-amber-200 bg-amber-50 text-amber-900" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>
+                                  <span className={`rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${openComments ? "border-[#b45309] bg-[#b45309] text-white" : "border-emerald-700 bg-emerald-700 text-white"}`}>
                                     {openComments ? `${openComments} comment${openComments === 1 ? "" : "s"} open` : `${sectionThreads.length} resolved`}
                                   </span>
                                 )}
@@ -553,8 +553,8 @@ export default async function WorkspaceOverviewPage({
                                 href={`/studio/${workspaceId}/write/${encodeURIComponent(def.key)}`}
                                 className={`inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
                                   isBusiness && !isUnlocked && s?.current_text
-                                    ? "bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200"
-                                    : "bg-[#e8f5f5] hover:bg-teal-100 text-[#087f8c]"
+                                    ? "bg-[#F5A000] hover:bg-amber-400 text-[#092B68]"
+                                    : "bg-[#0f766e] hover:bg-teal-800 text-white"
                                 }`}
                               >
                                 {isBusiness && !isUnlocked && s?.current_text ? (
@@ -584,19 +584,19 @@ export default async function WorkspaceOverviewPage({
         {(workspace.student_id === user.id || profile?.role === "admin") && (isProjectComplete || workspace.final_project_status !== "not_submitted" || workspace.workspace_type === "research_secondary") && (
           <ContentCard title="Final Project Approval" icon={CheckCircle2}>
             {workspace.final_project_status === "approved" ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50/60 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 border-l-4 border-l-emerald-700 bg-white p-4">
                 <div>
-                  <p className="text-sm font-semibold text-emerald-900">Final supervisor approval recorded</p>
+                  <p className="text-sm font-semibold text-emerald-800">Final supervisor approval recorded</p>
                   {(isBusiness || workspace.workspace_type === "research_secondary") && marketplaceListing && <p className="mt-1 text-xs text-slate-700">Marketplace listing: {marketplaceListing.status.replaceAll("_", " ")} · KES {Number(marketplaceListing.price_kes).toLocaleString()}</p>}
                   {(isBusiness || workspace.workspace_type === "research_secondary") && !marketplaceListing && <p className="mt-1 text-xs text-slate-700">Marketplace listing is being prepared for admin review.</p>}
                 </div>
-                {marketplaceListing?.status === "published" && <Link href="/projects" className="text-xs font-semibold text-[#087f8c] hover:underline">View marketplace</Link>}
+                {marketplaceListing?.status === "published" && <Link href="/projects" className="text-xs font-semibold text-[#092B68] hover:underline">View marketplace</Link>}
               </div>
             ) : workspace.final_project_status === "pending_review" ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 border-l-4 border-l-[#F5A000] bg-white p-3 text-xs text-slate-800">
                 <span>Completed project submitted. Waiting for final supervisor review.</span>
                 {(profile?.role === "admin" || profile?.role === "supervisor") && (
-                  <Link href={`/supervisor/${workspaceId}`} className="font-semibold text-indigo-700 hover:underline">
+                  <Link href={`/supervisor/${workspaceId}`} className="font-semibold text-[#092B68] hover:underline">
                     Open Supervisor Review →
                   </Link>
                 )}
@@ -604,8 +604,8 @@ export default async function WorkspaceOverviewPage({
             ) : (
               <div className="space-y-3">
                 {workspace.final_project_status === "changes_requested" && latestReview?.review_stage === "final_project" && (
-                  <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900">
-                    <p className="font-semibold">Final changes requested</p>
+                  <div className="rounded-lg border border-slate-200 border-l-4 border-l-rose-700 bg-white p-3 text-xs text-slate-800">
+                    <p className="font-semibold text-rose-800">Final changes requested</p>
                     <p className="mt-1">{latestReview.comment}</p>
                   </div>
                 )}
