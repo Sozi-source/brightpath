@@ -14,10 +14,47 @@ import {
   Layers,
 } from "lucide-react";
 import type { Project } from "@/types/database";
-import { formatBriefTitle } from "@/lib/marketplace";
+import { formatBriefTitle, getMaterialTypeLabel } from "@/lib/marketplace";
 import { AdminProductEditModal } from "./AdminProductEditModal";
 import { updateProjectStatus } from "@/app/admin/actions";
 import { AmazonPrice } from "@/components/ui/AmazonPrice";
+
+function getProjectTypeMeta(project: Project): { label: string; className: string } {
+  const isResearch =
+    project.material_type === "research_project" ||
+    (!project.material_type && /research/i.test(project.category || project.title || ""));
+  if (isResearch) {
+    return {
+      label: "Research Project",
+      className: "bg-indigo-50 text-indigo-700 border-indigo-200/80",
+    };
+  }
+
+  const isBusinessPlan =
+    project.material_type === "business_plan" ||
+    (project.category || "").toLowerCase().includes("business") ||
+    project.file_path.startsWith("workspace-export:");
+  if (isBusinessPlan) {
+    return {
+      label: "Business Plan",
+      className: "bg-amber-50 text-amber-800 border-amber-200/80",
+    };
+  }
+
+  const singularLabels: Record<string, string> = {
+    lecture_notes: "Lecture Notes",
+    past_paper: "Past Paper",
+    study_guide: "Study Guide",
+    reference_book: "Reference Book",
+    technical_project: "Technical Project",
+    other: "Other Material",
+  };
+
+  return {
+    label: singularLabels[project.material_type || ""] || getMaterialTypeLabel(project.material_type),
+    className: "bg-slate-100 text-slate-700 border-slate-200",
+  };
+}
 
 interface AdminProjectsManagerProps {
   projects: Project[];
@@ -36,11 +73,14 @@ export function AdminProjectsManager({
   // Filter projects
   const filteredProjects = projects.filter((project) => {
     const briefTitle = formatBriefTitle(project.title);
+    const typeLabel = getProjectTypeMeta(project).label;
+    const q = searchQuery.toLowerCase();
     const matchesSearch =
-      project.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      briefTitle.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (project.category || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (project.profiles?.full_name || "").toLowerCase().includes(searchQuery.toLowerCase());
+      project.title.toLowerCase().includes(q) ||
+      briefTitle.toLowerCase().includes(q) ||
+      typeLabel.toLowerCase().includes(q) ||
+      (project.category || "").toLowerCase().includes(q) ||
+      (project.profiles?.full_name || "").toLowerCase().includes(q);
 
     if (!matchesSearch) return false;
 
@@ -124,7 +164,7 @@ export function AdminProjectsManager({
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
           <input
             type="text"
-            placeholder="Search by venture title or author..."
+            placeholder="Search by title or type..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-8 pr-3 py-1 text-xs text-slate-900 border border-slate-300 rounded-lg focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none bg-white placeholder:text-slate-400"
@@ -142,21 +182,27 @@ export function AdminProjectsManager({
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white shadow-xs">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Catalog listings"
+          className="overflow-x-auto border border-slate-200 rounded-xl bg-white shadow-xs"
+        >
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/80">
               <tr>
-                <th className="py-2 px-3 w-12 text-center">Cover</th>
-                <th className="py-2 px-3">Title</th>
-                <th className="py-2 px-3">Author / Candidate</th>
-                <th className="py-2 px-3">Price</th>
-                <th className="py-2 px-3">Status</th>
-                <th className="py-2 px-3 text-right">Actions</th>
+                <th scope="col" className="py-2 px-3 w-12 text-center">Cover</th>
+                <th scope="col" className="py-2 px-3">Title</th>
+                <th scope="col" className="py-2 px-3">Type</th>
+                <th scope="col" className="py-2 px-3">Price</th>
+                <th scope="col" className="py-2 px-3">Status</th>
+                <th scope="col" className="py-2 px-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredProjects.map((p) => {
                 const isWorkspaceExport = p.file_path.startsWith("workspace-export:");
+                const typeMeta = getProjectTypeMeta(p);
                 return (
                   <tr key={p.id} className="hover:bg-slate-50/60 transition-colors">
                     {/* Cover Thumbnail with Camera Overlay */}
@@ -199,9 +245,13 @@ export function AdminProjectsManager({
                       </span>
                     </td>
 
-                    {/* Author / Candidate */}
-                    <td className="py-2 px-3 text-slate-700 font-medium whitespace-nowrap">
-                      {p.profiles?.full_name || "Institutional"}
+                    {/* Type Badge */}
+                    <td className="py-2 px-3 whitespace-nowrap">
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded text-[10.5px] font-medium border ${typeMeta.className}`}
+                      >
+                        {typeMeta.label}
+                      </span>
                     </td>
 
                     {/* Price - Amazon E-Commerce Price */}
