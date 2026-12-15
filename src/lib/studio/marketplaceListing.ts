@@ -130,6 +130,13 @@ export async function queueApprovedBusinessPlanListing(
         .split(/\s+/)
         .filter((w) => w.length >= 3 && !/^(and|the|for|with|from)$/i.test(w));
 
+  const townBase = specs?.townOrMarket
+    ?.replace(/\s+(?:Town|Market|Center|Centre|CBD|Municipality|Township)$/i, "")
+    .trim();
+  const countyBase = specs?.county
+    ?.replace(/\s+County$/i, "")
+    .trim();
+
   const redactPrivateDetails = (content: string) => {
     let text = [
       [specs?.candidateName, "{{CANDIDATE_NAME}}"],
@@ -144,6 +151,15 @@ export async function queueApprovedBusinessPlanListing(
       [specs?.streetOrBuilding, "{{STREET_ADDRESS}}"],
       [specs?.townOrMarket, "{{TARGET_TOWN}}"],
       [specs?.county, "{{TARGET_COUNTY}}"],
+      ...(townBase && townBase.length >= 3 && townBase !== specs?.townOrMarket
+        ? ([[townBase, "{{TARGET_TOWN}}"]] as [string, string][])
+        : []),
+      ...(countyBase &&
+      countyBase.length >= 3 &&
+      countyBase !== specs?.county &&
+      countyBase.toLowerCase() !== townBase?.toLowerCase()
+        ? ([[countyBase, "{{TARGET_COUNTY}}"]] as [string, string][])
+        : []),
       [specs?.phone, "{{PHONE_NUMBER}}"],
       [specs?.email, "{{EMAIL_ADDRESS}}"],
       [specs?.postalAddress, "{{POSTAL_ADDRESS}}"],
@@ -185,11 +201,12 @@ export async function queueApprovedBusinessPlanListing(
     .replace(/\{\{CANDIDATE_NAME\}\}/g, "")
     .replace(/\s*—\s*Complete (?:KNEC|TVET & KMTC) (?:Business Plan|Research Project|Technical Project).*/i, "")
     .trim();
+  const levelSuffix = workspace.level === "craft" ? " (Craft Certificate)" : " (Diploma)";
   const listingTitle = isResearch
-    ? `${baseTitle} — Complete TVET & KMTC Research Project`
+    ? `${baseTitle} — Complete TVET & KMTC Research Project${levelSuffix}`
     : isTrade
-    ? `${baseTitle} — Complete TVET & KMTC Technical Project`
-    : `${baseTitle} — Complete TVET & KMTC Business Plan`;
+    ? `${baseTitle} — Complete TVET & KMTC Technical Project${levelSuffix}`
+    : `${baseTitle} — Complete TVET & KMTC Business Plan${levelSuffix}`;
 
   const listingDescription = redactPrivateDetails(
     workspace.problem_area ||
