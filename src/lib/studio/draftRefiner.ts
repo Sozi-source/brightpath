@@ -40,6 +40,7 @@ export interface RefineDraftParams {
   admissionNumber: string;
   institutionName: string;
   supervisorName: string;
+  isAdminMaster?: boolean;
   mappedSections: DraftSectionInput[];
   unmappedText: string;
   businessSpecs?: Partial<BusinessPlanSpecs> | null;
@@ -83,8 +84,9 @@ function buildAcademicPreliminaryFallback(
   params: RefineDraftParams
 ): string {
   const cleanDraft = matchedText.replace(/^#{1,4}\s+[^\n]+\n+/, "").trim();
+  const isMaster = Boolean(params.isAdminMaster || params.candidateName === "{{CANDIDATE_NAME}}");
   if (def.key === "prelim.declaration") {
-    if (cleanDraft.length >= 80) {
+    if (!isMaster && cleanDraft.length >= 80) {
       return normalizeSectionMarkdown(def.title, cleanDraft);
     }
     return [
@@ -111,14 +113,15 @@ function buildAcademicPreliminaryFallback(
   if (def.key === "prelim.dedication") {
     return normalizeSectionMarkdown(
       def.title,
-      cleanDraft || "This work is dedicated to my family, mentors, and trainers for their steadfast encouragement throughout my studies."
+      (!isMaster && cleanDraft) ||
+        "This work is dedicated to my family, mentors, and trainers for their steadfast encouragement throughout my studies."
     );
   }
 
   if (def.key === "prelim.acknowledgements") {
     return normalizeSectionMarkdown(
       def.title,
-      cleanDraft ||
+      (!isMaster && cleanDraft) ||
         `I express sincere gratitude to ${params.institutionName}, my supervisor ${params.supervisorName}, and all colleagues who supported the completion of this project.`
     );
   }
@@ -188,6 +191,7 @@ function buildFullBusinessSpecs(params: RefineDraftParams): BusinessPlanSpecs {
     primaryProduct: incoming.primaryProduct || params.title,
   });
 
+  const isMaster = Boolean(params.isAdminMaster || params.candidateName === "{{CANDIDATE_NAME}}");
   const cleanBusinessName =
     incoming.businessName?.trim() ||
     params.title.replace(/^business\s+plan\s+for\s+/i, "").trim() ||
@@ -213,21 +217,21 @@ function buildFullBusinessSpecs(params: RefineDraftParams): BusinessPlanSpecs {
     industrySector: incoming.industrySector?.trim() || "Applied Enterprise & Services",
     formOfOwnership: incoming.formOfOwnership || "Sole Proprietorship",
     registrationType: incoming.registrationType?.trim() || "Business Name Registration (Cap 499)",
-    candidateName: incoming.candidateName?.trim() || params.candidateName || "Candidate",
-    admissionNumber: incoming.admissionNumber?.trim() || params.admissionNumber || "ADM/2026/001",
-    institutionName: incoming.institutionName?.trim() || params.institutionName || "TVET Training Institute",
-    supervisorName: incoming.supervisorName?.trim() || params.supervisorName || "Project Supervisor",
+    candidateName: isMaster ? "{{CANDIDATE_NAME}}" : incoming.candidateName?.trim() || params.candidateName || "Candidate",
+    admissionNumber: isMaster ? "{{ADMISSION_NUMBER}}" : incoming.admissionNumber?.trim() || params.admissionNumber || "ADM/2026/001",
+    institutionName: isMaster ? "{{INSTITUTION_NAME}}" : incoming.institutionName?.trim() || params.institutionName || "TVET Training Institute",
+    supervisorName: isMaster ? "{{SUPERVISOR_NAME}}" : incoming.supervisorName?.trim() || params.supervisorName || "Project Supervisor",
     course: incoming.course?.trim() || params.course,
     level: params.level,
     ownerQualifications: incoming.ownerQualifications?.trim() || `${params.level === "diploma" ? "Diploma" : "Certificate"} in ${params.course}`,
-    dedicationText: incoming.dedicationText?.trim() || "",
-    acknowledgementsText: incoming.acknowledgementsText?.trim() || "",
-    county: incoming.county?.trim() || "Kiambu",
-    townOrMarket: incoming.townOrMarket?.trim() || "Thika",
-    streetOrBuilding: incoming.streetOrBuilding?.trim() || "[Confirm local premises]",
-    postalAddress: incoming.postalAddress?.trim() || "[Confirm postal address]",
-    email: incoming.email?.trim() || "[Confirm business email]",
-    phone: incoming.phone?.trim() || "[Confirm business phone]",
+    dedicationText: isMaster ? "" : incoming.dedicationText?.trim() || "",
+    acknowledgementsText: isMaster ? "" : incoming.acknowledgementsText?.trim() || "",
+    county: incoming.county?.trim() || (isMaster ? "{{TARGET_COUNTY}}" : "Kiambu"),
+    townOrMarket: incoming.townOrMarket?.trim() || (isMaster ? "{{TARGET_TOWN}}" : "Thika"),
+    streetOrBuilding: incoming.streetOrBuilding?.trim() || (isMaster ? "{{STREET_ADDRESS}}" : "[Confirm local premises]"),
+    postalAddress: incoming.postalAddress?.trim() || (isMaster ? "{{POSTAL_ADDRESS}}" : "[Confirm postal address]"),
+    email: incoming.email?.trim() || (isMaster ? "{{EMAIL_ADDRESS}}" : "[Confirm business email]"),
+    phone: incoming.phone?.trim() || (isMaster ? "{{PHONE_NUMBER}}" : "[Confirm business phone]"),
     locationRationale:
       incoming.locationRationale?.trim() ||
       params.problemArea ||
@@ -389,7 +393,7 @@ PROJECT CONTEXT:
 - Course: ${params.course}
 - Title: ${params.title}
 - Summary / Problem Focus: ${params.problemArea || "See draft"}
-${resolvedSpecs ? `- Business Specs: ${JSON.stringify({ businessName: resolvedSpecs.businessName, sector: resolvedSpecs.industrySector, model: resolvedSpecs.businessModel, location: `${resolvedSpecs.townOrMarket}, ${resolvedSpecs.county}`, product: resolvedSpecs.primaryProduct })}` : ""}
+${resolvedSpecs ? `- Business Specs: ${JSON.stringify({ businessName: resolvedSpecs.businessName, sector: resolvedSpecs.industrySector, model: resolvedSpecs.businessModel, location: resolvedSpecs.townOrMarket.includes("{{") ? "Target Kenyan Urban/Town Market" : `${resolvedSpecs.townOrMarket}, ${resolvedSpecs.county}`, product: resolvedSpecs.primaryProduct })}` : ""}
 
 UNMAPPED STUDENT DRAFT NOTES (use only if relevant to a section missing its own draft):
 ${unmappedExcerpt || "None"}
@@ -476,7 +480,9 @@ INSTRUCTIONS:
           ? `${baseline}\n\n#### Candidate Uploaded Financial Notes\n${rawDraftText.replace(/^#{1,4}\s+[^\n]+\n+/, "")}`
           : baseline;
       } else if (deterministicOnlyKeys.has(def.key)) {
-        content = rawDraftText && def.key !== "prelim.declaration"
+        const isPersonalPrelim = ["prelim.declaration", "prelim.dedication", "prelim.acknowledgements"].includes(def.key);
+        const keepDraft = rawDraftText && def.key !== "prelim.declaration" && !(params.isAdminMaster && isPersonalPrelim);
+        content = keepDraft
           ? mergeBusinessDraftWithBaseline(def.title, rawDraftText, baseline)
           : baseline;
       } else {

@@ -28,8 +28,10 @@ export async function GET(_request: NextRequest, context: RouteContext<"/api/stu
   const authorized = workspace.student_id === user.id || profile?.role === "admin" || (profile?.role === "supervisor" && workspace.supervisor_id === user.id);
   if (!authorized) return NextResponse.json({ error: "You cannot download this plan." }, { status: 403 });
   const isResearch = workspace.workspace_type === "research_secondary";
-  if (workspace.workspace_type !== "business_plan" && !isResearch) {
-    return NextResponse.json({ error: "Document export is available for business plans and research projects." }, { status: 400 });
+  const isTrade = workspace.workspace_type === "trade_fabrication";
+  const isBusinessPlan = workspace.workspace_type === "business_plan";
+  if (!isBusinessPlan && !isResearch && !isTrade) {
+    return NextResponse.json({ error: "Document export is available for business plans, research projects, and trade projects." }, { status: 400 });
   }
 
   const { data: rows, error } = await db.from("workspace_sections")
@@ -39,6 +41,7 @@ export async function GET(_request: NextRequest, context: RouteContext<"/api/stu
   const businessSpecs = workspace.business_plan_specs as (Partial<BusinessPlanSpecs> & {
     export_unlocked?: boolean;
     unlocked_at?: string;
+    isAdminMaster?: boolean;
   }) | null;
 
   // Enforce Pay-to-Export Gate:
@@ -72,7 +75,10 @@ export async function GET(_request: NextRequest, context: RouteContext<"/api/stu
   const qCounty = _request.nextUrl.searchParams.get("county")?.trim();
   const hasQueryOverrides = Boolean(qCandidate || qAdmission || qInstitution || qSupervisor || qTown || qCounty);
 
-  const isAdminMaster = workspace.supervisor_id === null && !institution?.name && !hasQueryOverrides && profile?.role === "admin";
+  const isAdminMaster =
+    (businessSpecs?.isAdminMaster === true || (workspace.supervisor_id === null && !institution?.name)) &&
+    !hasQueryOverrides &&
+    profile?.role === "admin";
   const resolvedCandidate = isAdminMaster
     ? "{{CANDIDATE_NAME}}"
     : qCandidate || businessSpecs?.candidateName?.trim() || student?.full_name?.trim() || "Candidate";
@@ -112,20 +118,20 @@ export async function GET(_request: NextRequest, context: RouteContext<"/api/stu
 
   const businessModel = resolveBusinessPlanModel(businessSpecs);
   const sectionsByKey = new Map((rows || []).map((row) => [row.section_key, row.current_text || ""]));
-  const sections = getWorkspaceSections(workspace.workspace_type, workspace.level, isResearch ? undefined : businessModel)
+  const sections = getWorkspaceSections(workspace.workspace_type, workspace.level, isBusinessPlan ? businessModel : undefined)
     .map((definition) => {
       let content = sectionsByKey.get(definition.key) || "";
-      if (!isResearch && definition.key === "prelim.declaration" && isPlaceholderPreliminary(content)) {
+      if (isBusinessPlan && definition.key === "prelim.declaration" && isPlaceholderPreliminary(content)) {
         content = variedPrelims.declaration;
       } else if (
-        !isResearch &&
+        isBusinessPlan &&
         definition.key === "prelim.dedication" &&
         ((businessSpecs?.dedicationText?.trim() && !isPlaceholderPreliminary(businessSpecs.dedicationText)) ||
           isPlaceholderPreliminary(content))
       ) {
         content = variedPrelims.dedication;
       } else if (
-        !isResearch &&
+        isBusinessPlan &&
         definition.key === "prelim.acknowledgements" &&
         ((businessSpecs?.acknowledgementsText?.trim() && !isPlaceholderPreliminary(businessSpecs.acknowledgementsText)) ||
           isPlaceholderPreliminary(content))
@@ -139,13 +145,17 @@ export async function GET(_request: NextRequest, context: RouteContext<"/api/stu
           .replaceAll("{{SUPERVISOR_NAME}}", resolvedSupervisor)
           .replaceAll("{{TARGET_TOWN}}", resolvedTown)
           .replaceAll("{{TARGET_COUNTY}}", resolvedCounty)
+          .replaceAll("{{STREET_ADDRESS}}", businessSpecs?.streetOrBuilding || resolvedTown)
+          .replaceAll("{{POSTAL_ADDRESS}}", businessSpecs?.postalAddress || `P.O. Box 100, ${resolvedTown}`)
+          .replaceAll("{{PHONE_NUMBER}}", businessSpecs?.phone || "+254 700 000 000")
+          .replaceAll("{{EMAIL_ADDRESS}}", businessSpecs?.email || "info@enterprise.co.ke")
           .replaceAll("[Enter candidate name]", resolvedCandidate)
           .replaceAll("[Enter index number]", resolvedAdmission)
           .replaceAll("[Enter institution name]", resolvedInstitution)
           .replaceAll("[Institution name]", resolvedInstitution)
           .replaceAll("[Enter supervisor name]", resolvedSupervisor)
           .replaceAll("[Supervisor name]", resolvedSupervisor);
-        if (definition.key === "ch1.name" && /Green Vitality Motif/i.test(content)) {
+        if (isBusinessPlan && definition.key === "ch1.name" && /Green Vitality Motif/i.test(content)) {
           const variedMotif = buildVariedBrandSymbolismBlock({
             seed: `${workspace.id}|${resolvedBusinessName}`,
             businessName: resolvedBusinessName,
@@ -172,10 +182,10 @@ export async function GET(_request: NextRequest, context: RouteContext<"/api/stu
     institution: resolvedInstitution,
     supervisor: resolvedSupervisor,
     businessName: resolvedBusinessName,
-    tagline: isResearch ? undefined : businessSpecs?.tagline,
-    industrySector: isResearch ? undefined : businessSpecs?.industrySector,
-    primaryProduct: isResearch ? undefined : businessSpecs?.primaryProduct,
-    documentKind: isResearch ? ("research" as const) : ("business_plan" as const),
+    tagline: isBusinessPlan ? businessSpecs?.tagline : undefined,
+    industrySector: isBusinessPlan ? businessSpecs?.industrySector : undefined,
+    primaryProduct: isBusinessPlan ? businessSpecs?.primaryProduct : undefined,
+    documentKind: isResearch ? ("research" as const) : isTrade ? ("trade" as const) : ("business_plan" as const),
     isInstitutional: businessSpecs?.isInstitutional === true,
     course: workspace.course || businessSpecs?.course || "Human Nutrition and Dietetics",
     level: workspace.level === "craft" ? "Certificate" : "Diploma",

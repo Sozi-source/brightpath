@@ -53,14 +53,14 @@ function orderSections(sections: BusinessPlanDocxSection[]): BusinessPlanDocxSec
     .map(({ section }) => section);
 }
 
-export type DocumentKind = "business_plan" | "research";
+export type DocumentKind = "business_plan" | "research" | "trade";
 
 function chapterHeading(group: string, documentKind: DocumentKind = "business_plan"): string | null {
-  if (documentKind === "research") {
+  if (documentKind === "research" || documentKind === "trade") {
     const labels: Record<string, string> = {
       ch1: "CHAPTER ONE: INTRODUCTION",
       ch2: "CHAPTER TWO: LITERATURE REVIEW",
-      ch3: "CHAPTER THREE: RESEARCH METHODOLOGY",
+      ch3: documentKind === "trade" ? "CHAPTER THREE: FORMULATION METHODOLOGY" : "CHAPTER THREE: RESEARCH METHODOLOGY",
       ch4: "CHAPTER FOUR: RESULTS AND DISCUSSION",
       ch5: "CHAPTER FIVE: SUMMARY, CONCLUSIONS, AND RECOMMENDATIONS",
     };
@@ -334,11 +334,15 @@ function buildCoverPageBlocks(params: {
       ? "INSTITUTIONAL FEASIBILITY AND IMPLEMENTATION BRIEF"
       : params.documentKind === "research"
         ? "RESEARCH PROJECT REPORT"
-        : "BUSINESS PLAN";
+        : params.documentKind === "trade"
+          ? "TRADE PROJECT REPORT"
+          : "BUSINESS PLAN";
   const fulfilmentStatement =
     params.documentKind === "research"
       ? `A Research Project Report Submitted to the Kenya National Examinations Council in Partial Fulfilment of the Requirements for the Award of ${params.awardCourse}.`
-      : `A Business Plan Submitted to the Kenya National Examinations Council in Partial Fulfilment of the Requirements for the Award of ${params.awardCourse}.`;
+      : params.documentKind === "trade"
+        ? `A Trade Project Report Submitted to the Kenya National Examinations Council in Partial Fulfilment of the Requirements for the Award of ${params.awardCourse}.`
+        : `A Business Plan Submitted to the Kenya National Examinations Council in Partial Fulfilment of the Requirements for the Award of ${params.awardCourse}.`;
 
   if (params.isInstitutional) {
     return [

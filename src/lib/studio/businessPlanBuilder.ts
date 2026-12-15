@@ -484,6 +484,11 @@ The enterprise operates within the **${specs.industrySector}** sector. ${
     }`
   );
 
+  const rawPostal = (specs.postalAddress || "100-00100").trim();
+  const formattedPostal = /^(?:P\.?\s*O\.?\s*Box|\{\{POSTAL_ADDRESS\}\})/i.test(rawPostal)
+    ? rawPostal
+    : `P.O. Box ${rawPostal}`;
+
   add(
     "ch1.location",
     "1.2 Business Location and Physical Infrastructure",
@@ -492,7 +497,7 @@ The enterprise operates within the **${specs.industrySector}** sector. ${
 #### 1.2.1 Physical Site and Address
 The proposed business will establish its physical operating premises at:
 - **Physical Address**: ${safeStreet}, ${specs.townOrMarket}, ${specs.county}
-- **Postal Address**: P.O. Box ${specs.postalAddress || "100-00100"}, ${specs.townOrMarket}, Kenya
+- **Postal Address**: ${formattedPostal}, ${specs.townOrMarket}, Kenya
 - **Electronic Contacts**: Telephone: ${specs.phone || "+254 700 000 000"} | Email: ${specs.email || "info@business.co.ke"}
 
 #### 1.2.2 Rationale for Site Selection

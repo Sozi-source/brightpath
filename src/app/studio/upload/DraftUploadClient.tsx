@@ -26,6 +26,7 @@ import {
 } from "./actions";
 
 interface DraftUploadClientProps {
+  isAdmin?: boolean;
   defaultAdmissionNumber: string;
   defaultCourse: string;
   defaultLevel: WorkspaceLevel;
@@ -73,6 +74,7 @@ const BUSINESS_MODEL_OPTIONS: Array<{ value: BusinessPlanModel | "auto"; label: 
 ];
 
 export function DraftUploadClient({
+  isAdmin = false,
   defaultAdmissionNumber,
   defaultCourse,
   defaultLevel,
@@ -109,8 +111,8 @@ export function DraftUploadClient({
   const [businessName, setBusinessName] = useState("");
   const [industrySector, setIndustrySector] = useState("");
   const [primaryProduct, setPrimaryProduct] = useState("");
-  const [county, setCounty] = useState("Kiambu");
-  const [townOrMarket, setTownOrMarket] = useState("Thika");
+  const [county, setCounty] = useState(isAdmin ? "" : "Kiambu");
+  const [townOrMarket, setTownOrMarket] = useState(isAdmin ? "" : "Thika");
   const [formOfOwnership, setFormOfOwnership] = useState<
     "Sole Proprietorship" | "Partnership" | "Private Limited Company"
   >("Sole Proprietorship");
@@ -177,8 +179,8 @@ export function DraftUploadClient({
       setBusinessName(a.businessHints.businessName || a.detectedTitle);
       setIndustrySector(a.businessHints.industrySector || "Applied Enterprise & Services");
       setPrimaryProduct(a.businessHints.primaryProduct || a.detectedTitle);
-      setCounty(a.businessHints.county || "Kiambu");
-      setTownOrMarket(a.businessHints.townOrMarket || "Thika");
+      setCounty(a.businessHints.county || (isAdmin ? "" : "Kiambu"));
+      setTownOrMarket(a.businessHints.townOrMarket || (isAdmin ? "" : "Thika"));
       setFormOfOwnership(a.businessHints.formOfOwnership || "Sole Proprietorship");
       setUnitSellingPrice(a.businessHints.unitSellingPrice || 0);
       setUnitCostOfProduction(a.businessHints.unitCostOfProduction || 0);
@@ -564,17 +566,19 @@ export function DraftUploadClient({
                   />
                 </label>
 
-                <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
-                  Admission No
-                  <input
-                    type="text"
-                    required
-                    value={admissionNumber}
-                    onChange={(e) => setAdmissionNumber(e.target.value)}
-                    placeholder="e.g. DND/2024/001"
-                    className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"
-                  />
-                </label>
+                {!isAdmin && (
+                  <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
+                    Admission No
+                    <input
+                      type="text"
+                      required
+                      value={admissionNumber}
+                      onChange={(e) => setAdmissionNumber(e.target.value)}
+                      placeholder="e.g. DND/2024/001"
+                      className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"
+                    />
+                  </label>
+                )}
 
                 <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
                   Course
@@ -647,6 +651,7 @@ export function DraftUploadClient({
                         type="text"
                         value={townOrMarket}
                         onChange={(e) => setTownOrMarket(e.target.value)}
+                        placeholder={isAdmin ? "Buyer sets on purchase" : ""}
                         className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900"
                       />
                     </label>
@@ -656,6 +661,7 @@ export function DraftUploadClient({
                         type="text"
                         value={county}
                         onChange={(e) => setCounty(e.target.value)}
+                        placeholder={isAdmin ? "Buyer sets on purchase" : ""}
                         className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900"
                       />
                     </label>

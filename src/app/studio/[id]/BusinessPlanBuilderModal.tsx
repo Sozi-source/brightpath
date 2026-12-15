@@ -37,6 +37,7 @@ import { formatBriefTitle } from "@/lib/marketplace";
 
 interface BusinessPlanBuilderModalProps {
   workspaceId: string;
+  isAdmin?: boolean;
   defaultCandidateName?: string;
   defaultAdmissionNumber?: string;
   defaultInstitutionName?: string;
@@ -91,6 +92,7 @@ const REQUIRED_FIELDS: Array<{
 
 export function BusinessPlanBuilderModal({
   workspaceId,
+  isAdmin = false,
   defaultCandidateName = "",
   defaultAdmissionNumber = "",
   defaultInstitutionName = "",
@@ -106,7 +108,8 @@ export function BusinessPlanBuilderModal({
   const [aiProvider, setAIProvider] = useState<"gemini" | "groq">("groq");
   const [activeTab, setActiveTab] = useState<"presets" | "identity" | "products" | "operations" | "financials">(() => (initialSpecs?.businessName ? "identity" : "presets"));
 
-
+  const cleanInitialText = (val?: string) => (val && !val.includes("{{") ? val : "");
+  const initialIsInstitutional = initialSpecs?.isInstitutional === true;
 
   // Presets are optional examples; a new plan starts with candidate-owned values.
   const [specs, setSpecs] = useState<BusinessPlanSpecs>(() => ({
@@ -116,10 +119,10 @@ export function BusinessPlanBuilderModal({
       industrySector: "",
       formOfOwnership: "Sole Proprietorship",
       registrationType: "",
-      candidateName: defaultCandidateName || "",
-      admissionNumber: defaultAdmissionNumber || "",
-      institutionName: defaultInstitutionName || "",
-      supervisorName: defaultSupervisorName || "",
+      candidateName: isAdmin && !initialIsInstitutional ? "" : (defaultCandidateName || ""),
+      admissionNumber: isAdmin && !initialIsInstitutional ? "" : (defaultAdmissionNumber || ""),
+      institutionName: isAdmin && !initialIsInstitutional ? "" : (defaultInstitutionName || ""),
+      supervisorName: isAdmin && !initialIsInstitutional ? "" : (defaultSupervisorName || ""),
       course: defaultCourse,
       level: defaultLevel,
       ownerQualifications: "",
@@ -165,23 +168,57 @@ export function BusinessPlanBuilderModal({
         stationeryMisc: 0,
       },
     ...initialSpecs,
+    ...(initialSpecs && isAdmin && !initialIsInstitutional
+      ? {
+          candidateName: "",
+          admissionNumber: "",
+          institutionName: "",
+          supervisorName: "",
+          county: cleanInitialText(initialSpecs.county),
+          townOrMarket: cleanInitialText(initialSpecs.townOrMarket),
+          streetOrBuilding: cleanInitialText(initialSpecs.streetOrBuilding),
+          postalAddress: cleanInitialText(initialSpecs.postalAddress),
+          phone: cleanInitialText(initialSpecs.phone),
+          email: cleanInitialText(initialSpecs.email),
+        }
+      : {}),
   }));
 
   const draftStorageKey = `bp_draft_specs:${workspaceId}`;
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(draftStorageKey);
-      if (saved) {
-        const parsed = JSON.parse(saved) as Partial<BusinessPlanSpecs>;
-        if (parsed && typeof parsed === "object" && parsed.businessName) {
-          setSpecs((prev) => ({ ...prev, ...parsed }));
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = window.localStorage.getItem(draftStorageKey);
+        if (saved) {
+          const parsed = JSON.parse(saved) as Partial<BusinessPlanSpecs>;
+          if (parsed && typeof parsed === "object" && parsed.businessName) {
+            setSpecs((prev) => ({
+              ...prev,
+              ...parsed,
+              ...(isAdmin && !parsed.isInstitutional
+                ? {
+                    candidateName: "",
+                    admissionNumber: "",
+                    institutionName: "",
+                    supervisorName: "",
+                    county: cleanInitialText(parsed.county),
+                    townOrMarket: cleanInitialText(parsed.townOrMarket),
+                    streetOrBuilding: cleanInitialText(parsed.streetOrBuilding),
+                    postalAddress: cleanInitialText(parsed.postalAddress),
+                    phone: cleanInitialText(parsed.phone),
+                    email: cleanInitialText(parsed.email),
+                  }
+                : {}),
+            }));
+          }
         }
+      } catch {
+        // ignore storage errors
       }
-    } catch {
-      // ignore storage errors
-    }
-  }, [draftStorageKey]);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [draftStorageKey, isAdmin]);
 
   useEffect(() => {
     try {
@@ -329,10 +366,23 @@ export function BusinessPlanBuilderModal({
     setDocumentReview(null);
     setDocumentReviewError(null);
 
-    const missing = REQUIRED_FIELDS.filter(({ key }) =>
-      (!isInstitutional || (key !== "candidateName" && key !== "admissionNumber")) &&
-      !String(specs[key] ?? "").trim()
-    );
+    const missing = REQUIRED_FIELDS.filter(({ key }) => {
+      if (isInstitutional && (key === "candidateName" || key === "admissionNumber")) {
+        return false;
+      }
+      if (
+        isAdmin &&
+        !isInstitutional &&
+        (key === "candidateName" ||
+          key === "admissionNumber" ||
+          key === "institutionName" ||
+          key === "county" ||
+          key === "townOrMarket")
+      ) {
+        return false;
+      }
+      return !String(specs[key] ?? "").trim();
+    });
     if (missing.length > 0) {
       const errors = Object.fromEntries(
         missing.map(({ key, label }) => [key, `Enter ${label.toLowerCase()}.`])
@@ -783,12 +833,20 @@ export function BusinessPlanBuilderModal({
                     </div>
                   </div>
 
-                  <div className={`grid grid-cols-1 ${isInstitutional ? "sm:grid-cols-1" : "sm:grid-cols-3"} gap-4`}>
+                  <div className={`grid grid-cols-1 ${isInstitutional || isAdmin ? "sm:grid-cols-1" : "sm:grid-cols-3"} gap-4`}>
                     {([
                       ["candidateName", "Candidate name", specs.candidateName],
                       ["admissionNumber", "Admission number", specs.admissionNumber],
                       ["course", "Course", specs.course],
-                    ] as const).filter(([field]) => !isInstitutional || (field !== "candidateName" && field !== "admissionNumber")).map(([field, label, value]) => (
+                    ] as const)
+                      .filter(
+                        ([field]) =>
+                          !(
+                            (isInstitutional || isAdmin) &&
+                            (field === "candidateName" || field === "admissionNumber")
+                          )
+                      )
+                      .map(([field, label, value]) => (
                       <div key={field}>
                         <label htmlFor={field} className="text-xs font-medium text-slate-700 block mb-1">{label} *</label>
                         <input
@@ -838,26 +896,28 @@ export function BusinessPlanBuilderModal({
                     )}
                   </div>
 
-                  <div>
-                    <label htmlFor="institutionName" className="text-xs font-medium text-slate-700 block mb-1">
-                      Training Institution *
-                    </label>
-                    <input
-                      type="text"
-                      id="institutionName"
-                      value={specs.institutionName}
-                      onChange={(e) => {
-                        setSpecs({ ...specs, institutionName: e.target.value });
-                        setFieldErrors((previous) => ({ ...previous, institutionName: undefined }));
-                      }}
-                      required
-                      aria-invalid={!!fieldErrors.institutionName}
-                      aria-describedby={fieldErrors.institutionName ? "institutionName-error" : undefined}
-                      className={`w-full text-xs px-3 py-2 border rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 ${fieldErrors.institutionName ? "border-rose-500" : "border-slate-300"}`}
-                      placeholder="Enter your institution name"
-                    />
-                    {fieldErrors.institutionName && <p id="institutionName-error" className="mt-1 text-xs text-rose-700">{fieldErrors.institutionName}</p>}
-                  </div>
+                  {(!isAdmin || isInstitutional) && (
+                    <div>
+                      <label htmlFor="institutionName" className="text-xs font-medium text-slate-700 block mb-1">
+                        Training Institution *
+                      </label>
+                      <input
+                        type="text"
+                        id="institutionName"
+                        value={specs.institutionName}
+                        onChange={(e) => {
+                          setSpecs({ ...specs, institutionName: e.target.value });
+                          setFieldErrors((previous) => ({ ...previous, institutionName: undefined }));
+                        }}
+                        required
+                        aria-invalid={!!fieldErrors.institutionName}
+                        aria-describedby={fieldErrors.institutionName ? "institutionName-error" : undefined}
+                        className={`w-full text-xs px-3 py-2 border rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 ${fieldErrors.institutionName ? "border-rose-500" : "border-slate-300"}`}
+                        placeholder="Enter your institution name"
+                      />
+                      {fieldErrors.institutionName && <p id="institutionName-error" className="mt-1 text-xs text-rose-700">{fieldErrors.institutionName}</p>}
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -903,7 +963,7 @@ export function BusinessPlanBuilderModal({
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                       <label htmlFor="county" className="text-xs font-medium text-slate-700 block mb-1">
-                        County *
+                        County {!(isAdmin && !isInstitutional) && "*"}
                       </label>
                       <input
                         type="text"
@@ -916,13 +976,13 @@ export function BusinessPlanBuilderModal({
                         aria-invalid={!!fieldErrors.county}
                         aria-describedby={fieldErrors.county ? "county-error" : undefined}
                         className={`w-full text-xs px-3 py-2 border rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 ${fieldErrors.county ? "border-rose-500" : "border-slate-300"}`}
-                        placeholder="e.g. Kitui"
+                        placeholder={isAdmin && !isInstitutional ? "Buyer sets on purchase" : "e.g. Kitui"}
                       />
                       {fieldErrors.county && <p id="county-error" className="mt-1 text-xs text-rose-700">{fieldErrors.county}</p>}
                     </div>
                     <div>
                       <label htmlFor="townOrMarket" className="text-xs font-medium text-slate-700 block mb-1">
-                        Town / Market Center *
+                        Town / Market Center {!(isAdmin && !isInstitutional) && "*"}
                       </label>
                       <input
                         type="text"
@@ -935,7 +995,7 @@ export function BusinessPlanBuilderModal({
                         aria-invalid={!!fieldErrors.townOrMarket}
                         aria-describedby={fieldErrors.townOrMarket ? "townOrMarket-error" : undefined}
                         className={`w-full text-xs px-3 py-2 border rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 ${fieldErrors.townOrMarket ? "border-rose-500" : "border-slate-300"}`}
-                        placeholder="e.g. Kitui Town"
+                        placeholder={isAdmin && !isInstitutional ? "Buyer sets on purchase" : "e.g. Kitui Town"}
                       />
                       {fieldErrors.townOrMarket && <p id="townOrMarket-error" className="mt-1 text-xs text-rose-700">{fieldErrors.townOrMarket}</p>}
                     </div>

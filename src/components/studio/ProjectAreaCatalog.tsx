@@ -43,6 +43,7 @@ import { getCanvasPalette } from "@/lib/canvasTheme";
 import { formatBriefTitle } from "@/lib/marketplace";
 
 interface ProjectAreaCatalogProps {
+  isAdmin?: boolean;
   candidateName?: string;
   admissionNumber?: string;
   course?: string;
@@ -149,6 +150,7 @@ function getShortVentureCardName(title: string): string {
 }
 
 export function ProjectAreaCatalog({
+  isAdmin = false,
   admissionNumber = "",
   course = "Diploma in Human Nutrition and Dietetics",
   level = "diploma",
@@ -164,8 +166,8 @@ export function ProjectAreaCatalog({
   const [formAdmissionNumber, setFormAdmissionNumber] = useState(admissionNumber);
   const [formLevel, setFormLevel] = useState<"craft" | "diploma">(level);
   const [formBusinessName, setFormBusinessName] = useState("");
-  const [formTownOrMarket, setFormTownOrMarket] = useState("Juja");
-  const [formCounty, setFormCounty] = useState("Kiambu");
+  const [formTownOrMarket, setFormTownOrMarket] = useState(isAdmin ? "" : "Juja");
+  const [formCounty, setFormCounty] = useState(isAdmin ? "" : "Kiambu");
   const [formPrivacyConsent, setFormPrivacyConsent] = useState(true);
 
   const formatKES = (n: number) => Math.round(n).toLocaleString("en-KE");
@@ -754,20 +756,22 @@ export function ProjectAreaCatalog({
 
             {/* Form */}
             <form onSubmit={handleLaunchVenture} className="mt-4 space-y-3.5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Admission Number <span className="text-rose-600">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formAdmissionNumber}
-                    onChange={(e) => setFormAdmissionNumber(e.target.value)}
-                    placeholder="e.g. 24/09123"
-                    className="h-9 w-full rounded-lg border border-slate-300 px-3 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
-                  />
-                </div>
+              <div className={isAdmin ? "grid grid-cols-1 gap-3" : "grid grid-cols-1 sm:grid-cols-2 gap-3"}>
+                {!isAdmin && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Admission Number <span className="text-rose-600">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={formAdmissionNumber}
+                      onChange={(e) => setFormAdmissionNumber(e.target.value)}
+                      placeholder="e.g. 24/09123"
+                      className="h-9 w-full rounded-lg border border-slate-300 px-3 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                    />
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -802,28 +806,28 @@ export function ProjectAreaCatalog({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Target Town / Market <span className="text-rose-600">*</span>
+                    Target Town / Market {!isAdmin && <span className="text-rose-600">*</span>}
                   </label>
                   <input
                     type="text"
-                    required
+                    required={!isAdmin}
                     value={formTownOrMarket}
                     onChange={(e) => setFormTownOrMarket(e.target.value)}
-                    placeholder="e.g. Juja, Thika, Eldoret"
+                    placeholder={isAdmin ? "Student sets on purchase" : "e.g. Juja, Thika, Eldoret"}
                     className="h-9 w-full rounded-lg border border-slate-300 px-3 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Target County <span className="text-rose-600">*</span>
+                    Target County {!isAdmin && <span className="text-rose-600">*</span>}
                   </label>
                   <input
                     type="text"
-                    required
+                    required={!isAdmin}
                     value={formCounty}
                     onChange={(e) => setFormCounty(e.target.value)}
-                    placeholder="e.g. Kiambu, Nairobi, Nakuru"
+                    placeholder={isAdmin ? "Student sets on purchase" : "e.g. Kiambu, Nairobi, Nakuru"}
                     className="h-9 w-full rounded-lg border border-slate-300 px-3 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
                   />
                 </div>

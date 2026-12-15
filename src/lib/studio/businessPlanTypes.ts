@@ -87,6 +87,10 @@ export interface BusinessPlanSpecs {
   isInstitutional?: boolean;
   /** Restricts access and selection exclusively to admin users. */
   adminOnly?: boolean;
+  /** Marks workspaces created by uploading/refining an external draft or as an admin master template. */
+  isUploadedDraft?: boolean;
+  isAdminMaster?: boolean;
+  sourceFileName?: string;
   /** Institution-level decision brief fields, separate from student venture assumptions. */
   institutionalPlanObjective?: string;
   institutionalBackground?: string;
@@ -994,6 +998,12 @@ export function normalizeBusinessPlanSpecs(
       s.ownerQualifications,
       `${course}, registered with the Kenya Nutritionists and Dietitians Institute (KNDI)`
     ),
+    ...(typeof s.dedicationText === "string" && s.dedicationText.trim()
+      ? { dedicationText: s.dedicationText.trim() }
+      : {}),
+    ...(typeof s.acknowledgementsText === "string" && s.acknowledgementsText.trim()
+      ? { acknowledgementsText: s.acknowledgementsText.trim() }
+      : {}),
     county,
     townOrMarket,
     streetOrBuilding: localizePresetText(

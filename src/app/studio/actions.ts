@@ -1,11 +1,12 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { getServerDbClient } from "@/lib/supabase/admin";
+import { createAdminClient, getServerDbClient } from "@/lib/supabase/admin";
 import {
   getWorkspaceSections,
   getSectionStarterContent,
 } from "@/lib/studio/templates";
+import { refineDraftToKnecTemplate, type DraftSectionInput } from "@/lib/studio/draftRefiner";
 import { buildCompleteBusinessPlan } from "@/lib/studio/businessPlanBuilder";
 import { buildResearchDocument } from "@/lib/studio/researchBuilder";
 import { RESEARCH_TOPIC_CATALOGUE, buildResearchSpecsFromBlueprint, findBestResearchBlueprint } from "@/lib/studio/researchTopics";
@@ -55,6 +56,35 @@ function getBusinessPlanAIProvider(formData: FormData): BusinessPlanAIProvider {
   const alternate: BusinessPlanAIProvider = preferred === "gemini" ? "groq" : "gemini";
   if (isBusinessPlanProviderConfigured(alternate)) return alternate;
   return preferred;
+}
+
+function formatBusinessPlanLocationLabel(
+  townOrMarket?: string | null,
+  county?: string | null
+): string {
+  const cleanTown =
+    townOrMarket && !townOrMarket.includes("{{") ? townOrMarket.trim() : "";
+  const cleanCounty =
+    county && !county.includes("{{") ? county.trim() : "";
+  if (cleanTown && cleanCounty) return `${cleanTown}, ${cleanCounty}`;
+  if (cleanTown) return cleanTown;
+  if (cleanCounty) return `${cleanCounty} County`;
+  return "";
+}
+
+type AdminDbClient = ReturnType<typeof createAdminClient>;
+
+async function temporarilyUnlockWorkspaceForEdit(
+  adminDb: AdminDbClient,
+  workspaceId: string,
+  currentFinalStatus: string | null | undefined
+) {
+  if (currentFinalStatus === "pending_review" || currentFinalStatus === "approved") {
+    await adminDb
+      .from("project_workspaces")
+      .update({ final_project_status: "not_submitted" })
+      .eq("id", workspaceId);
+  }
 }
 
 export async function unlockStudioWithClassCode(formData: FormData): Promise<{ error?: string; success?: boolean }> {
@@ -124,10 +154,6 @@ export async function createWorkspace(formData: FormData) {
     throw new Error("Please fill in all required academic details.");
   }
 
-  if (!admissionNumber) {
-    throw new Error("Student admission / registration number is required by your TVET College or KMTC.");
-  }
-
   if (privacyConsent !== "on") {
     throw new Error("You must agree to the privacy and personal data notice to continue.");
   }
@@ -150,6 +176,10 @@ export async function createWorkspace(formData: FormData) {
   }
 
   const isAdminMaster = existingProfile?.role === "admin";
+  if (!isAdminMaster && !admissionNumber) {
+    throw new Error("Student admission / registration number is required by your TVET College or KMTC.");
+  }
+
   const institutionId = isAdminMaster ? null : (existingProfile?.institution_id || defaultInst?.id || null);
   const supervisorId = isAdminMaster ? null : (defaultSupervisor?.id || null);
 
@@ -170,11 +200,15 @@ export async function createWorkspace(formData: FormData) {
 
   const ventureId = formData.get("ventureId")?.toString().trim();
   const researchTopicId = formData.get("researchTopicId")?.toString().trim();
-  const townOrMarket = formData.get("townOrMarket")?.toString().trim() || "Juja";
-  const county = formData.get("county")?.toString().trim() || "Kiambu";
+  const rawTownOrMarket = formData.get("townOrMarket")?.toString().trim() || "";
+  const rawCounty = formData.get("county")?.toString().trim() || "";
+  const townOrMarket = isAdminMaster ? (rawTownOrMarket || "{{TARGET_TOWN}}") : (rawTownOrMarket || "Juja");
+  const county = isAdminMaster ? (rawCounty || "{{TARGET_COUNTY}}") : (rawCounty || "Kiambu");
   const customBusinessName = formData.get("businessName")?.toString().trim();
 
-  let businessPlanSpecs: Partial<BusinessPlanSpecs> | null = null;
+  let businessPlanSpecs: Partial<BusinessPlanSpecs> | null = isAdminMaster
+    ? { isAdminMaster: true }
+    : null;
   let finalTitle = initialTitle;
   let finalProblem = initialProblem;
 
@@ -186,14 +220,15 @@ export async function createWorkspace(formData: FormData) {
       businessPlanSpecs = {
         ...venture.defaultSpecs,
         businessName: finalTitle,
-        townOrMarket: isAdminMaster ? "{{TARGET_TOWN}}" : townOrMarket,
-        county: isAdminMaster ? "{{TARGET_COUNTY}}" : county,
+        townOrMarket,
+        county,
         candidateName: isAdminMaster ? "{{CANDIDATE_NAME}}" : (existingProfile?.full_name || user.email || "Candidate"),
         admissionNumber: isAdminMaster ? "{{ADMISSION_NUMBER}}" : admissionNumber,
         institutionName: isAdminMaster ? "{{INSTITUTION_NAME}}" : undefined,
         supervisorName: isAdminMaster ? "{{SUPERVISOR_NAME}}" : undefined,
         course,
         level,
+        isAdminMaster,
       };
     }
   }
@@ -582,41 +617,56 @@ export async function saveSectionText(formData: FormData) {
 
   if (!workspaceId || !sectionKey) throw new Error("Missing workspace or section key.");
 
-  // Fetch section and workspace
-  const { data: section } = await db
-    .from("workspace_sections")
-    .select("id, phase, current_text, status")
-    .eq("workspace_id", workspaceId)
-    .eq("section_key", sectionKey)
-    .single();
+  // Fetch profile role, section, and workspace
+  const [{ data: profile }, { data: section }, { data: workspace }] = await Promise.all([
+    db.from("profiles").select("role").eq("id", user.id).maybeSingle(),
+    db
+      .from("workspace_sections")
+      .select("id, phase, current_text, status")
+      .eq("workspace_id", workspaceId)
+      .eq("section_key", sectionKey)
+      .single(),
+    db
+      .from("project_workspaces")
+      .select("status, student_id, final_project_status, workspace_type, business_plan_specs")
+      .eq("id", workspaceId)
+      .single(),
+  ]);
 
   if (!section) throw new Error("Section not found.");
 
-  const { data: workspace } = await db
-    .from("project_workspaces")
-    .select("status, student_id, final_project_status, workspace_type, business_plan_specs")
-    .eq("id", workspaceId)
-    .single();
-
-  if (!workspace || workspace.student_id !== user.id) {
+  const isAdminUser = profile?.role === "admin";
+  if (!workspace || (workspace.student_id !== user.id && !isAdminUser)) {
     throw new Error("Unauthorized.");
   }
+
+  const wsMeta = workspace.business_plan_specs as {
+    export_unlocked?: boolean;
+    isUploadedDraft?: boolean;
+    isAdminMaster?: boolean;
+  } | null;
+  const isUploadedDraft = wsMeta?.isUploadedDraft === true;
+
   if (
     workspace.workspace_type !== "business_plan" &&
+    !isAdminUser &&
+    !isUploadedDraft &&
     (workspace.final_project_status === "pending_review" || workspace.final_project_status === "approved")
   ) {
     throw new Error("Project sections are locked during or after final review.");
   }
   if (
     workspace.workspace_type === "business_plan" &&
+    !isAdminUser &&
     Boolean(section.current_text?.trim()) &&
-    (workspace.business_plan_specs as Record<string, unknown> | null)?.export_unlocked !== true
+    wsMeta?.export_unlocked !== true
   ) {
     throw new Error("Unlock the Word Export (KES 350) to edit generated business plan sections.");
   }
 
   // Enforce KNEC Rule 6: project chapters locked before proposal approval
   if (
+    !isAdminUser &&
     section.phase === "project" &&
     workspace.status !== "approved" &&
     workspace.status !== "submitted"
@@ -633,7 +683,15 @@ export async function saveSectionText(formData: FormData) {
         : section.status
       : "empty";
 
-  const { error: updErr } = await db
+  const adminDb = createAdminClient();
+  const prevFinalStatus = workspace.final_project_status;
+  const wasLocked = prevFinalStatus === "pending_review" || prevFinalStatus === "approved";
+  if (wasLocked) {
+    await temporarilyUnlockWorkspaceForEdit(adminDb, workspaceId, prevFinalStatus);
+  }
+
+  const writeClient = isAdminUser || wasLocked ? adminDb : db;
+  const { error: updErr } = await writeClient
     .from("workspace_sections")
     .update({
       current_text: text,
@@ -644,19 +702,31 @@ export async function saveSectionText(formData: FormData) {
   if (updErr) throw new Error(updErr.message);
 
   // Insert immutable section_version audit record
-  await db.from("section_versions").insert({
+  await writeClient.from("section_versions").insert({
     section_id: section.id,
     text,
     source: "student_typed",
     ai_chars_accepted: 0,
   });
 
+  if (wasLocked) {
+    await adminDb
+      .from("project_workspaces")
+      .update({ final_project_status: prevFinalStatus })
+      .eq("id", workspaceId);
+  }
+
   if (
-    workspace.workspace_type === "business_plan" &&
-    (workspace.final_project_status === "pending_review" || workspace.final_project_status === "approved")
+    prevFinalStatus === "pending_review" ||
+    prevFinalStatus === "approved" ||
+    isAdminUser ||
+    isUploadedDraft
   ) {
     try {
-      await queueApprovedBusinessPlanListing(workspaceId);
+      await queueApprovedBusinessPlanListing(workspaceId, {
+        autoPublish: isAdminUser || isUploadedDraft || prevFinalStatus === "approved",
+        allowDraftLength: isAdminUser || isUploadedDraft,
+      });
     } catch {
       // Non-blocking snapshot refresh
     }
@@ -665,6 +735,8 @@ export async function saveSectionText(formData: FormData) {
   revalidatePath(`/studio/${workspaceId}`);
   revalidatePath(`/studio/${workspaceId}/write/${sectionKey}`);
   revalidatePath(`/supervisor/${workspaceId}`);
+  revalidatePath("/projects");
+  revalidatePath("/admin");
 }
 
 export async function correctBusinessPlanLocationClaimsAction(workspaceId: string) {
@@ -929,18 +1001,39 @@ export async function saveBusinessPlanDetailsAction(formData: FormData): Promise
   const modelIssues = validateBusinessPlanModelSpecs(specs);
   if (modelIssues.length) throw new Error(modelIssues.join(" "));
 
-  // 1. Fetch workspace and ensure ownership.
-  const { data: ws } = await db
-    .from("project_workspaces")
-    .select("id, student_id, supervisor_id, institution_id, workspace_type, level, course, status, final_project_status, business_plan_specs")
-    .eq("id", workspaceId)
-    .single();
+  // 1. Fetch profile & workspace and ensure ownership or admin access.
+  const [{ data: profile }, { data: ws }] = await Promise.all([
+    db
+      .from("profiles")
+      .select("role, full_name, admission_number, institutions(name)")
+      .eq("id", user.id)
+      .maybeSingle(),
+    db
+      .from("project_workspaces")
+      .select("id, student_id, supervisor_id, institution_id, workspace_type, level, course, status, final_project_status, business_plan_specs")
+      .eq("id", workspaceId)
+      .single(),
+  ]);
 
-  if (!ws || ws.student_id !== user.id) {
+  const isAdminUser = profile?.role === "admin";
+  if (!ws || (ws.student_id !== user.id && !isAdminUser)) {
     throw new Error("Unauthorized.");
   }
 
-  if (ws.final_project_status === "pending_review" || ws.final_project_status === "approved") {
+  const priorMeta = ws.business_plan_specs as {
+    isUploadedDraft?: boolean;
+    isAdminMaster?: boolean;
+    sourceFileName?: string;
+    research?: BusinessPlanResearch;
+  } | null;
+  const isUploadedDraft = Boolean(priorMeta?.isUploadedDraft || specs.isUploadedDraft);
+  const isAdminMaster = Boolean(isAdminUser || priorMeta?.isAdminMaster || specs.isAdminMaster);
+
+  if (
+    !isAdminUser &&
+    !isUploadedDraft &&
+    (ws.final_project_status === "pending_review" || ws.final_project_status === "approved")
+  ) {
     throw new Error("Business plan details are locked during or after final review.");
   }
 
@@ -957,20 +1050,13 @@ export async function saveBusinessPlanDetailsAction(formData: FormData): Promise
 
   // Resolve profile defaults before validation so required values can be supplied
   // automatically when they are already present on the student's profile.
-  const [{ data: profile }, { data: supervisor }] = await Promise.all([
-    db
-      .from("profiles")
-      .select("full_name, admission_number, institutions(name)")
-      .eq("id", user.id)
-      .maybeSingle(),
-    ws.supervisor_id
-      ? db
-          .from("profiles")
-          .select("full_name")
-          .eq("id", ws.supervisor_id)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
-  ]);
+  const { data: supervisor } = ws.supervisor_id
+    ? await db
+        .from("profiles")
+        .select("full_name")
+        .eq("id", ws.supervisor_id)
+        .maybeSingle()
+    : { data: null };
 
   const profileInstitution = profile?.institutions as
     | { name?: string }
@@ -983,18 +1069,31 @@ export async function saveBusinessPlanDetailsAction(formData: FormData): Promise
     ? await db.from("institutions").select("name").eq("id", ws.institution_id).maybeSingle()
     : { data: null };
 
-  if (!specs.candidateName && profile?.full_name) {
-    specs.candidateName = profile.full_name;
-  }
-  if (!specs.admissionNumber && profile?.admission_number) {
-    specs.admissionNumber = profile.admission_number;
-  }
-  if (!specs.institutionName) {
-    const institutionName = profileInstitutionName || workspaceInstitution?.name;
-    if (institutionName) specs.institutionName = institutionName;
-  }
-  if (!specs.supervisorName && supervisor?.full_name) {
-    specs.supervisorName = supervisor.full_name;
+  if (isAdminMaster && !isInstitutionalPlan) {
+    specs.candidateName = "{{CANDIDATE_NAME}}";
+    specs.admissionNumber = "{{ADMISSION_NUMBER}}";
+    specs.institutionName = "{{INSTITUTION_NAME}}";
+    specs.supervisorName = "{{SUPERVISOR_NAME}}";
+    if (!specs.county?.trim()) specs.county = "{{TARGET_COUNTY}}";
+    if (!specs.townOrMarket?.trim()) specs.townOrMarket = "{{TARGET_TOWN}}";
+    if (!specs.streetOrBuilding?.trim()) specs.streetOrBuilding = "{{STREET_ADDRESS}}";
+    if (!specs.postalAddress?.trim()) specs.postalAddress = "{{POSTAL_ADDRESS}}";
+    if (!specs.phone?.trim()) specs.phone = "{{PHONE_NUMBER}}";
+    if (!specs.email?.trim()) specs.email = "{{EMAIL_ADDRESS}}";
+  } else {
+    if (!specs.candidateName && profile?.full_name) {
+      specs.candidateName = profile.full_name;
+    }
+    if (!specs.admissionNumber && profile?.admission_number) {
+      specs.admissionNumber = profile.admission_number;
+    }
+    if (!specs.institutionName) {
+      const institutionName = profileInstitutionName || workspaceInstitution?.name;
+      if (institutionName) specs.institutionName = institutionName;
+    }
+    if (!specs.supervisorName && supervisor?.full_name) {
+      specs.supervisorName = supervisor.full_name;
+    }
   }
   if (!specs.course) {
     specs.course = ws.course;
@@ -1002,6 +1101,8 @@ export async function saveBusinessPlanDetailsAction(formData: FormData): Promise
 
   const requiredText: Array<keyof BusinessPlanSpecs> = isInstitutionalPlan
     ? ["businessName", "industrySector", "institutionName", "course", "county", "townOrMarket", "primaryProduct"]
+    : isAdminMaster
+    ? ["businessName", "industrySector", "course", "primaryProduct"]
     : ["businessName", "industrySector", "candidateName", "admissionNumber", "institutionName", "course", "county", "townOrMarket", "primaryProduct"];
   const requiredFieldLabels: Partial<Record<keyof BusinessPlanSpecs, string>> = {
     businessName: "Business name",
@@ -1127,17 +1228,29 @@ export async function saveBusinessPlanDetailsAction(formData: FormData): Promise
   )];
 
   // Research is stored with the candidate's details so claims can be checked later.
-  const savedSpecs: BusinessPlanSpecs = { ...specs, research };
-  const fullTitle = `Business Plan for ${specs.businessName} in ${specs.townOrMarket}, ${specs.county}`;
+  const savedSpecs: BusinessPlanSpecs = {
+    ...specs,
+    research,
+    ...(isUploadedDraft ? { isUploadedDraft: true } : {}),
+    ...(isAdminMaster ? { isAdminMaster: true } : {}),
+    ...(priorMeta?.sourceFileName || specs.sourceFileName
+      ? { sourceFileName: priorMeta?.sourceFileName || specs.sourceFileName }
+      : {}),
+  };
+  const locationLabel = formatBusinessPlanLocationLabel(specs.townOrMarket, specs.county);
+  const fullTitle = locationLabel
+    ? `Business Plan for ${specs.businessName} in ${locationLabel}`
+    : `Business Plan for ${specs.businessName}`;
   const executiveProfile = [
     `Business: ${specs.businessName}`,
     `Ownership: ${specs.formOfOwnership}`,
-    `Location: ${specs.townOrMarket}, ${specs.county}`,
+    ...(locationLabel ? [`Location: ${locationLabel}`] : []),
     `Product or service: ${specs.primaryProduct}`,
     `Sector: ${specs.industrySector}`,
   ].join("\n");
 
-  const { error: saveError } = await db
+  const writeDb = isAdminUser ? createAdminClient() : db;
+  const { error: saveError } = await writeDb
     .from("project_workspaces")
     .update({
       title: fullTitle,
@@ -1190,17 +1303,26 @@ export async function buildBusinessPlanChapterAction(formData: FormData): Promis
   if (!workspaceId || !chapterKey) throw new Error("Missing workspace or chapter.");
 
   const db = getServerDbClient(supabase);
-  const { data: workspace } = await db
-    .from("project_workspaces")
-    .select("id, student_id, workspace_type, level, status, final_project_status, business_plan_specs")
-    .eq("id", workspaceId)
-    .single();
-  if (!workspace || workspace.student_id !== user.id) throw new Error("Unauthorized.");
+  const [{ data: profile }, { data: workspace }] = await Promise.all([
+    db.from("profiles").select("role").eq("id", user.id).maybeSingle(),
+    db
+      .from("project_workspaces")
+      .select("id, student_id, workspace_type, level, status, final_project_status, business_plan_specs")
+      .eq("id", workspaceId)
+      .single(),
+  ]);
+  const isAdminUser = profile?.role === "admin";
+  if (!workspace || (workspace.student_id !== user.id && !isAdminUser)) throw new Error("Unauthorized.");
   if (workspace.workspace_type !== "business_plan") throw new Error("This is not a business plan workspace.");
   if (workspace.status !== "approved" && workspace.status !== "submitted") {
     throw new Error("Your business plan topic must be approved before drafting chapters.");
   }
-  if (workspace.final_project_status === "pending_review" || workspace.final_project_status === "approved") {
+  const chapterMeta = workspace.business_plan_specs as { isUploadedDraft?: boolean; isAdminMaster?: boolean } | null;
+  const isUploadedOrAdmin = isAdminUser || chapterMeta?.isUploadedDraft === true;
+  if (
+    !isUploadedOrAdmin &&
+    (workspace.final_project_status === "pending_review" || workspace.final_project_status === "approved")
+  ) {
     throw new Error("Business plan chapters are locked during or after final review.");
   }
 
@@ -1307,11 +1429,20 @@ export async function buildBusinessPlanChapterAction(formData: FormData): Promis
     throw new Error(`Generated text conflicts with the selected business model in ${modelConflicts.map((item) => item.sectionKey).join(", ")}. Review the model-specific template before saving.`);
   }
 
+  const adminDb = createAdminClient();
+  const prevChapterFinalStatus = workspace.final_project_status;
+  const chapterWasLocked =
+    prevChapterFinalStatus === "pending_review" || prevChapterFinalStatus === "approved";
+  if (chapterWasLocked) {
+    await temporarilyUnlockWorkspaceForEdit(adminDb, workspaceId, prevChapterFinalStatus);
+  }
+  const chapterWriteDb = isAdminUser || chapterWasLocked ? adminDb : db;
+
   let generatedSections = 0;
   let preservedSections = 0;
   if (replaceExisting) {
     for (const section of draftSections) {
-      const { data: savedSection, error: saveSectionError } = await db
+      const { data: savedSection, error: saveSectionError } = await chapterWriteDb
         .from("workspace_sections")
         .upsert(
           {
@@ -1329,7 +1460,7 @@ export async function buildBusinessPlanChapterAction(formData: FormData): Promis
       if (saveSectionError || !savedSection) {
         throw new Error(saveSectionError?.message || "Could not save the rebuilt chapter.");
       }
-      const { error: versionError } = await db.from("section_versions").insert({
+      const { error: versionError } = await chapterWriteDb.from("section_versions").insert({
         section_id: savedSection.id,
         text: section.current_text,
         source: "ai_generated_draft",
@@ -1343,7 +1474,7 @@ export async function buildBusinessPlanChapterAction(formData: FormData): Promis
       "fill_empty_business_plan_sections",
       {
         p_workspace_id: workspaceId,
-        p_user_id: user.id,
+        p_user_id: workspace.student_id,
         p_sections: draftSections,
       }
     );
@@ -1351,6 +1482,13 @@ export async function buildBusinessPlanChapterAction(formData: FormData): Promis
     const stats = Array.isArray(generationStats) ? generationStats[0] : null;
     generatedSections = Number(stats?.generated_sections) || 0;
     preservedSections = Number(stats?.preserved_sections) || 0;
+  }
+
+  if (chapterWasLocked) {
+    await adminDb
+      .from("project_workspaces")
+      .update({ final_project_status: prevChapterFinalStatus })
+      .eq("id", workspaceId);
   }
 
   await db.from("project_log_entries").insert({
@@ -1460,15 +1598,23 @@ async function runCompleteBusinessPlanBuild(
   if (modelIssues.length) return { success: false, error: modelIssues.join(" ") };
 
   // ── Workspace ownership & status ──────────────────────────────────────────
-  const { data: ws } = await db
-    .from("project_workspaces")
-    .select(
-      "id, student_id, supervisor_id, institution_id, workspace_type, level, course, status, final_project_status, business_plan_specs"
-    )
-    .eq("id", workspaceId)
-    .single();
+  const [{ data: profile }, { data: ws }] = await Promise.all([
+    db
+      .from("profiles")
+      .select("role, full_name, admission_number, institutions(name)")
+      .eq("id", user.id)
+      .maybeSingle(),
+    db
+      .from("project_workspaces")
+      .select(
+        "id, student_id, supervisor_id, institution_id, workspace_type, level, course, status, final_project_status, business_plan_specs"
+      )
+      .eq("id", workspaceId)
+      .single(),
+  ]);
 
-  if (!ws || ws.student_id !== user.id) {
+  const isAdminUser = profile?.role === "admin";
+  if (!ws || (ws.student_id !== user.id && !isAdminUser)) {
     return { success: false, error: "Unauthorized." };
   }
   if (ws.workspace_type !== "business_plan") {
@@ -1483,16 +1629,9 @@ async function runCompleteBusinessPlanBuild(
   }
 
   // ── Profile defaults ───────────────────────────────────────────────────────
-  const [{ data: profile }, { data: supervisor }] = await Promise.all([
-    db
-      .from("profiles")
-      .select("full_name, admission_number, institutions(name)")
-      .eq("id", user.id)
-      .maybeSingle(),
-    ws.supervisor_id
-      ? db.from("profiles").select("full_name").eq("id", ws.supervisor_id).maybeSingle()
-      : Promise.resolve({ data: null }),
-  ]);
+  const { data: supervisor } = ws.supervisor_id
+    ? await db.from("profiles").select("full_name").eq("id", ws.supervisor_id).maybeSingle()
+    : { data: null };
 
   const profileInstitution = profile?.institutions as
     | { name?: string }
@@ -1506,19 +1645,42 @@ async function runCompleteBusinessPlanBuild(
       ? await db.from("institutions").select("name").eq("id", ws.institution_id).maybeSingle()
       : { data: null };
 
-  if (!specs.candidateName && profile?.full_name) specs.candidateName = profile.full_name;
-  if (!specs.admissionNumber && profile?.admission_number)
-    specs.admissionNumber = profile.admission_number;
-  if (!specs.institutionName) {
-    const name = profileInstitutionName || workspaceInstitution?.name;
-    if (name) specs.institutionName = name;
+  const priorSpecsRaw = ws.business_plan_specs as (BusinessPlanSpecs & {
+    isUploadedDraft?: boolean;
+    isAdminMaster?: boolean;
+    sourceFileName?: string;
+  }) | null;
+  const isUploadedDraft = Boolean(priorSpecsRaw?.isUploadedDraft || specs.isUploadedDraft);
+  const isAdminMaster = Boolean(isAdminUser || priorSpecsRaw?.isAdminMaster || specs.isAdminMaster);
+
+  if (isAdminMaster && !isInstitutionalPlan) {
+    specs.candidateName = "{{CANDIDATE_NAME}}";
+    specs.admissionNumber = "{{ADMISSION_NUMBER}}";
+    specs.institutionName = "{{INSTITUTION_NAME}}";
+    specs.supervisorName = "{{SUPERVISOR_NAME}}";
+    if (!specs.county?.trim()) specs.county = "{{TARGET_COUNTY}}";
+    if (!specs.townOrMarket?.trim()) specs.townOrMarket = "{{TARGET_TOWN}}";
+    if (!specs.streetOrBuilding?.trim()) specs.streetOrBuilding = "{{STREET_ADDRESS}}";
+    if (!specs.postalAddress?.trim()) specs.postalAddress = "{{POSTAL_ADDRESS}}";
+    if (!specs.phone?.trim()) specs.phone = "{{PHONE_NUMBER}}";
+    if (!specs.email?.trim()) specs.email = "{{EMAIL_ADDRESS}}";
+  } else {
+    if (!specs.candidateName && profile?.full_name) specs.candidateName = profile.full_name;
+    if (!specs.admissionNumber && profile?.admission_number)
+      specs.admissionNumber = profile.admission_number;
+    if (!specs.institutionName) {
+      const name = profileInstitutionName || workspaceInstitution?.name;
+      if (name) specs.institutionName = name;
+    }
+    if (!specs.supervisorName && supervisor?.full_name) specs.supervisorName = supervisor.full_name;
   }
-  if (!specs.supervisorName && supervisor?.full_name) specs.supervisorName = supervisor.full_name;
   if (!specs.course) specs.course = ws.course;
 
   // ── Validation ────────────────────────────────────────────────────────────
   const requiredText: Array<keyof BusinessPlanSpecs> = isInstitutionalPlan
     ? ["businessName", "industrySector", "institutionName", "course", "county", "townOrMarket", "primaryProduct"]
+    : isAdminMaster
+    ? ["businessName", "industrySector", "course", "primaryProduct"]
     : ["businessName", "industrySector", "candidateName", "admissionNumber", "institutionName", "course", "county", "townOrMarket", "primaryProduct"];
   const requiredFieldLabels: Partial<Record<keyof BusinessPlanSpecs, string>> = {
     businessName: "Business name",
@@ -1621,10 +1783,11 @@ async function runCompleteBusinessPlanBuild(
       priorSpecs?.townOrMarket === specs.townOrMarket
   );
 
+  const locationLabel = formatBusinessPlanLocationLabel(specs.townOrMarket, specs.county);
   const stubResearch: BusinessPlanResearch = canReuseResearch
     ? (priorResearch as BusinessPlanResearch)
     : {
-        summary: `Market research for ${specs.businessName} in ${specs.industrySector} (${specs.county}).`,
+        summary: `Market research for ${specs.businessName} in ${specs.industrySector} (${locationLabel || "Kenya"}).`,
         sources: [],
         searchedAt: new Date().toISOString(),
       };
@@ -1636,15 +1799,27 @@ async function runCompleteBusinessPlanBuild(
       ["prelim.declaration", "prelim.dedication", "prelim.acknowledgements"].includes(definition.key)
     )
   );
-  const { data: existingSections, error: existingSectionsError } = await db
+  const adminDb = createAdminClient();
+  const prevFinalStatus = ws.final_project_status;
+  const wasLocked = prevFinalStatus === "pending_review" || prevFinalStatus === "approved";
+  const shouldAutoPublish =
+    !isInstitutionalPlan &&
+    !specs.adminOnly &&
+    (isAdminMaster || isUploadedDraft || prevFinalStatus === "approved");
+  const writeDb = isAdminUser || wasLocked ? adminDb : db;
+
+  const { data: existingSections, error: existingSectionsError } = await writeDb
     .from("workspace_sections")
     .select("section_key, current_text")
     .eq("workspace_id", workspaceId);
   if (existingSectionsError) {
     return { success: false, error: "Could not check the saved sections. Retry the build." };
   }
+  if (wasLocked) {
+    await temporarilyUnlockWorkspaceForEdit(adminDb, workspaceId, prevFinalStatus);
+  }
   if (isInstitutionalPlan && replaceExisting) {
-    const { error: obsoletePreliminariesError } = await db
+    const { error: obsoletePreliminariesError } = await writeDb
       .from("workspace_sections")
       .delete()
       .eq("workspace_id", workspaceId)
@@ -1679,6 +1854,9 @@ async function runCompleteBusinessPlanBuild(
     unlock_paystack_reference?: string;
     unlock_amount_kes?: number;
     till_unlock_request?: Record<string, unknown>;
+    isUploadedDraft?: boolean;
+    isAdminMaster?: boolean;
+    sourceFileName?: string;
   }) | null;
   const savedSpecs: BusinessPlanSpecs & {
     export_unlocked?: boolean;
@@ -1690,6 +1868,11 @@ async function runCompleteBusinessPlanBuild(
   } = {
     ...specs,
     research: stubResearch,
+    ...(isUploadedDraft ? { isUploadedDraft: true } : {}),
+    ...(isAdminMaster ? { isAdminMaster: true } : {}),
+    ...(priorExportMeta?.sourceFileName || specs.sourceFileName
+      ? { sourceFileName: priorExportMeta?.sourceFileName || specs.sourceFileName }
+      : {}),
     ...(priorExportMeta?.export_unlocked
       ? {
           export_unlocked: true,
@@ -1709,16 +1892,18 @@ async function runCompleteBusinessPlanBuild(
       ? { till_unlock_request: priorExportMeta.till_unlock_request }
       : {}),
   };
-  const fullTitle = `Business Plan for ${specs.businessName} in ${specs.townOrMarket}, ${specs.county}`;
+  const fullTitle = locationLabel
+    ? `Business Plan for ${specs.businessName} in ${locationLabel}`
+    : `Business Plan for ${specs.businessName}`;
   const executiveProfile = [
     `Business: ${specs.businessName}`,
     `Ownership: ${specs.formOfOwnership}`,
-    `Location: ${specs.townOrMarket}, ${specs.county}`,
+    ...(locationLabel ? [`Location: ${locationLabel}`] : []),
     `Product or service: ${specs.primaryProduct}`,
     `Sector: ${specs.industrySector}`,
   ].join("\n");
 
-  const { error: saveError } = await db
+  const { error: saveError } = await writeDb
     .from("project_workspaces")
     .update({
       title: fullTitle,
@@ -1778,7 +1963,7 @@ async function runCompleteBusinessPlanBuild(
   if (baselineSections.length > 0) {
     if (replaceExisting) {
       for (const section of baselineSections) {
-        const { data: savedSection, error: saveSectionError } = await db
+        const { data: savedSection, error: saveSectionError } = await writeDb
           .from("workspace_sections")
           .upsert(
             {
@@ -1797,7 +1982,7 @@ async function runCompleteBusinessPlanBuild(
           factReviewWarning = true;
           continue;
         }
-        const { error: versionError } = await db.from("section_versions").insert({
+        const { error: versionError } = await writeDb.from("section_versions").insert({
           section_id: savedSection.id,
           text: section.current_text,
           source: "ai_generated_draft",
@@ -1807,11 +1992,11 @@ async function runCompleteBusinessPlanBuild(
         totalGeneratedSections += 1;
       }
     } else {
-      const { data: generationStats, error: generationError } = await db.rpc(
+      const { data: generationStats, error: generationError } = await writeDb.rpc(
         "fill_empty_business_plan_sections",
         {
           p_workspace_id: workspaceId,
-          p_user_id: user.id,
+          p_user_id: ws.student_id,
           p_sections: baselineSections,
         }
       );
@@ -1947,7 +2132,7 @@ async function runCompleteBusinessPlanBuild(
       if (getBusinessModelConflictFindings(specs, [{ key: def.key, content: refinedText }]).length) {
         continue;
       }
-      const { data: updatedSection } = await db
+      const { data: updatedSection } = await writeDb
         .from("workspace_sections")
         .update({ current_text: refinedText, status: "draft" })
         .eq("workspace_id", workspaceId)
@@ -1956,7 +2141,7 @@ async function runCompleteBusinessPlanBuild(
         .select("id")
         .maybeSingle();
       if (updatedSection) {
-        await db.from("section_versions").insert({
+        await writeDb.from("section_versions").insert({
           section_id: updatedSection.id,
           text: refinedText,
           source: "ai_generated_draft",
@@ -1967,29 +2152,45 @@ async function runCompleteBusinessPlanBuild(
     chaptersBuilt += 1;
   }
 
-  // ── Auto-submit completed business plan to Admin / Supervisor Review ──────
+  // ── Auto-submit / auto-publish completed business plan ─────────────────────
   if (!isInstitutionalPlan && !specs.adminOnly) {
-    const nextFinalStatus = ws.final_project_status === "approved" ? "approved" : "pending_review";
-    await db
+    const nextFinalStatus = shouldAutoPublish
+      ? "approved"
+      : prevFinalStatus === "approved"
+      ? "approved"
+      : "pending_review";
+    await adminDb
       .from("project_workspaces")
       .update({
         status: "approved",
         final_project_status: nextFinalStatus,
-        final_project_submitted_at: new Date().toISOString(),
+        ...(nextFinalStatus === "approved"
+          ? { final_project_approved_at: new Date().toISOString() }
+          : { final_project_submitted_at: new Date().toISOString() }),
       })
       .eq("id", workspaceId);
 
     try {
-      await queueApprovedBusinessPlanListing(workspaceId);
+      await queueApprovedBusinessPlanListing(workspaceId, {
+        autoPublish: shouldAutoPublish,
+        allowDraftLength: isUploadedDraft || isAdminMaster,
+      });
     } catch (queueError) {
       console.warn("Could not auto-queue business plan for marketplace review:", queueError);
     }
+  } else if (wasLocked) {
+    await adminDb
+      .from("project_workspaces")
+      .update({ final_project_status: prevFinalStatus })
+      .eq("id", workspaceId);
   }
 
   // ── Audit log ─────────────────────────────────────────────────────────────
-  const { error: auditLogError } = await db.from("project_log_entries").insert({
+  const { error: auditLogError } = await writeDb.from("project_log_entries").insert({
     workspace_id: workspaceId,
-    activity: `Built ${totalGeneratedSections} business plan sections across ${chaptersBuilt} chapters for "${specs.businessName}" and submitted to Admin Review.`,
+    activity: shouldAutoPublish
+      ? `Built ${totalGeneratedSections} business plan sections across ${chaptersBuilt} chapters for "${specs.businessName}" and published to Marketplace.`
+      : `Built ${totalGeneratedSections} business plan sections across ${chaptersBuilt} chapters for "${specs.businessName}" and submitted to Admin Review.`,
     auto_generated: true,
     student_signed_at: new Date().toISOString(),
   });
@@ -2001,6 +2202,7 @@ async function runCompleteBusinessPlanBuild(
   revalidatePath(`/studio/${workspaceId}`);
   revalidatePath("/admin");
   revalidatePath("/supervisor");
+  revalidatePath("/projects");
 
   return {
     success: true,
@@ -2258,6 +2460,7 @@ export async function createAndBuildResearchWorkspace(formData: FormData) {
       course: blueprint.course,
       title: finalTitle,
       problem_area: blueprint.problemContext,
+      business_plan_specs: isAdminMaster ? { isAdminMaster: true } : null,
       status: isAdminMaster ? "approved" : "proposal_pending",
     })
     .select("id")
@@ -2295,6 +2498,28 @@ export async function createAndBuildResearchWorkspace(formData: FormData) {
     throw new Error(secErr.message || "Failed to save research sections.");
   }
 
+  if (isAdminMaster) {
+    const adminDb = createAdminClient();
+    await adminDb
+      .from("project_workspaces")
+      .update({
+        status: "approved",
+        final_project_status: "approved",
+        final_project_approved_at: new Date().toISOString(),
+      })
+      .eq("id", workspace.id);
+    try {
+      await queueApprovedBusinessPlanListing(workspace.id, {
+        autoPublish: true,
+        allowDraftLength: true,
+      });
+    } catch (pubErr) {
+      console.warn("Could not publish admin research workspace:", pubErr);
+    }
+    revalidatePath("/projects");
+    revalidatePath("/admin");
+  }
+
   revalidatePath("/studio");
   redirect(`/studio/${workspace.id}`);
 }
@@ -2315,15 +2540,25 @@ export async function buildCompleteResearchProjectAction(formData: FormData) {
   const db = getServerDbClient(supabase);
   const [{ data: profile }, { data: workspace }] = await Promise.all([
     db.from("profiles").select("role, full_name, admission_number, institution_id, institutions(name)").eq("id", user.id).maybeSingle(),
-    db.from("project_workspaces").select("id, student_id, workspace_type, level, course, title, problem_area").eq("id", workspaceId).maybeSingle(),
+    db.from("project_workspaces").select("id, student_id, workspace_type, level, course, title, problem_area, final_project_status, business_plan_specs").eq("id", workspaceId).maybeSingle(),
   ]);
 
-  if (!workspace || (workspace.student_id !== user.id && profile?.role !== "admin")) {
+  const isAdmin = profile?.role === "admin";
+  if (!workspace || (workspace.student_id !== user.id && !isAdmin)) {
     return { error: "Workspace not found or unauthorized." };
   }
   if (workspace.workspace_type !== "research_secondary") {
     return { error: "Research builder is only available for secondary-data research workspaces." };
   }
+
+  const wsMeta = workspace.business_plan_specs as {
+    isUploadedDraft?: boolean;
+    isAdminMaster?: boolean;
+  } | null;
+  const isUploadedDraft = wsMeta?.isUploadedDraft === true;
+  const isAdminMaster = isAdmin || wsMeta?.isAdminMaster === true;
+  const shouldAutoPublish =
+    isAdminMaster || isUploadedDraft || workspace.final_project_status === "approved";
 
   const blueprint =
     (topicId ? RESEARCH_TOPIC_CATALOGUE.find((t) => t.id === topicId) : undefined) ||
@@ -2341,7 +2576,9 @@ export async function buildCompleteResearchProjectAction(formData: FormData) {
   if (acknowledgementsText) specs.acknowledgementsText = acknowledgementsText;
 
   const generated = buildResearchDocument(specs, kind);
-  const { data: existingRows } = await db
+  const adminDb = createAdminClient();
+  const writeDb = isAdmin || shouldAutoPublish ? adminDb : db;
+  const { data: existingRows } = await writeDb
     .from("workspace_sections")
     .select("section_key, current_text")
     .eq("workspace_id", workspaceId);
@@ -2365,8 +2602,13 @@ export async function buildCompleteResearchProjectAction(formData: FormData) {
       status: "draft",
     }));
 
+  const prevFinalStatus = workspace.final_project_status;
+  const wasLocked = prevFinalStatus === "pending_review" || prevFinalStatus === "approved";
   if (rowsToUpsert.length > 0) {
-    const { error: upsertErr } = await db
+    if (wasLocked) {
+      await temporarilyUnlockWorkspaceForEdit(adminDb, workspaceId, prevFinalStatus);
+    }
+    const { error: upsertErr } = await adminDb
       .from("workspace_sections")
       .upsert(rowsToUpsert, { onConflict: "workspace_id,section_key" });
     if (upsertErr) {
@@ -2374,8 +2616,246 @@ export async function buildCompleteResearchProjectAction(formData: FormData) {
     }
   }
 
+  if (shouldAutoPublish) {
+    await adminDb
+      .from("project_workspaces")
+      .update({
+        status: "approved",
+        final_project_status: "approved",
+        final_project_approved_at: new Date().toISOString(),
+      })
+      .eq("id", workspaceId);
+    try {
+      await queueApprovedBusinessPlanListing(workspaceId, {
+        autoPublish: true,
+        allowDraftLength: isUploadedDraft || isAdminMaster,
+      });
+    } catch (pubErr) {
+      console.warn("Could not auto-publish research workspace:", pubErr);
+    }
+  } else if (wasLocked) {
+    await adminDb
+      .from("project_workspaces")
+      .update({ final_project_status: prevFinalStatus })
+      .eq("id", workspaceId);
+  }
+
   revalidatePath(`/studio/${workspaceId}`);
+  revalidatePath("/projects");
+  revalidatePath("/admin");
   return { success: true as const, sectionsCount: generated.length, kind };
+}
+
+export async function rebuildUploadedWorkspaceAction(formData: FormData): Promise<
+  | {
+      success: true;
+      sectionsCount: number;
+      aiRefinedCount: number;
+      marketplaceProjectId?: string;
+      warnings: string[];
+    }
+  | { success: false; error: string }
+> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { success: false, error: "Your session has expired. Please sign in again." };
+
+  const workspaceId = formData.get("workspaceId")?.toString();
+  if (!workspaceId) return { success: false, error: "Missing workspace ID." };
+  const aiProvider = getBusinessPlanAIProvider(formData);
+  const customTitle = formData.get("title")?.toString().trim();
+  const customProblem = formData.get("problemArea")?.toString().trim();
+  const confirmReplace = formData.get("confirmReplace")?.toString() !== "false";
+
+  const db = getServerDbClient(supabase);
+  const [{ data: profile }, { data: workspace }] = await Promise.all([
+    db
+      .from("profiles")
+      .select("role, full_name, admission_number, institutions(name)")
+      .eq("id", user.id)
+      .maybeSingle(),
+    db
+      .from("project_workspaces")
+      .select(
+        "id, student_id, supervisor_id, institution_id, workspace_type, level, course, title, problem_area, final_project_status, business_plan_specs"
+      )
+      .eq("id", workspaceId)
+      .maybeSingle(),
+  ]);
+
+  const isAdmin = profile?.role === "admin";
+  if (!workspace || (workspace.student_id !== user.id && !isAdmin)) {
+    return { success: false, error: "Workspace not found or unauthorized." };
+  }
+
+  const wsMeta = workspace.business_plan_specs as
+    | (Partial<BusinessPlanSpecs> & { isUploadedDraft?: boolean; isAdminMaster?: boolean })
+    | null;
+  const isAdminMaster = Boolean(isAdmin || wsMeta?.isAdminMaster);
+
+  const [{ data: existingSections }, { data: supervisor }, { data: wsInstitution }] =
+    await Promise.all([
+      db
+        .from("workspace_sections")
+        .select("section_key, current_text")
+        .eq("workspace_id", workspaceId),
+      workspace.supervisor_id
+        ? db.from("profiles").select("full_name").eq("id", workspace.supervisor_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+      workspace.institution_id
+        ? db.from("institutions").select("name").eq("id", workspace.institution_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
+
+  const resolvedModel =
+    workspace.workspace_type === "business_plan"
+      ? resolveBusinessPlanModel(wsMeta)
+      : undefined;
+  const sectionDefs = getWorkspaceSections(
+    workspace.workspace_type,
+    workspace.level,
+    resolvedModel
+  );
+  const existingByKey = new Map(
+    (existingSections || []).map((s) => [s.section_key, s.current_text || ""])
+  );
+
+  const mappedSections: DraftSectionInput[] = sectionDefs.map((def) => ({
+    key: def.key,
+    title: def.title,
+    guidance: def.guidance,
+    minWords: def.minWords ?? 60,
+    matchedText: (existingByKey.get(def.key) || "").trim(),
+  }));
+
+  const rawInst = profile?.institutions as unknown;
+  const profileInstName = Array.isArray(rawInst)
+    ? (rawInst[0] as { name?: string })?.name
+    : (rawInst as { name?: string })?.name;
+
+  const candidateName = isAdminMaster
+    ? "{{CANDIDATE_NAME}}"
+    : wsMeta?.candidateName || profile?.full_name || user.email || "Candidate";
+  const admissionNumber = isAdminMaster
+    ? "{{ADMISSION_NUMBER}}"
+    : wsMeta?.admissionNumber || profile?.admission_number || "{{ADMISSION_NUMBER}}";
+  const institutionName = isAdminMaster
+    ? "{{INSTITUTION_NAME}}"
+    : wsMeta?.institutionName || profileInstName || wsInstitution?.name || "TVET Training Institute";
+  const supervisorName = isAdminMaster
+    ? "{{SUPERVISOR_NAME}}"
+    : wsMeta?.supervisorName || supervisor?.full_name || "Project Supervisor";
+
+  const nextTitle = customTitle || workspace.title || "KNEC Project";
+  const nextProblemArea = customProblem || workspace.problem_area || nextTitle;
+
+  const refined = await refineDraftToKnecTemplate({
+    workspaceType: workspace.workspace_type,
+    level: workspace.level,
+    course: workspace.course,
+    title: nextTitle,
+    problemArea: nextProblemArea,
+    candidateName,
+    admissionNumber,
+    institutionName,
+    supervisorName,
+    mappedSections,
+    unmappedText: "",
+    businessSpecs: workspace.workspace_type === "business_plan" ? wsMeta : null,
+    aiProvider,
+    isAdminMaster,
+  });
+
+  const adminDb = createAdminClient();
+  await temporarilyUnlockWorkspaceForEdit(adminDb, workspaceId, workspace.final_project_status);
+
+  const phaseByKey = new Map(sectionDefs.map((def) => [def.key, def.phase]));
+  const rowsToWrite = refined.sections
+    .map((sec, idx) => ({ sec, position: idx + 1 }))
+    .filter(({ sec }) => confirmReplace || !(existingByKey.get(sec.section_key) || "").trim())
+    .map(({ sec, position }) => ({
+      workspace_id: workspaceId,
+      section_key: sec.section_key,
+      phase: phaseByKey.get(sec.section_key) || "project",
+      position,
+      current_text: sec.content,
+      status: "draft" as const,
+    }));
+
+  if (rowsToWrite.length > 0) {
+    const { data: savedRows, error: secErr } = await adminDb
+      .from("workspace_sections")
+      .upsert(rowsToWrite, { onConflict: "workspace_id,section_key" })
+      .select("id, current_text");
+    if (secErr) {
+      return { success: false, error: secErr.message || "Failed to save rebuilt sections." };
+    }
+    if (savedRows?.length) {
+      await adminDb.from("section_versions").insert(
+        savedRows.map((row) => ({
+          section_id: row.id,
+          text: row.current_text,
+          source: "ai_generated_draft" as const,
+          ai_chars_accepted: 0,
+        }))
+      );
+    }
+  }
+
+  await adminDb
+    .from("project_workspaces")
+    .update({
+      title: nextTitle,
+      problem_area: nextProblemArea,
+      status: "approved",
+      final_project_status: "approved",
+      final_project_approved_at: new Date().toISOString(),
+      business_plan_specs: {
+        ...(wsMeta || {}),
+        ...(refined.resolvedBusinessSpecs || {}),
+        isUploadedDraft: true,
+        isAdminMaster,
+      },
+    })
+    .eq("id", workspaceId);
+
+  await adminDb.from("project_log_entries").insert({
+    workspace_id: workspaceId,
+    activity: `Rebuilt draft "${nextTitle}" (${refined.sections.length} KNEC-aligned sections) and published to Marketplace.`,
+    auto_generated: true,
+    student_signed_at: new Date().toISOString(),
+  });
+
+  const warnings = [...refined.warnings];
+  let marketplaceProjectId: string | undefined;
+  try {
+    marketplaceProjectId = await queueApprovedBusinessPlanListing(workspaceId, {
+      autoPublish: true,
+      allowDraftLength: true,
+    });
+  } catch (pubErr) {
+    warnings.push(
+      pubErr instanceof Error
+        ? `Marketplace publication pending: ${pubErr.message}`
+        : "Marketplace publication pending."
+    );
+  }
+
+  revalidatePath("/studio");
+  revalidatePath(`/studio/${workspaceId}`);
+  revalidatePath("/supervisor");
+  revalidatePath("/admin");
+  revalidatePath("/projects");
+
+  return {
+    success: true,
+    sectionsCount: refined.sections.length,
+    aiRefinedCount: refined.aiRefinedCount,
+    marketplaceProjectId,
+    warnings,
+  };
 }
 
 export async function publishBusinessPlanToMarketplace(formData: FormData) {
@@ -2390,17 +2870,20 @@ export async function publishBusinessPlanToMarketplace(formData: FormData) {
   const [{ data: profile }, { data: workspace }] = await Promise.all([
     db.from("profiles").select("role").eq("id", user.id).maybeSingle(),
     db.from("project_workspaces")
-      .select("id, student_id, workspace_type, final_project_status")
+      .select("id, student_id, workspace_type, final_project_status, business_plan_specs")
       .eq("id", workspaceId).maybeSingle(),
   ]);
   const isAdmin = profile?.role === "admin";
   if (!workspace || (workspace.student_id !== user.id && !isAdmin)) throw new Error("This project is not yours.");
-  if (workspace.workspace_type !== "business_plan" && workspace.workspace_type !== "research_secondary") {
-    throw new Error("Only business plans and secondary-data research projects can be submitted from this workspace.");
+  if (!["business_plan", "research_secondary", "trade_fabrication"].includes(workspace.workspace_type)) {
+    throw new Error("Unsupported workspace type for marketplace listing.");
   }
+  const meta = workspace.business_plan_specs as { isUploadedDraft?: boolean; isAdminMaster?: boolean } | null;
+  const isUploadedOrAdmin = isAdmin || meta?.isUploadedDraft === true || meta?.isAdminMaster === true;
   if (workspace.final_project_status !== "approved") {
-    if (isAdmin) {
-      await db.from("project_workspaces").update({
+    if (isUploadedOrAdmin) {
+      const adminDb = createAdminClient();
+      await adminDb.from("project_workspaces").update({
         status: "approved",
         final_project_status: "approved",
         final_project_approved_at: new Date().toISOString(),
@@ -2410,7 +2893,10 @@ export async function publishBusinessPlanToMarketplace(formData: FormData) {
     }
   }
 
-  await queueApprovedBusinessPlanListing(workspaceId);
+  await queueApprovedBusinessPlanListing(workspaceId, {
+    autoPublish: isUploadedOrAdmin,
+    allowDraftLength: isUploadedOrAdmin,
+  });
 
   revalidatePath(`/studio/${workspaceId}`);
   revalidatePath("/projects");

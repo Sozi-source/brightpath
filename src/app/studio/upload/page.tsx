@@ -107,6 +107,7 @@ export default async function UploadDraftPage() {
 
       {canUseStudio ? (
         <DraftUploadClient
+          isAdmin={profile?.role === "admin"}
           defaultAdmissionNumber={profile?.admission_number || ""}
           defaultCourse={profile?.course || "Diploma in Human Nutrition and Dietetics"}
           defaultLevel={profile?.level === "craft" ? "craft" : "diploma"}

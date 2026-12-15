@@ -184,6 +184,7 @@ export default async function StudioDashboardPage() {
           )}
 
           <ProjectAreaCatalog
+            isAdmin={profile?.role === "admin"}
             candidateName={profile?.full_name || user.email || "Candidate"}
             admissionNumber={profile?.admission_number || ""}
             course={profile?.course || "Diploma in Human Nutrition and Dietetics"}

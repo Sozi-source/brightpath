@@ -102,12 +102,14 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
     ? "TVET Hub Academic Repository"
     : (publisher?.full_name || "TVET Hub Publisher");
   const isResearchProject = product.material_type === "research_project";
+  const isTradeProject = product.material_type === "technical_project";
   const isBusinessPlan =
     !isResearchProject &&
+    !isTradeProject &&
     (product.material_type === "business_plan" ||
       (product.category || "").toLowerCase().includes("business") ||
       product.file_path.startsWith("workspace-export:"));
-  const isDossierCover = isBusinessPlan || isResearchProject;
+  const isDossierCover = isBusinessPlan || isResearchProject || isTradeProject;
   const levelMatch = product.title.match(/\((Diploma|Craft Certificate|Certificate|Higher Diploma)\)/i);
   const levelLabel = levelMatch
     ? levelMatch[1]
@@ -193,7 +195,7 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
 
                       <div className="relative z-10 text-center pt-1">
                         <span className="inline-block text-[9.5px] font-bold tracking-[0.24em] uppercase !text-amber-300 drop-shadow-xs border-b border-amber-300/40 pb-0.5">
-                          {isResearchProject ? "RESEARCH PROJECT" : "BUSINESS PLAN"}
+                          {isResearchProject ? "RESEARCH PROJECT" : isTradeProject ? "TRADE PROJECT" : "BUSINESS PLAN"}
                         </span>
                       </div>
 
@@ -303,7 +305,15 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
                     />
                   </div>
                   {canDownload ? <div className="flex flex-wrap gap-2">
-                    {product.file_path.startsWith("workspace-export:") ? <a href={`/api/download?projectId=${product.id}&format=docx`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#092B68] px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Download Word (.docx)</a> : <a href={`/api/download?projectId=${product.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#092B68] px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Download</a>}
+                    {product.file_path.startsWith("workspace-export:") ? (
+                      isAdmin ? (
+                        <a href={`/api/download?projectId=${product.id}&format=docx`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#092B68] px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Download Word (.docx)</a>
+                      ) : (
+                        <Link href={`/library?personalize=${product.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#092B68] px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Personalize & Download Word (.docx)</Link>
+                      )
+                    ) : (
+                      <a href={`/api/download?projectId=${product.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#092B68] px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Download</a>
+                    )}
                   </div> : <div className="flex flex-wrap items-center gap-2">
                     <AddToCartButton
                       projectId={product.id}

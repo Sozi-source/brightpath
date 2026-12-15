@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getServerDbClient } from "@/lib/supabase/admin";
+import { createAdminClient, getServerDbClient } from "@/lib/supabase/admin";
 import { hasStudioAccess } from "@/lib/studio/access";
+import { queueApprovedBusinessPlanListing } from "@/lib/studio/marketplaceListing";
 import {
   analyzeDraftDocument,
   parseUploadedDraftFile,
@@ -35,6 +36,7 @@ export type BuildRefinedWorkspaceResponse =
       totalSections: number;
       aiRefinedCount: number;
       warnings: string[];
+      marketplaceProjectId?: string;
     }
   | { success: false; error: string };
 
@@ -173,10 +175,12 @@ export async function buildRefinedWorkspaceFromDraftAction(
     const aiProvider: BusinessPlanAIProvider =
       formData.get("aiProvider")?.toString() === "gemini" ? "gemini" : "groq";
 
+    const isAdminMaster = existingProfile?.role === "admin";
+
     if (!course) {
       return { success: false, error: "Course name is required." };
     }
-    if (!admissionNumber) {
+    if (!isAdminMaster && !admissionNumber) {
       return { success: false, error: "Student admission / registration number is required." };
     }
     if (!title || title.length < 4) {
@@ -208,17 +212,17 @@ export async function buildRefinedWorkspaceFromDraftAction(
       }
     }
 
-    const isAdminMaster = existingProfile?.role === "admin";
     const institutionId = isAdminMaster ? null : (existingProfile?.institution_id || defaultInst?.id || null);
     const supervisorId = isAdminMaster ? null : (defaultSupervisor?.id || null);
 
     const rawInst = existingProfile?.institutions as unknown;
-    const institutionName =
-      (Array.isArray(rawInst)
-        ? (rawInst[0] as { name?: string })?.name
-        : (rawInst as { name?: string })?.name) ||
-      defaultInst?.name ||
-      "TVET Training Institute";
+    const resolvedInstitutionName = isAdminMaster
+      ? "{{INSTITUTION_NAME}}"
+      : (Array.isArray(rawInst)
+          ? (rawInst[0] as { name?: string })?.name
+          : (rawInst as { name?: string })?.name) ||
+        defaultInst?.name ||
+        "TVET Training Institute";
 
     if (!isAdminMaster) {
       await db
@@ -232,8 +236,15 @@ export async function buildRefinedWorkspaceFromDraftAction(
         .eq("id", user.id);
     }
 
-    const candidateName = existingProfile?.full_name || user.email || "Candidate";
-    const supervisorName = defaultSupervisor?.full_name || "Project Supervisor";
+    const candidateName = isAdminMaster
+      ? "{{CANDIDATE_NAME}}"
+      : existingProfile?.full_name || user.email || "Candidate";
+    const resolvedAdmissionNumber = isAdminMaster
+      ? "{{ADMISSION_NUMBER}}"
+      : admissionNumber;
+    const supervisorName = isAdminMaster
+      ? "{{SUPERVISOR_NAME}}"
+      : defaultSupervisor?.full_name || "Project Supervisor";
 
     const refined = await refineDraftToKnecTemplate({
       workspaceType,
@@ -242,18 +253,36 @@ export async function buildRefinedWorkspaceFromDraftAction(
       title,
       problemArea,
       candidateName,
-      admissionNumber,
-      institutionName,
+      admissionNumber: resolvedAdmissionNumber,
+      institutionName: resolvedInstitutionName,
       supervisorName,
       mappedSections,
       unmappedText,
       businessSpecs,
       aiProvider,
+      isAdminMaster,
     });
+
+    const hasSpecificTown =
+      refined.resolvedBusinessSpecs?.townOrMarket &&
+      !refined.resolvedBusinessSpecs.townOrMarket.includes("{{");
+    const hasSpecificCounty =
+      refined.resolvedBusinessSpecs?.county &&
+      !refined.resolvedBusinessSpecs.county.includes("{{");
+    const locationLabel =
+      hasSpecificTown && hasSpecificCounty
+        ? `${refined.resolvedBusinessSpecs!.townOrMarket}, ${refined.resolvedBusinessSpecs!.county}`
+        : hasSpecificTown
+        ? refined.resolvedBusinessSpecs!.townOrMarket
+        : hasSpecificCounty
+        ? `${refined.resolvedBusinessSpecs!.county} County`
+        : "";
 
     const finalTitle =
       workspaceType === "business_plan" && refined.resolvedBusinessSpecs
-        ? `Business Plan for ${refined.resolvedBusinessSpecs.businessName} in ${refined.resolvedBusinessSpecs.townOrMarket}, ${refined.resolvedBusinessSpecs.county}`
+        ? locationLabel
+          ? `Business Plan for ${refined.resolvedBusinessSpecs.businessName} in ${locationLabel}`
+          : `Business Plan for ${refined.resolvedBusinessSpecs.businessName}`
         : title;
 
     const finalProblemArea =
@@ -261,11 +290,25 @@ export async function buildRefinedWorkspaceFromDraftAction(
         ? [
             `Business: ${refined.resolvedBusinessSpecs.businessName}`,
             `Ownership: ${refined.resolvedBusinessSpecs.formOfOwnership}`,
-            `Location: ${refined.resolvedBusinessSpecs.townOrMarket}, ${refined.resolvedBusinessSpecs.county}`,
+            ...(locationLabel ? [`Location: ${locationLabel}`] : []),
             `Product or service: ${refined.resolvedBusinessSpecs.primaryProduct}`,
             `Sector: ${refined.resolvedBusinessSpecs.industrySector}`,
           ].join("\n")
         : problemArea || title;
+
+    const storedBusinessSpecs =
+      workspaceType === "business_plan" && refined.resolvedBusinessSpecs
+        ? {
+            ...refined.resolvedBusinessSpecs,
+            isUploadedDraft: true,
+            isAdminMaster,
+            sourceFileName,
+          }
+        : {
+            isUploadedDraft: true,
+            isAdminMaster,
+            sourceFileName,
+          };
 
     const { data: workspace, error: wsErr } = await db
       .from("project_workspaces")
@@ -278,7 +321,7 @@ export async function buildRefinedWorkspaceFromDraftAction(
         course,
         title: finalTitle,
         problem_area: finalProblemArea,
-        business_plan_specs: refined.resolvedBusinessSpecs,
+        business_plan_specs: storedBusinessSpecs,
         status: "approved",
       })
       .select("id")
@@ -361,15 +404,44 @@ export async function buildRefinedWorkspaceFromDraftAction(
       student_signed_at: new Date().toISOString(),
     });
 
+    const adminDb = createAdminClient();
+    await adminDb
+      .from("project_workspaces")
+      .update({
+        status: "approved",
+        final_project_status: "approved",
+        final_project_approved_at: new Date().toISOString(),
+      })
+      .eq("id", workspace.id);
+
+    const warnings = [...refined.warnings];
+    let marketplaceProjectId: string | undefined;
+    try {
+      marketplaceProjectId = await queueApprovedBusinessPlanListing(workspace.id, {
+        autoPublish: true,
+        allowDraftLength: true,
+      });
+    } catch (pubErr) {
+      warnings.push(
+        pubErr instanceof Error
+          ? `Marketplace publication pending: ${pubErr.message}`
+          : "Marketplace publication pending."
+      );
+    }
+
     revalidatePath("/studio");
+    revalidatePath(`/studio/${workspace.id}`);
     revalidatePath("/supervisor");
+    revalidatePath("/admin");
+    revalidatePath("/projects");
 
     return {
       success: true,
       workspaceId: workspace.id,
       totalSections: refined.sections.length,
       aiRefinedCount: refined.aiRefinedCount,
-      warnings: refined.warnings,
+      warnings,
+      marketplaceProjectId,
     };
   } catch (err) {
     return {

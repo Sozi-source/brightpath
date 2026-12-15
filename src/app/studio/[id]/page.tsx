@@ -16,6 +16,7 @@ import { hasStudioAccess } from "@/lib/studio/access";
 import { DeleteDraftButton } from "../DeleteDraftButton";
 import { BusinessPlanBuilderModal } from "./BusinessPlanBuilderModal";
 import { ResearchBuilderButton } from "./ResearchBuilderButton";
+import { RebuildUploadedDraftButton } from "./RebuildUploadedDraftButton";
 import { FinalProjectSubmissionForm } from "./FinalProjectSubmissionForm";
 import {
   CheckCircle2,
@@ -34,6 +35,7 @@ import { resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/b
 import { UnlockExportModal } from "./UnlockExportModal";
 import { StudioDownloadModal } from "./StudioDownloadModal";
 import { verifyWorkspaceUnlockWithPaystack } from "@/lib/paystack";
+import { isBusinessPlanProviderConfigured } from "@/lib/studio/businessPlanGeneration";
 import { formatBriefTitle } from "@/lib/marketplace";
 
 interface WorkspaceOverviewPageProps {
@@ -162,16 +164,21 @@ export default async function WorkspaceOverviewPage({
 
   const isBusiness = workspace.workspace_type === "business_plan";
   const isResearch = workspace.workspace_type === "research_secondary";
-  const hasPlanContent = (isBusiness || isResearch) && sections.some((section) => section.current_text.trim());
+  const isTrade = workspace.workspace_type === "trade_fabrication";
+  const wsMeta = workspace.business_plan_specs as {
+    export_unlocked?: boolean;
+    isUploadedDraft?: boolean;
+    isAdminMaster?: boolean;
+    till_unlock_request?: { code?: string; status?: string };
+  } | null;
+  const hasPlanContent = (isBusiness || isResearch || isTrade) && sections.some((section) => section.current_text.trim());
   const isUnlocked = Boolean(
     profile?.role === "admin" ||
-    (workspace.business_plan_specs as Record<string, unknown> | null)?.export_unlocked === true
+    wsMeta?.export_unlocked === true
   );
-  const tillUnlockRequest = (
-    workspace.business_plan_specs as {
-      till_unlock_request?: { code?: string; status?: string };
-    } | null
-  )?.till_unlock_request;
+  const tillUnlockRequest = wsMeta?.till_unlock_request;
+  const hasGroq = isBusinessPlanProviderConfigured("groq");
+  const hasGemini = isBusinessPlanProviderConfigured("gemini");
   const totalDefinedSections = templateDefs.length;
   const completedDefinedSections = templateDefs.filter((definition) => {
     const text = sectionsMap.get(definition.key)?.current_text || "";
@@ -183,7 +190,7 @@ export default async function WorkspaceOverviewPage({
   const isProjectComplete = completedDefinedSections === totalDefinedSections;
   const incompleteProjectSections = totalDefinedSections - completedDefinedSections;
 
-  const { data: marketplaceListing } = (isBusiness || isResearch) && (workspace.student_id === user.id || profile?.role === "admin")
+  const { data: marketplaceListing } = (isBusiness || isResearch || isTrade) && (workspace.student_id === user.id || profile?.role === "admin")
     ? await db.from("projects").select("id, status, price_kes").eq("file_path", `workspace-export:${workspaceId}`).maybeSingle()
     : { data: null };
   const isTopicReady = Boolean(workspace.title && workspace.title.trim().length >= 5);
@@ -221,7 +228,7 @@ export default async function WorkspaceOverviewPage({
     {
       id: workspace.id,
       title: workspace.title ? formatBriefTitle(workspace.title) : "Untitled project",
-      typeLabel: isBusiness ? "Business Plan" : "Research Project",
+      typeLabel: isBusiness ? "Business Plan" : isTrade ? "Trade Fabrication" : "Research Project",
       status: isApproved ? "approved" : isPending ? "pending" : "draft",
       completedSections: completedDefinedSections,
       totalSections: totalDefinedSections,
@@ -326,7 +333,7 @@ export default async function WorkspaceOverviewPage({
                       <CheckCircle2 className="h-3 w-3 text-white" />
                       <span>Word Export Unlocked</span>
                     </span>
-                    {workspace.workspace_type === "research_secondary" ? (
+                    {(isResearch || isTrade) ? (
                       <StudioDownloadModal
                         workspaceId={workspaceId}
                         projectTitle={cleanBusinessTitle}
@@ -348,7 +355,7 @@ export default async function WorkspaceOverviewPage({
                   </>
                 )}
 
-                {hasPlanContent && !isUnlocked && (isBusiness || workspace.workspace_type === "research_secondary") && (
+                {hasPlanContent && !isUnlocked && (isBusiness || isResearch || isTrade) && (
                   <>
                     {tillUnlockRequest?.status === "pending" && tillUnlockRequest.code && (
                       <span className="inline-flex items-center gap-1 rounded-md border border-emerald-700 bg-emerald-700 px-2.5 py-1 text-[11px] font-semibold text-white">
@@ -363,9 +370,10 @@ export default async function WorkspaceOverviewPage({
                   </>
                 )}
 
-                {isBusiness && workspace.student_id === user.id ? (
+                {isBusiness && (workspace.student_id === user.id || profile?.role === "admin") ? (
                   <BusinessPlanBuilderModal
                     workspaceId={workspaceId}
+                    isAdmin={profile?.role === "admin"}
                     defaultCandidateName={workspace.student?.full_name || ""}
                     defaultAdmissionNumber={workspace.student?.admission_number || ""}
                     defaultInstitutionName={workspace.institution?.name || ""}
@@ -383,20 +391,40 @@ export default async function WorkspaceOverviewPage({
                       </button>
                     }
                   />
-                ) : workspace.workspace_type === "research_secondary" && (workspace.student_id === user.id || profile?.role === "admin") ? (
-                  <ResearchBuilderButton
-                    workspaceId={workspaceId}
-                    currentTitle={workspace.title}
-                    hasExistingContent={hasPlanContent}
-                  />
+                ) : isResearch && (workspace.student_id === user.id || profile?.role === "admin") ? (
+                  <>
+                    <ResearchBuilderButton
+                      workspaceId={workspaceId}
+                      currentTitle={workspace.title}
+                      hasExistingContent={hasPlanContent}
+                    />
+                    {(wsMeta?.isUploadedDraft || profile?.role === "admin") && (
+                      <RebuildUploadedDraftButton
+                        workspaceId={workspaceId}
+                        currentTitle={workspace.title}
+                        hasGroq={hasGroq}
+                        hasGemini={hasGemini}
+                      />
+                    )}
+                  </>
                 ) : (
-                  <Link
-                    href={`/studio/${workspaceId}/problem`}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
-                  >
-                    <span>{workspace.title ? "Edit Topic" : "Formulate Topic"}</span>
-                    <ChevronRight className="h-3 w-3 text-slate-400" />
-                  </Link>
+                  <>
+                    {isTrade && (workspace.student_id === user.id || profile?.role === "admin") && (wsMeta?.isUploadedDraft || hasPlanContent) && (
+                      <RebuildUploadedDraftButton
+                        workspaceId={workspaceId}
+                        currentTitle={workspace.title}
+                        hasGroq={hasGroq}
+                        hasGemini={hasGemini}
+                      />
+                    )}
+                    <Link
+                      href={`/studio/${workspaceId}/problem`}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
+                    >
+                      <span>{workspace.title ? "Edit Topic" : "Formulate Topic"}</span>
+                      <ChevronRight className="h-3 w-3 text-slate-400" />
+                    </Link>
+                  </>
                 )}
 
 
@@ -581,16 +609,16 @@ export default async function WorkspaceOverviewPage({
         </ContentCard>
 
         {/* 4. Final Project Approval Card */}
-        {(workspace.student_id === user.id || profile?.role === "admin") && (isProjectComplete || workspace.final_project_status !== "not_submitted" || workspace.workspace_type === "research_secondary") && (
+        {(workspace.student_id === user.id || profile?.role === "admin") && (isProjectComplete || workspace.final_project_status !== "not_submitted" || isResearch || isTrade) && (
           <ContentCard title="Final Project Approval" icon={CheckCircle2}>
             {workspace.final_project_status === "approved" ? (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 border-l-4 border-l-emerald-700 bg-white p-4">
                 <div>
-                  <p className="text-sm font-semibold text-emerald-800">Final supervisor approval recorded</p>
-                  {(isBusiness || workspace.workspace_type === "research_secondary") && marketplaceListing && <p className="mt-1 text-xs text-slate-700">Marketplace listing: {marketplaceListing.status.replaceAll("_", " ")} · KES {Number(marketplaceListing.price_kes).toLocaleString()}</p>}
-                  {(isBusiness || workspace.workspace_type === "research_secondary") && !marketplaceListing && <p className="mt-1 text-xs text-slate-700">Marketplace listing is being prepared for admin review.</p>}
+                  <p className="text-sm font-semibold text-emerald-800">Final approval recorded</p>
+                  {(isBusiness || isResearch || isTrade) && marketplaceListing && <p className="mt-1 text-xs text-slate-700">Marketplace listing: {marketplaceListing.status.replaceAll("_", " ")} · KES {Number(marketplaceListing.price_kes).toLocaleString()}</p>}
+                  {(isBusiness || isResearch || isTrade) && !marketplaceListing && <p className="mt-1 text-xs text-slate-700">Marketplace listing is being prepared for admin review.</p>}
                 </div>
-                {marketplaceListing?.status === "published" && <Link href="/projects" className="text-xs font-semibold text-[#092B68] hover:underline">View marketplace</Link>}
+                {marketplaceListing?.status === "published" && <Link href={`/projects/${marketplaceListing.id}`} className="text-xs font-semibold text-[#092B68] hover:underline">View on marketplace</Link>}
               </div>
             ) : workspace.final_project_status === "pending_review" ? (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 border-l-4 border-l-[#F5A000] bg-white p-3 text-xs text-slate-800">
@@ -613,7 +641,7 @@ export default async function WorkspaceOverviewPage({
                 {isProjectComplete && (
                   <FinalProjectSubmissionForm
                     workspaceId={workspaceId}
-                    isBusinessPlan={isBusiness || workspace.workspace_type === "research_secondary"}
+                    isBusinessPlan={isBusiness || isResearch || isTrade}
                     defaultPrice={workspace.marketplace_price_kes}
                   />
                 )}

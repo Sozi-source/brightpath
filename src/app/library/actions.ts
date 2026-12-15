@@ -44,6 +44,9 @@ export async function updateStudentPersonalizationAction(formData: FormData) {
   const fullName = formData.get("fullName")?.toString().trim();
   const admissionNumber = formData.get("admissionNumber")?.toString().trim();
   const institution = formData.get("institution")?.toString().trim();
+  const phone = formData.get("phone")?.toString().trim();
+  const course = formData.get("course")?.toString().trim();
+  const rawLevel = formData.get("level")?.toString().trim().toLowerCase();
 
   const { data: currentProfile } = await supabase
     .from("profiles")
@@ -51,7 +54,7 @@ export async function updateStudentPersonalizationAction(formData: FormData) {
     .eq("id", user.id)
     .maybeSingle();
 
-  if (currentProfile?.role !== "student") {
+  if (!currentProfile || currentProfile.role === "admin") {
     return { success: true };
   }
 
@@ -59,6 +62,13 @@ export async function updateStudentPersonalizationAction(formData: FormData) {
   if (fullName) updates.full_name = fullName;
   if (admissionNumber) updates.admission_number = admissionNumber;
   if (institution) updates.institution = institution;
+  if (phone) updates.phone = phone;
+  if (course) updates.course = course;
+  if (rawLevel === "craft" || rawLevel === "certificate") {
+    updates.level = "craft";
+  } else if (rawLevel === "diploma") {
+    updates.level = "diploma";
+  }
 
   if (Object.keys(updates).length > 0) {
     const { error } = await supabase.from("profiles").update(updates).eq("id", user.id);

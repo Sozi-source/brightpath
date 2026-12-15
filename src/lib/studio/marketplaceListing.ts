@@ -8,18 +8,28 @@ import {
   buildVariedBrandSymbolismBlock,
 } from "@/lib/studio/businessPlanPreliminaries";
 
-export async function queueApprovedBusinessPlanListing(workspaceId: string) {
+export interface PublishListingOptions {
+  autoPublish?: boolean;
+  allowDraftLength?: boolean;
+}
+
+export async function queueApprovedBusinessPlanListing(
+  workspaceId: string,
+  options?: PublishListingOptions
+) {
   const db = createAdminClient();
   const { data: workspace, error: workspaceError } = await db.from("project_workspaces")
     .select("id, student_id, workspace_type, level, title, course, problem_area, business_plan_specs, marketplace_price_kes, final_project_status, student:student_id(full_name, admission_number), supervisor:supervisor_id(full_name), institution:institution_id(name)")
     .eq("id", workspaceId).maybeSingle();
   if (workspaceError || !workspace) throw new Error(workspaceError?.message || "Workspace not found.");
   const isResearch = workspace.workspace_type === "research_secondary";
+  const isTrade = workspace.workspace_type === "trade_fabrication";
+  const isBusiness = workspace.workspace_type === "business_plan";
   if (
-    (workspace.workspace_type !== "business_plan" && !isResearch) ||
+    (!isBusiness && !isResearch && !isTrade) ||
     (workspace.final_project_status !== "approved" && workspace.final_project_status !== "pending_review")
   ) {
-    throw new Error("Only business plans or research projects submitted for review or approved can enter marketplace review.");
+    throw new Error("Only business plans, research projects, or technical projects submitted for review or approved can enter marketplace review.");
   }
 
   // Under Option A: All approved work remains 100% property of the platform/system.
@@ -36,19 +46,24 @@ export async function queueApprovedBusinessPlanListing(workspaceId: string) {
   // Standard institutional pricing: Diploma = KES 2,500, Certificate/Craft = KES 1,500
   const defaultStandardPrice = workspace.level === "craft" ? 1500 : 2500;
   const rawPrice = Number(workspace.marketplace_price_kes);
-  const priceKes = (Number.isFinite(rawPrice) && rawPrice > 0) ? rawPrice : defaultStandardPrice;
 
-  const planSpecs = workspace.business_plan_specs as BusinessPlanSpecs | null;
+  const planSpecs = workspace.business_plan_specs as (BusinessPlanSpecs & {
+    isUploadedDraft?: boolean;
+    isAdminMaster?: boolean;
+  }) | null;
   if (planSpecs?.isInstitutional || planSpecs?.adminOnly) {
     throw new Error("Institutional and admin-only business plans cannot be published to the marketplace.");
   }
+  const isUploadedDraft = Boolean(planSpecs?.isUploadedDraft || options?.allowDraftLength);
   const definitions = isResearch
     ? getWorkspaceSections("research_secondary", workspace.level)
+    : isTrade
+    ? getWorkspaceSections("trade_fabrication", workspace.level)
     : getWorkspaceSections("business_plan", workspace.level, resolveBusinessPlanModel(planSpecs));
   const { data: rows, error: sectionsError } = await db.from("workspace_sections")
     .select("section_key, current_text").eq("workspace_id", workspaceId);
   if (sectionsError) throw new Error(sectionsError.message || "Could not load approved plan sections.");
-  if (!isResearch && planSpecs) {
+  if (isBusiness && planSpecs && !isUploadedDraft) {
     const conflicts = getBusinessModelConflictFindings(planSpecs, (rows || []).map((row) => ({
       key: row.section_key,
       content: row.current_text || "",
@@ -56,14 +71,29 @@ export async function queueApprovedBusinessPlanListing(workspaceId: string) {
     if (conflicts.length) throw new Error(`Resolve the business-model mismatch in ${conflicts.map((item) => item.sectionKey).join(", ")} before marketplace review.`);
   }
   const sectionText = new Map((rows || []).map((row) => [row.section_key, row.current_text || ""]));
-  const optionalTrimmedKeys = new Set(["app.invoices", "app.workplan", "app.budget"]);
+  const optionalTrimmedKeys = new Set([
+    "app.invoices",
+    "app.workplan",
+    "app.budget",
+    "app.sensory",
+    "app.datasources",
+  ]);
+  const shortPrelimKeys = new Set([
+    "prelim.dedication",
+    "prelim.acknowledgements",
+    "prelim.acronyms",
+  ]);
   const incomplete = definitions.filter((definition) => {
     if (optionalTrimmedKeys.has(definition.key)) return false;
-    const minReq = isResearch || workspace.level === "craft" ? Math.min(definition.minWords || 30, 30) : (definition.minWords || 30);
+    const isShortPrelim = shortPrelimKeys.has(definition.key);
+    const minReq =
+      isResearch || isTrade || isUploadedDraft || workspace.level === "craft"
+        ? Math.min(definition.minWords || 30, isShortPrelim ? 10 : 20)
+        : (definition.minWords || 30);
     const words = (sectionText.get(definition.key) || "").trim().split(/\s+/).filter(Boolean).length;
     return words < minReq;
   });
-  if (incomplete.length) throw new Error("The business plan no longer meets the completion requirements.");
+  if (incomplete.length) throw new Error("The project no longer meets the completion requirements.");
 
   const specs = workspace.business_plan_specs as (Partial<BusinessPlanSpecs> & {
     candidateName?: string;
@@ -80,25 +110,33 @@ export async function queueApprovedBusinessPlanListing(workspaceId: string) {
   const student = workspace.student as unknown as { full_name?: string | null; admission_number?: string | null } | null;
   const supervisor = workspace.supervisor as unknown as { full_name?: string | null } | null;
   const institution = workspace.institution as unknown as { name?: string | null } | null;
+  const isPlaceholderVal = (v: string | null | undefined) => {
+    const t = (v || "").trim();
+    return !t || /^\{\{[^}]+\}\}$/.test(t) || /^\[[^\]]+\]$/.test(t);
+  };
+
   const redact = (content: string, value: string | null | undefined, replacement: string) => {
     const normalized = value?.trim();
-    if (!normalized || normalized.length < 2) return content;
+    if (!normalized || normalized.length < 2 || isPlaceholderVal(normalized)) return content;
     const escaped = normalized.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     return content.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "giu"), replacement);
   };
 
-  // Extract student name tokens (if multi-word like "Lydiah Kathesya", redact individual names too)
-  const studentNameWords = (student?.full_name || "")
-    .split(/\s+/)
-    .filter((w) => w.length >= 3 && !/^(and|the|for|with|from)$/i.test(w));
+  // Extract student name tokens only when the owner is a real student (not an admin master author)
+  const isAdminMasterWs = Boolean(planSpecs?.isAdminMaster);
+  const studentNameWords = isAdminMasterWs
+    ? []
+    : (student?.full_name || "")
+        .split(/\s+/)
+        .filter((w) => w.length >= 3 && !/^(and|the|for|with|from)$/i.test(w));
 
   const redactPrivateDetails = (content: string) => {
     let text = [
       [specs?.candidateName, "{{CANDIDATE_NAME}}"],
-      [student?.full_name, "{{CANDIDATE_NAME}}"],
+      ...(isAdminMasterWs ? [] : [[student?.full_name, "{{CANDIDATE_NAME}}"]]),
       ...studentNameWords.map((namePart) => [namePart, "{{CANDIDATE_NAME}}"] as [string, string]),
       [specs?.admissionNumber, "{{ADMISSION_NUMBER}}"],
-      [student?.admission_number, "{{ADMISSION_NUMBER}}"],
+      ...(isAdminMasterWs ? [] : [[student?.admission_number, "{{ADMISSION_NUMBER}}"]]),
       [specs?.institutionName, "{{INSTITUTION_NAME}}"],
       [institution?.name, "{{INSTITUTION_NAME}}"],
       [specs?.supervisorName, "{{SUPERVISOR_NAME}}"],
@@ -111,16 +149,24 @@ export async function queueApprovedBusinessPlanListing(workspaceId: string) {
       [specs?.postalAddress, "{{POSTAL_ADDRESS}}"],
     ].reduce((acc, [value, replacement]) => redact(acc, value, replacement as string), content);
 
-    // Regex scrubbers for phone, email, postal address, and admission patterns
+    // Regex scrubbers for phone, email, postal address, labeled candidate fields, and admission patterns
     text = text
       .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/gi, "{{EMAIL_ADDRESS}}")
       .replace(/(?:\+254|0)[17]\d{8}\b/g, "{{PHONE_NUMBER}}")
       .replace(/\bP\.?O\.?\s*Box\s*\d+[a-zA-Z0-9\s,-]*/gi, "{{POSTAL_ADDRESS}}")
-      .replace(/\b[A-Z]{2,5}\/\d{2,6}\/\d{2,4}\b/gi, "{{ADMISSION_NUMBER}}")
-      .replace(/\[Candidate\]/g, "{{CANDIDATE_NAME}}")
-      .replace(/\[Admission number withheld\]/g, "{{ADMISSION_NUMBER}}")
-      .replace(/\[Institution\]/g, "{{INSTITUTION_NAME}}")
-      .replace(/\[Supervisor\]/g, "{{SUPERVISOR_NAME}}")
+      .replace(/\b[A-Z]{2,6}(?:\/[A-Z0-9-]{1,10})*\/\d{2,6}(?:\/[A-Z0-9-]{1,10})*\b/gi, "{{ADMISSION_NUMBER}}")
+      .replace(/\b(Candidate(?:\s+Full)?\s+Name\s*:\s*\*{0,2})(?!\{\{)([^\n*]{2,80})(\*{0,2})/gi, "$1{{CANDIDATE_NAME}}$3")
+      .replace(/\b((?:Index|Admission|Adm|Reg)\.?\s*(?:Number|No\.?)?\s*:\s*\*{0,2})(?!\{\{)([^\n*]{2,50})(\*{0,2})/gi, "$1{{ADMISSION_NUMBER}}$3")
+      .replace(/\b(Supervisor(?:\s+Name)?\s*:\s*\*{0,2})(?!\{\{)([^\n*]{2,80})(\*{0,2})/gi, "$1{{SUPERVISOR_NAME}}$3")
+      .replace(/\[Candidate(?:\s+Full)?\s*(?:Name)?\]/gi, "{{CANDIDATE_NAME}}")
+      .replace(/\[Enter candidate name\]/gi, "{{CANDIDATE_NAME}}")
+      .replace(/\[Admission number withheld\]/gi, "{{ADMISSION_NUMBER}}")
+      .replace(/\[Index or admission number\]/gi, "{{ADMISSION_NUMBER}}")
+      .replace(/\[Enter index number\]/gi, "{{ADMISSION_NUMBER}}")
+      .replace(/\[Institution(?:\s+Name)?\]/gi, "{{INSTITUTION_NAME}}")
+      .replace(/\[Enter institution name\]/gi, "{{INSTITUTION_NAME}}")
+      .replace(/\[Supervisor(?:\s+Full)?\s*(?:Name)?\]/gi, "{{SUPERVISOR_NAME}}")
+      .replace(/\[Enter supervisor name\]/gi, "{{SUPERVISOR_NAME}}")
       .replace(/\bAccredited TVET Institution\b/gi, "{{INSTITUTION_NAME}}")
       .replace(/\bKenya Education Cloud TVET Institute\b/gi, "{{INSTITUTION_NAME}}")
       .replace(/\bProject Supervisor\b/gi, "{{SUPERVISOR_NAME}}")
@@ -130,21 +176,24 @@ export async function queueApprovedBusinessPlanListing(workspaceId: string) {
   };
 
   const baseTitle = redactPrivateDetails(specs?.businessName || workspace.title || `${workspace.course} Enterprise`)
+    .replace(/^Business\s+Plan\s+for\s+/i, "")
     .replace(/\s+in\s+\{\{TARGET_TOWN\}\}(?:,\s*\{\{TARGET_COUNTY\}\})?/gi, "")
     .replace(/\s+in\s+Regional(?:,\s*County)?/gi, "")
     .replace(/\{\{TARGET_TOWN\}\}/g, "")
     .replace(/\{\{TARGET_COUNTY\}\}/g, "")
     .replace(/\{\{INSTITUTION_NAME\}\}/g, "")
     .replace(/\{\{CANDIDATE_NAME\}\}/g, "")
-    .replace(/\s*—\s*Complete (?:KNEC|TVET & KMTC) (?:Business Plan|Research Project).*/i, "")
+    .replace(/\s*—\s*Complete (?:KNEC|TVET & KMTC) (?:Business Plan|Research Project|Technical Project).*/i, "")
     .trim();
   const listingTitle = isResearch
     ? `${baseTitle} — Complete TVET & KMTC Research Project`
+    : isTrade
+    ? `${baseTitle} — Complete TVET & KMTC Technical Project`
     : `${baseTitle} — Complete TVET & KMTC Business Plan`;
 
   const listingDescription = redactPrivateDetails(
     workspace.problem_area ||
-    `Complete ${isResearch ? "research project" : "business plan"} for ${baseTitle}.`
+    `Complete ${isResearch ? "research project" : isTrade ? "technical project" : "business plan"} for ${baseTitle}.`
   )
     .replace(/^(?:Location|Target Location)\s*:.*$/gim, "")
     .replace(/\{\{STREET_ADDRESS\}\},\s*\{\{TARGET_TOWN\}\},\s*\{\{TARGET_COUNTY\}\}/g, "Customizable upon download")
@@ -165,16 +214,33 @@ export async function queueApprovedBusinessPlanListing(workspaceId: string) {
 
   const filePath = `workspace-export:${workspaceId}`;
   const { data: existing, error: existingError } = await db.from("projects")
-    .select("id, status").eq("file_path", filePath).maybeSingle();
+    .select("id, status, price_kes").eq("file_path", filePath).maybeSingle();
   if (existingError) throw new Error(existingError.message || "Could not check the marketplace queue.");
 
-  const listingCategory = isResearch ? "Research Project" : "Business Plan";
-  const listingMaterialType = isResearch ? "research_project" : "business_plan";
+  const existingPrice = Number(existing?.price_kes);
+  const priceKes =
+    Number.isFinite(rawPrice) && rawPrice > 0
+      ? rawPrice
+      : Number.isFinite(existingPrice) && existingPrice > 0
+      ? existingPrice
+      : defaultStandardPrice;
+
+  const listingCategory = isResearch
+    ? "Research Project"
+    : isTrade
+    ? "Technical Project"
+    : "Business Plan";
+  const listingMaterialType = isResearch
+    ? "research_project"
+    : isTrade
+    ? "technical_project"
+    : "business_plan";
 
   let projectId = existing?.id;
   let createdProject = false;
   if (existing) {
-    const nextListingStatus = existing.status === "published" ? "published" : "pending_review";
+    const nextListingStatus =
+      options?.autoPublish || existing.status === "published" ? "published" : "pending_review";
     const { error } = await db.from("projects").update({
       trainer_id: platformOwnerId,
       title: listingTitle,
@@ -194,9 +260,9 @@ export async function queueApprovedBusinessPlanListing(workspaceId: string) {
       material_type: listingMaterialType,
       price_kes: priceKes,
       file_path: filePath,
-      status: "pending_review",
+      status: options?.autoPublish ? "published" : "pending_review",
     }).select("id").single();
-    if (error || !listing) throw new Error(error?.message || "Could not publish the business plan.");
+    if (error || !listing) throw new Error(error?.message || "Could not publish the project.");
     projectId = listing.id;
     createdProject = true;
   }
@@ -215,6 +281,32 @@ export async function queueApprovedBusinessPlanListing(workspaceId: string) {
     industrySector: specs?.industrySector,
     primaryProduct: specs?.primaryProduct,
   });
+  const academicReportLabel = isTrade ? "trade project report" : "research project report";
+  const academicPreliminaries: Record<string, string> = {
+    "prelim.declaration": [
+      "### Declaration and Approval",
+      "",
+      "**CANDIDATE'S DECLARATION**",
+      `I declare that this ${academicReportLabel} titled **${baseTitle}** is my original work and has not been presented for examination or award in any other institution.`,
+      "",
+      "Candidate Name: **{{CANDIDATE_NAME}}**",
+      "Admission Number: **{{ADMISSION_NUMBER}}**",
+      `Course: **${workspace.course}**`,
+      "Institution: **{{INSTITUTION_NAME}}**",
+      "Signature: __________________________  Date: ________________",
+      "",
+      "**APPROVAL BY SUPERVISOR**",
+      `This ${academicReportLabel} has been submitted for examination with my approval as the institutional supervisor.`,
+      "",
+      "Supervisor Name: **{{SUPERVISOR_NAME}}**",
+      "Institution: **{{INSTITUTION_NAME}}**",
+      "Signature: __________________________  Date: ________________",
+    ].join("\n"),
+    "prelim.dedication":
+      "### Dedication\n\nThis work is dedicated to my family, mentors, and trainers for their steadfast encouragement throughout my studies.",
+    "prelim.acknowledgements":
+      "### Acknowledgements\n\nI express sincere gratitude to {{INSTITUTION_NAME}}, my supervisor {{SUPERVISOR_NAME}}, and all colleagues who supported the completion of this project.",
+  };
   const marketplacePreliminaries: Record<string, string> = {
     "prelim.declaration": tokenizedPrelims.declaration,
     "prelim.dedication": tokenizedPrelims.dedication,
@@ -226,13 +318,29 @@ export async function queueApprovedBusinessPlanListing(workspaceId: string) {
     title: listingTitle,
     course: workspace.course,
     level: workspace.level,
-    sections: definitions.map((definition) => ({
-      title: definition.title,
-      content:
-        !isResearch && marketplacePreliminaries[definition.key]
-          ? marketplacePreliminaries[definition.key]
-          : redactPrivateDetails(sectionText.get(definition.key) || ""),
-    })),
+    sections: definitions.map((definition) => {
+      const rawContent = sectionText.get(definition.key) || "";
+      if (isBusiness && marketplacePreliminaries[definition.key]) {
+        return { title: definition.title, content: marketplacePreliminaries[definition.key] };
+      }
+      if ((isResearch || isTrade) && academicPreliminaries[definition.key]) {
+        const redacted = redactPrivateDetails(rawContent);
+        const alreadyTokenized =
+          definition.key === "prelim.declaration"
+            ? redacted.includes("{{CANDIDATE_NAME}}") && redacted.includes("{{ADMISSION_NUMBER}}")
+            : definition.key === "prelim.acknowledgements"
+            ? redacted.includes("{{SUPERVISOR_NAME}}") || !isUploadedDraft
+            : !isUploadedDraft;
+        return {
+          title: definition.title,
+          content: alreadyTokenized ? redacted : academicPreliminaries[definition.key],
+        };
+      }
+      return {
+        title: definition.title,
+        content: redactPrivateDetails(rawContent),
+      };
+    }),
   }, { onConflict: "project_id" });
   if (snapshotError) {
     if (createdProject) await db.from("projects").delete().eq("id", projectId);
@@ -244,6 +352,8 @@ export async function queueApprovedBusinessPlanListing(workspaceId: string) {
 export interface BuyerPersonalDetails {
   seed?: string;
   businessName?: string;
+  originalBusinessName?: string;
+  documentKind?: "business_plan" | "research" | "trade";
   course?: string | null;
   level?: string | null;
   industrySector?: string | null;
@@ -255,11 +365,17 @@ export interface BuyerPersonalDetails {
   townOrMarket: string;
   county: string;
   streetOrBuilding?: string;
+  postalAddress?: string;
+  phone?: string;
+  email?: string;
+  submissionDate?: string;
+  dedicationText?: string;
+  acknowledgementsText?: string;
 }
 
 /**
  * Stamps a buyer's personal details, varied preliminary sections, and target location
- * into an anonymized marketplace business plan snapshot.
+ * into an anonymized marketplace business plan, research, or technical project snapshot.
  */
 export function stampMarketplaceBusinessPlan(
   sections: Array<{ title: string; content: string }>,
@@ -279,14 +395,19 @@ export function stampMarketplaceBusinessPlan(
     level: buyer.level,
     industrySector: buyer.industrySector,
     primaryProduct: buyer.primaryProduct,
+    dedicationText: buyer.dedicationText,
+    acknowledgementsText: buyer.acknowledgementsText,
   });
 
   const cleanStreet = (buyer.streetOrBuilding || `${buyer.townOrMarket} Commercial Center`)
     .replace(/\s*\[Confirm exact plot\/street locally\]/gi, "")
     .trim();
+  const cleanPostal = buyer.postalAddress?.trim() || "P.O. Box 100";
+  const cleanPhone = buyer.phone?.trim() || "+254 700 000 000";
+  const cleanEmail = buyer.email?.trim() || "info@enterprise.co.ke";
 
   const replacements: Record<string, string> = {
-    "{{POSTAL_ADDRESS}}{{TARGET_TOWN}}": `P.O. Box 100, ${buyer.townOrMarket}`,
+    "{{POSTAL_ADDRESS}}{{TARGET_TOWN}}": `${cleanPostal}, ${buyer.townOrMarket}`,
     "{{CANDIDATE_NAME}}": buyer.candidateName,
     "{{ADMISSION_NUMBER}}": buyer.admissionNumber,
     "{{INSTITUTION_NAME}}": buyer.institutionName,
@@ -294,44 +415,92 @@ export function stampMarketplaceBusinessPlan(
     "{{TARGET_TOWN}}": buyer.townOrMarket,
     "{{TARGET_COUNTY}}": buyer.county,
     "{{STREET_ADDRESS}}": cleanStreet || `${buyer.townOrMarket} Commercial Center`,
-    "{{PHONE_NUMBER}}": "+254 700 000 000",
-    "{{EMAIL_ADDRESS}}": "info@enterprise.co.ke",
-    "{{POSTAL_ADDRESS}}": "P.O. Box 100",
+    "{{PHONE_NUMBER}}": cleanPhone,
+    "{{EMAIL_ADDRESS}}": cleanEmail,
+    "{{POSTAL_ADDRESS}}": cleanPostal,
+    "[Confirm local premises]": cleanStreet || `${buyer.townOrMarket} Commercial Center`,
+    "[Confirm postal address]": cleanPostal,
+    "[Confirm business email]": cleanEmail,
+    "[Confirm business phone]": cleanPhone,
     "[Candidate]": buyer.candidateName,
+    "[Candidate Name]": buyer.candidateName,
+    "[Candidate Full Name]": buyer.candidateName,
     "[Enter candidate name]": buyer.candidateName,
     "[Admission number withheld]": buyer.admissionNumber,
+    "[Index or admission number]": buyer.admissionNumber,
+    "[Index / Admission Number]": buyer.admissionNumber,
     "[Enter index number]": buyer.admissionNumber,
     "[Institution]": buyer.institutionName,
     "[Institution name]": buyer.institutionName,
+    "[Institution Name]": buyer.institutionName,
     "[Enter institution name]": buyer.institutionName,
     "Accredited TVET Institution": buyer.institutionName,
     "Kenya Education Cloud TVET Institute": buyer.institutionName,
     "[Supervisor]": supervisor,
     "[Supervisor Name]": supervisor,
+    "[Supervisor Full Name]": supervisor,
     "[Supervisor name]": supervisor,
     "[Enter supervisor name]": supervisor,
+    "[Name]": supervisor,
     "Project Supervisor": supervisor,
     "Institutional Supervisor": supervisor,
   };
 
   const isNairobiTarget = /nairobi/i.test(buyer.townOrMarket) || /nairobi/i.test(buyer.county);
-  const isResearchDoc = sections.some((s) => /1\.1\s+background|research project/i.test(s.title) || /research project/i.test(s.content));
+  const isAcademicProject =
+    buyer.documentKind === "research" ||
+    buyer.documentKind === "trade" ||
+    (buyer.documentKind !== "business_plan" &&
+      sections.some(
+        (s) =>
+          /1\.1\s+background|research project|trade project/i.test(s.title) ||
+          /research project|trade project/i.test(s.content)
+      ));
+  if (buyer.submissionDate?.trim()) {
+    replacements["{{SUBMISSION_DATE}}"] = buyer.submissionDate.trim();
+    replacements["[Month, Year]"] = buyer.submissionDate.trim();
+  }
+  const oldBizName = buyer.originalBusinessName?.trim();
+  const newBizName = buyer.businessName?.trim();
+  const shouldRenameBusiness =
+    Boolean(oldBizName && newBizName && oldBizName.toLowerCase() !== newBizName.toLowerCase());
+  const renamePattern = shouldRenameBusiness
+    ? new RegExp(
+        `(?<![\\p{L}\\p{N}])${oldBizName!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`,
+        "giu"
+      )
+    : null;
 
   return sections.map((sec) => {
     const titleNorm = sec.title.trim().toLowerCase();
-    if (!isResearchDoc && /declaration|approval/i.test(titleNorm)) {
+    if (!isAcademicProject && /declaration|approval/i.test(titleNorm)) {
       return { title: sec.title, content: prelims.declaration };
     }
-    if (!isResearchDoc && /^dedication$|prelim\.dedication/i.test(titleNorm)) {
+    if (!isAcademicProject && /^dedication$|prelim\.dedication/i.test(titleNorm)) {
       return { title: sec.title, content: prelims.dedication };
     }
-    if (!isResearchDoc && /acknowledg/i.test(titleNorm)) {
+    if (!isAcademicProject && /acknowledg/i.test(titleNorm)) {
       return { title: sec.title, content: prelims.acknowledgements };
+    }
+    if (isAcademicProject && /^dedication$|prelim\.dedication/i.test(titleNorm) && buyer.dedicationText?.trim()) {
+      return {
+        title: sec.title,
+        content: `### DEDICATION\n\n${buyer.dedicationText.replace(/^\s*#{1,6}\s+DEDICATION\s*/i, "").trim()}`,
+      };
+    }
+    if (isAcademicProject && /acknowledg/i.test(titleNorm) && buyer.acknowledgementsText?.trim()) {
+      return {
+        title: sec.title,
+        content: `### ACKNOWLEDGEMENTS\n\n${buyer.acknowledgementsText.replace(/^\s*#{1,6}\s+ACKNOWLEDGEMENTS\s*/i, "").trim()}`,
+      };
     }
 
     let text = sec.content;
     for (const [token, val] of Object.entries(replacements)) {
       text = text.replaceAll(token, val);
+    }
+    if (renamePattern && newBizName) {
+      text = text.replace(renamePattern, newBizName);
     }
     if (!isNairobiTarget) {
       text = text

@@ -19,7 +19,7 @@ interface PurchasedProjectOrder extends Order {
 export default async function LibraryPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ reference?: string; trxref?: string }>;
+  searchParams?: Promise<{ reference?: string; trxref?: string; personalize?: string }>;
 }) {
   await connection();
   const supabase = await createClient();
@@ -52,11 +52,22 @@ export default async function LibraryPage({
 
   const { data: profileData } = await supabase
     .from("profiles")
-    .select("*")
+    .select("*, institutions(name)")
     .eq("id", user.id)
     .single();
 
   const profile = profileData as UserProfile | null;
+  const rawProfileInst = profile?.institutions as
+    | { name?: string }
+    | { name?: string }[]
+    | null
+    | undefined;
+  const linkedInstitutionName = Array.isArray(rawProfileInst)
+    ? rawProfileInst[0]?.name || ""
+    : rawProfileInst?.name || "";
+  const defaultInstitutionName =
+    (typeof profile?.institution === "string" ? profile.institution : "") ||
+    linkedInstitutionName;
 
   // Fetch student's paid orders and pending Till orders
   const [{ data: ordersData }, { data: pendingTillOrdersData }] = await Promise.all([
@@ -77,6 +88,12 @@ export default async function LibraryPage({
 
   const purchasedOrders: PurchasedProjectOrder[] =
     (ordersData as unknown as PurchasedProjectOrder[]) || [];
+  const requestedPersonalizeId = resolvedParams.personalize?.trim() || "";
+  const firstPersonalizableProjectId =
+    purchasedOrders.find((o) => o.projects?.file_path?.startsWith("workspace-export:"))
+      ?.projects?.id || "";
+  const autoPersonalizeId =
+    requestedPersonalizeId || (redirectRef ? firstPersonalizableProjectId : "");
   const pendingTillOrders = (pendingTillOrdersData || []) as Array<{
     id: string;
     paystack_reference: string;
@@ -224,11 +241,20 @@ export default async function LibraryPage({
                   <PersonalizeDocumentModal
                     projectId={project.id}
                     projectTitle={formatBriefTitle(project.title)}
+                    materialType={project.material_type}
                     defaultFullName={profile?.full_name || ""}
                     defaultAdmissionNumber={profile?.admission_number || ""}
-                    defaultInstitution={
-                      typeof profile?.institution === "string" ? profile.institution : ""
+                    defaultInstitution={defaultInstitutionName}
+                    defaultCourse={profile?.course || "Diploma in Human Nutrition and Dietetics"}
+                    defaultLevel={profile?.level === "craft" ? "craft" : "diploma"}
+                    defaultPhone={profile?.phone || ""}
+                    defaultEmail={user.email || ""}
+                    defaultBusinessName={
+                      project.material_type === "business_plan"
+                        ? formatBriefTitle(project.title).replace(/^Business Plan for\s+/i, "")
+                        : ""
                     }
+                    autoOpen={autoPersonalizeId === project.id}
                   />
                 )}
               </div>
