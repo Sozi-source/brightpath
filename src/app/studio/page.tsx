@@ -39,6 +39,8 @@ export default async function StudioDashboardPage() {
       supervisor_id,
       institution_id,
       workspace_type,
+      workspace_mode,
+      access_plan,
       level,
       course,
       title,
@@ -90,6 +92,7 @@ export default async function StudioDashboardPage() {
       id: ws.id,
       title: ws.title ? formatBriefTitle(ws.title) : "Untitled project",
       typeLabel,
+      workspace_mode: ws.workspace_mode,
       status,
       completedSections,
       totalSections,
@@ -116,10 +119,10 @@ export default async function StudioDashboardPage() {
               </div>
               <div>
                 <div className="text-base font-semibold tracking-tight text-slate-900">
-                  Research Projects
+                  Project Studio
                 </div>
                 <div className="text-xs text-slate-500">
-                  Proposals and 5-chapter reports
+                  Sandbox and production workspaces
                 </div>
               </div>
             </div>
@@ -155,9 +158,18 @@ export default async function StudioDashboardPage() {
                     className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 hover:bg-slate-50/70"
                   >
                     <div className="min-w-0 flex-1">
-                      <span className="bp-project-title truncate text-[13px] font-medium text-slate-900">
-                        {ws.title}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="bp-project-title truncate text-[13px] font-medium text-slate-900">{ws.title}</span>
+                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                          ws.workspace_mode === "production"
+                            ? "bg-amber-50 text-amber-700"
+                            : ws.workspace_mode === "enterprise"
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-indigo-50 text-indigo-700"
+                        }`}>
+                          {ws.workspace_mode === "production" ? "Production" : ws.workspace_mode === "enterprise" ? "Enterprise" : "Sandbox"}
+                        </span>
+                      </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <Link

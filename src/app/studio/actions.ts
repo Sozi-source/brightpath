@@ -29,7 +29,7 @@ import {
 } from "@/lib/studio/aiEngine";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import type { WorkspaceType, WorkspaceLevel } from "@/types/database";
+import type { WorkspaceType, WorkspaceLevel, WorkspaceMode } from "@/types/database";
 import { resolveBusinessPlanModel } from "@/lib/studio/businessPlanTypes";
 import type { BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
 import { hasStudioAccess } from "@/lib/studio/access";
@@ -143,6 +143,10 @@ export async function createWorkspace(formData: FormData) {
   const db = getServerDbClient(supabase);
 
   const workspaceType = formData.get("workspaceType")?.toString() as WorkspaceType;
+  const requestedWorkspaceMode = formData.get("workspaceMode")?.toString() as WorkspaceMode;
+  const workspaceMode: WorkspaceMode = ["sandbox", "production", "enterprise"].includes(requestedWorkspaceMode)
+    ? requestedWorkspaceMode
+    : "sandbox";
   const level = formData.get("level")?.toString() as WorkspaceLevel;
   const course = formData.get("course")?.toString().trim();
   const admissionNumber = formData.get("admissionNumber")?.toString().trim();
@@ -176,6 +180,9 @@ export async function createWorkspace(formData: FormData) {
   }
 
   const isAdminMaster = existingProfile?.role === "admin";
+  if (workspaceMode === "enterprise" && !isAdminMaster) {
+    throw new Error("Enterprise workspaces are provisioned by an institution administrator.");
+  }
   if (!isAdminMaster && !admissionNumber) {
     throw new Error("Student admission / registration number is required by your TVET College or KMTC.");
   }
@@ -252,6 +259,8 @@ export async function createWorkspace(formData: FormData) {
       supervisor_id: supervisorId,
       institution_id: institutionId,
       workspace_type: workspaceType,
+      workspace_mode: workspaceMode,
+      access_plan: workspaceMode === "sandbox" ? "sandbox_free" : workspaceMode === "enterprise" ? "enterprise" : "production_pass",
       level,
       course,
       title: finalTitle,

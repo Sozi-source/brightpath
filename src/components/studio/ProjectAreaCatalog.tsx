@@ -41,6 +41,7 @@ import { NUTRITION_VENTURES, type NutritionVentureDefinition } from "@/lib/studi
 import { createWorkspace } from "@/app/studio/actions";
 import { getCanvasPalette } from "@/lib/canvasTheme";
 import { formatBriefTitle } from "@/lib/marketplace";
+import type { WorkspaceMode } from "@/types/database";
 
 interface ProjectAreaCatalogProps {
   isAdmin?: boolean;
@@ -169,6 +170,7 @@ export function ProjectAreaCatalog({
   const [formTownOrMarket, setFormTownOrMarket] = useState(isAdmin ? "" : "Juja");
   const [formCounty, setFormCounty] = useState(isAdmin ? "" : "Kiambu");
   const [formPrivacyConsent, setFormPrivacyConsent] = useState(true);
+  const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("sandbox");
 
   const formatKES = (n: number) => Math.round(n).toLocaleString("en-KE");
 
@@ -212,6 +214,7 @@ export function ProjectAreaCatalog({
     startTransition(async () => {
       const formData = new FormData();
       formData.set("workspaceType", "business_plan");
+      formData.set("workspaceMode", workspaceMode);
       formData.set("ventureId", selectedVenture.id);
       formData.set("level", formLevel);
       formData.set("course", course);
@@ -254,6 +257,59 @@ export function ProjectAreaCatalog({
       {/* Track 1: Business Enterprises (35 Curated Areas) */}
       {!detailVenture && (
         <div className="space-y-4">
+          {/* Access boundary: students choose the purpose of the workspace before selecting a project area. */}
+          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold tracking-tight text-slate-900">Workspace mode</h2>
+                <p className="mt-0.5 text-xs text-slate-500">Choose practice or delivery access.</p>
+              </div>
+              <span className="text-[11px] font-medium text-slate-500">You can change this before launch</span>
+            </div>
+            <div className="grid gap-3 md:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setWorkspaceMode("sandbox")}
+                className={`rounded-lg border p-3 text-left transition-colors ${
+                  workspaceMode === "sandbox"
+                    ? "border-indigo-600 bg-indigo-50/70 ring-2 ring-indigo-100"
+                    : "border-slate-200 bg-white hover:border-indigo-300 hover:bg-slate-50"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                    <span className="rounded-lg bg-indigo-100 p-2 text-indigo-700"><FileText className="h-4 w-4" /></span>
+                    Sandbox
+                  </span>
+                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-700">Free</span>
+                </div>
+                <p className="mt-2 text-xs leading-5 text-slate-600">Practice, draft, and receive guidance before committing.</p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setWorkspaceMode("production")}
+                className={`rounded-lg border p-3 text-left transition-colors ${
+                  workspaceMode === "production"
+                    ? "border-amber-500 bg-amber-50/70 ring-2 ring-amber-100"
+                    : "border-slate-200 bg-white hover:border-amber-300 hover:bg-slate-50"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                    <span className="rounded-lg bg-amber-100 p-2 text-amber-700"><Briefcase className="h-4 w-4" /></span>
+                    Production
+                  </span>
+                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-700">Pass or sponsor</span>
+                </div>
+                <p className="mt-2 text-xs leading-5 text-slate-600">Build the assessed deliverable with versioning, review, and export access.</p>
+              </button>
+            </div>
+            <div className="mt-3 flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+              <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-600" />
+              <span>{workspaceMode === "sandbox" ? "Sandbox is the recommended starting point. It does not require a purchase." : "Production access is intended for a paid pass or institution-sponsored work. Your selected mode is recorded on the workspace."}</span>
+            </div>
+          </section>
+
           {/* Controls Strip: Search and Filter Bar */}
           <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-xs lg:flex-row lg:items-center lg:justify-between">
             <div className="relative flex-1">
@@ -756,6 +812,13 @@ export function ProjectAreaCatalog({
 
             {/* Form */}
             <form onSubmit={handleLaunchVenture} className="mt-4 space-y-3.5">
+              <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                <div className="flex items-center gap-2">
+                  {workspaceMode === "sandbox" ? <FileText className="h-4 w-4 text-indigo-600" /> : <Briefcase className="h-4 w-4 text-amber-600" />}
+                  <span className="text-xs font-semibold text-slate-800">{workspaceMode === "sandbox" ? "Sandbox workspace" : "Production workspace"}</span>
+                </div>
+                <button type="button" onClick={handleCloseModal} className="text-[11px] font-semibold text-indigo-700 hover:text-indigo-900">Close to change</button>
+              </div>
               <div className={isAdmin ? "grid grid-cols-1 gap-3" : "grid grid-cols-1 sm:grid-cols-2 gap-3"}>
                 {!isAdmin && (
                   <div>

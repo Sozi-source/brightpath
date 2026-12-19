@@ -84,6 +84,8 @@ export default async function WorkspaceOverviewPage({
       supervisor_id,
       institution_id,
       workspace_type,
+      workspace_mode,
+      access_plan,
       level,
       course,
       title,
@@ -229,6 +231,7 @@ export default async function WorkspaceOverviewPage({
       id: workspace.id,
       title: workspace.title ? formatBriefTitle(workspace.title) : "Untitled project",
       typeLabel: isBusiness ? "Business Plan" : isTrade ? "Trade Fabrication" : "Research Project",
+      workspace_mode: workspace.workspace_mode,
       status: isApproved ? "approved" : isPending ? "pending" : "draft",
       completedSections: completedDefinedSections,
       totalSections: totalDefinedSections,
@@ -295,6 +298,16 @@ export default async function WorkspaceOverviewPage({
                 </Link>
 
                 <span className="text-slate-300">|</span>
+
+                <span className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-0.5 text-[11px] font-semibold ${
+                  workspace.workspace_mode === "production"
+                    ? "border-amber-200 bg-amber-50 text-amber-800"
+                    : workspace.workspace_mode === "enterprise"
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                    : "border-indigo-200 bg-indigo-50 text-indigo-800"
+                }`}>
+                  {workspace.workspace_mode === "production" ? "Production" : workspace.workspace_mode === "enterprise" ? "Enterprise" : "Sandbox"}
+                </span>
 
                 {workspace.final_project_status === "approved" ? (
                   <span className="inline-flex items-center gap-1 rounded-md border border-emerald-700 bg-emerald-700 px-2.5 py-0.5 text-[11px] font-semibold text-white">
