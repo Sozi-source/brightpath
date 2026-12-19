@@ -281,7 +281,7 @@ export const BUSINESS_PLAN_PRESETS: Record<string, Partial<BusinessPlanSpecs>> =
     projectedMarketSharePercentage: 5,
     competitors: [
       {
-        name: "Kenya Medical Training College (KMTC)",
+        name: "TVET institution",
         location: "National public campuses (incl. Thika)",
         priceLevel: "KES 15,000 / term (Mortuary, Orthopaedic, Optometry)",
         strengths: "Government-subsidized tuition, strong national brand and public hospital integration",
@@ -624,7 +624,7 @@ export const BUSINESS_PLAN_PRESETS: Record<string, Partial<BusinessPlanSpecs>> =
     formOfOwnership: "Sole Proprietorship",
     registrationType: "Business Names Registration Act (Cap 499, Laws of Kenya)",
     ownerQualifications:
-      "Diploma in Human Nutrition and Dietetics (TVET / KMTC), registered with the Kenya Nutritionists and Dietitians Institute (KNDI), trained in clinical nutraceutical counselling, dietary supplement safety, KEBS/PPB label verification, and specialty retail inventory management.",
+      "Diploma in Human Nutrition and Dietetics (TVET), registered with the Kenya Nutritionists and Dietitians Institute (KNDI), trained in clinical nutraceutical counselling, dietary supplement safety, KEBS/PPB label verification, and specialty retail inventory management.",
     county: "Nairobi County",
     townOrMarket: "Westlands / Kilimani Commercial Corridor, Nairobi",
     streetOrBuilding: "Ground Floor Retail Unit, Commercial Shopping Arcade [Confirm exact plot/street locally]",
@@ -743,7 +743,7 @@ export const BUSINESS_PLAN_PRESETS: Record<string, Partial<BusinessPlanSpecs>> =
         monthlySalary: 45000,
         duties:
           "In-store nutrition & supplement counselling, body composition screening, PPB/KEBS supplier vetting, FEFO stock audits, and financial management.",
-        qualifications: "Diploma in Human Nutrition and Dietetics (TVET / KMTC), registered with KNDI.",
+        qualifications: "Diploma in Human Nutrition and Dietetics (TVET), registered with KNDI.",
       },
       {
         position: "Retail Wellness Advisor & POS Cashier",

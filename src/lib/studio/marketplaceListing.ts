@@ -199,14 +199,14 @@ export async function queueApprovedBusinessPlanListing(
     .replace(/\{\{TARGET_COUNTY\}\}/g, "")
     .replace(/\{\{INSTITUTION_NAME\}\}/g, "")
     .replace(/\{\{CANDIDATE_NAME\}\}/g, "")
-    .replace(/\s*—\s*Complete (?:KNEC|TVET & KMTC) (?:Business Plan|Research Project|Technical Project).*/i, "")
+    .replace(/\s*-\s*Complete (?:KNEC|TVET) (?:Business Plan|Research Project|Technical Project).*/i, "")
     .trim();
   const levelSuffix = workspace.level === "craft" ? " (Craft Certificate)" : " (Diploma)";
   const listingTitle = isResearch
-    ? `${baseTitle} — Complete TVET & KMTC Research Project${levelSuffix}`
+    ? `${baseTitle} - Complete TVET Research Project${levelSuffix}`
     : isTrade
-    ? `${baseTitle} — Complete TVET & KMTC Technical Project${levelSuffix}`
-    : `${baseTitle} — Complete TVET & KMTC Business Plan${levelSuffix}`;
+    ? `${baseTitle} - Complete TVET Technical Project${levelSuffix}`
+    : `${baseTitle} - Complete TVET Business Plan${levelSuffix}`;
 
   const listingDescription = redactPrivateDetails(
     workspace.problem_area ||

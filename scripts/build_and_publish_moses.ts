@@ -346,9 +346,9 @@ async function main() {
       "Complete 5-chapter KNEC & Medical College Business Plan for Community Health Outreach and Wellness Centre (CHOWC) — a preventive healthcare, NCD screening, point-of-care diagnostic, maternal-child wellness, and mobile outreach enterprise. Includes deterministic 12-month cash flow, 3-year P&L, balanced balance sheet, break-even analysis, Kenyan statutory compliance (BRS, KRA eTIMS, County SBP, KMPDC/NCK/KMLTTB, NEMA, ODPC, SHIF/NSSF), and APA 7th references. Automatically personalizes to your name, admission number, college, town, and county upon download.",
     businessPlanSpecs: chowcMarketSpecs,
     marketSections: chowcMarketSections,
-    listingTitle: "Community Health Outreach and Wellness Centre (CHOWC) — Complete TVET & KMTC Business Plan (Diploma)",
+    listingTitle: "Community Health Outreach and Wellness Centre (CHOWC) - Complete TVET Business Plan (Diploma)",
     listingDescription:
-      "Complete KNEC & Medical College Business Plan for Community Health Outreach and Wellness Centre (CHOWC) — Diploma in Community Health and Development. Built to Kenya TVET & KMTC standards with reconciled KES 650,000 start-up budget, 12-month & 3-year financial statements, break-even & ratio analysis, Kenyan statutory licensing (KMPDC/NCK/KMLTTB, NEMA, ODPC, County SBP, KRA eTIMS), and APA 7th references. Instant editable Word (.docx) download auto-personalized to your college, admission number, and target town.",
+      "Complete KNEC & Medical College Business Plan for Community Health Outreach and Wellness Centre (CHOWC) - Diploma in Community Health and Development. Built to Kenya TVET standards with reconciled KES 650,000 start-up budget, 12-month & 3-year financial statements, break-even & ratio analysis, Kenyan statutory licensing (KMPDC/NCK/KMLTTB, NEMA, ODPC, County SBP, KRA eTIMS), and APA 7th references. Instant editable Word (.docx) download auto-personalized to your college, admission number, and target town.",
     category: "Business Plan",
     materialType: "business_plan",
     priceKes: 1000,
@@ -367,7 +367,7 @@ async function main() {
     businessPlanSpecs: null,
     marketSections: researchMarketSections,
     listingTitle:
-      "Assessment of Knowledge, Practices, and Factors Influencing Food Hygiene Among Food Vendors in Ngong, Kajiado County — Complete TVET & KMTC Research Project (Diploma)",
+      "Assessment of Knowledge, Practices, and Factors Influencing Food Hygiene Among Food Vendors in Ngong, Kajiado County - Complete TVET Research Project (Diploma)",
     listingDescription:
       "Complete 5-chapter KNEC & Medical College Diploma Research Project (Community Health & Development / Public Health) examining knowledge, observed stall practices, and predictors of food hygiene among 144 food vendors and 6 key informants in Ngong, Kajiado County, Kenya. Features Bandura, Maslow & Bronfenbrenner frameworks, Yamane (1967) proportionate stratified sampling, SPSS Chi-Square and Multiple Linear Regression tables (R² = 0.652), Kenyan statutory analysis (Public Health Act Cap 242, Cap 254, KNBS 2019, KDHS 2022), APA 7th references, work plan, budget, questionnaire, and KII guide. Instant editable Word (.docx) personalized with your candidate and college details.",
     category: "Research Project",

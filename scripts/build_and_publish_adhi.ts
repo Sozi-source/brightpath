@@ -327,7 +327,7 @@ async function main() {
     businessPlanSpecs: null,
     marketSections,
     listingTitle:
-      "Knowledge and Practice of Dietary Recommendations Among Type 2 Diabetic Patients Attending Isiolo County Referral Hospital — Complete TVET & KMTC Research Project (Diploma)",
+      "Knowledge and Practice of Dietary Recommendations Among Type 2 Diabetic Patients Attending Isiolo County Referral Hospital - Complete TVET Research Project (Diploma)",
     listingDescription:
       "Complete 5-chapter KNEC & Medical College Diploma Research Project (Nutrition and Dietetics) assessing dietary knowledge, PDAQ adherence, 24-hour caloric intake, BMI status, blood glucose control, and behavioural/comorbidity barriers among 141 Type 2 diabetic patients, 5 patient FGDs, and 15 multidisciplinary key informants (nutritionists, doctors, nurses, pharmacists) at Isiolo County Referral Hospital, Kenya. Includes Health Belief Model, Social Cognitive Theory, and Socio-Ecological Model frameworks, Fisher's sample size derivation (n = 152), Kenyan MOH/KNDEM/ADA dietary guidelines, complete APA 7th references, work plan, budget, PDAQ questionnaire, and FGD/KII guides. Instant editable Word (.docx) personalized with your candidate and college details.",
     category: "Research Project",

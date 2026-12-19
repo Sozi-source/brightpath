@@ -382,10 +382,10 @@ export async function refineDraftToKnecTemplate(
         params.workspaceType === "business_plan"
           ? `Follow Kenyan TVET KNEC Business Plan standards: preserve every candidate figure, price, location, and product detail from the student's draft and specs; never invent competitors, supplier quotes, survey results, licenses, or financial figures; mark unverified local details as [Confirm locally] or [Quotation required]. In Executive Summary, retain exact KES figures from knecBaseline.`
           : params.workspaceType === "research_secondary"
-          ? `Follow Kenyan TVET/KMTC Secondary-Data Research standards (${params.level === "diploma" ? "Diploma: descriptive + inferential statistical framing" : "Certificate: simple descriptive statistics"}). Preserve all real data, figures, and citations from studentDraft. Never invent statistics, p-values, sample sizes, or URLs. Mark missing empirical data as [Add verified data / Confirm locally].`
+          ? `Follow Kenyan TVET Secondary-Data Research standards (${params.level === "diploma" ? "Diploma: descriptive + inferential statistical framing" : "Certificate: simple descriptive statistics"}). Preserve all real data, figures, and citations from studentDraft. Never invent statistics, p-values, sample sizes, or URLs. Mark missing empirical data as [Add verified data / Confirm locally].`
           : `Follow Kenyan TVET Trade & Food Formulation Project standards (${params.level === "diploma" ? "Diploma" : "Certificate"} level). Preserve all formulation ratios, AOAC/sensory data, procedures, and costs from studentDraft. Never fabricate lab results or sensory scores; mark uncollected experimental data as [Add laboratory/sensory data].`;
 
-      const prompt = `You are an expert Kenyan TVET & KMTC academic editor refining a student's uploaded draft into the approved KNEC project template.
+      const prompt = `You are an expert Kenyan TVET academic editor refining a student's uploaded draft into the approved KNEC project template.
 
 PROJECT CONTEXT:
 - Template Track: ${params.workspaceType}

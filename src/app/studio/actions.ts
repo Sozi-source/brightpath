@@ -180,7 +180,7 @@ export async function createWorkspace(formData: FormData) {
 
   const isAdminMaster = existingProfile?.role === "admin";
   if (!isAdminMaster && !admissionNumber) {
-    throw new Error("Student admission / registration number is required by your TVET College or KMTC.");
+    throw new Error("Student admission / registration number is required by your TVET College.");
   }
 
   const institutionId = isAdminMaster ? null : (existingProfile?.institution_id || defaultInst?.id || null);
@@ -850,7 +850,7 @@ export async function aiNarrowTopicAction(formData: FormData): Promise<TopicNarr
     student_input: studentInput,
     response: result as unknown as Record<string, unknown>,
     suggestions_total: result.options.length,
-    model: process.env.GEMINI_API_KEY ? "gemini-2.0-flash" : "tvet-kmtc-academic-engine-v1",
+    model: process.env.GEMINI_API_KEY ? "gemini-2.0-flash" : "tvet-academic-engine-v1",
   });
 
   return result;

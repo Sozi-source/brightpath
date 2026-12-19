@@ -281,7 +281,7 @@ async function handleDownload(request: NextRequest) {
       project.title ||
       "Business Plan"
     )
-      .replace(/\s*—\s*Complete (?:KNEC|TVET & KMTC) (?:Business Plan|Research Project|Trade Project).*$/i, "")
+      .replace(/\s*-\s*Complete (?:KNEC|TVET) (?:Business Plan|Research Project|Trade Project).*$/i, "")
       .replace(/\s*\((?:Craft Certificate|Diploma|Certificate)\)\s*$/i, "")
       .replace(/^Business Plan for\s+/i, "")
       .replace(/\s+in\s+Regional(?:,\s*County)?$/i, "")
@@ -320,7 +320,7 @@ async function handleDownload(request: NextRequest) {
       documentKind === "business_plan"
         ? `Business Plan for ${cleanBusinessTitle} in ${townOrMarket}, ${county}`
         : cleanBusinessTitle
-            .replace(/\s*—\s*Complete (?:KNEC|TVET & KMTC) (?:Research|Trade) Project.*$/i, "")
+            .replace(/\s*-\s*Complete (?:KNEC|TVET) (?:Research|Trade) Project.*$/i, "")
             .replaceAll("{{TARGET_TOWN}}", townOrMarket)
             .replaceAll("{{TARGET_COUNTY}}", county)
             .trim();

@@ -406,7 +406,7 @@ export default async function SupervisorWorkspacePage({ params }: SupervisorWork
           <ManuscriptReader
             workspaceId={workspaceId}
             title={briefTitle}
-            institution={workspace.institution?.name || "TVET College / KMTC"}
+            institution={workspace.institution?.name || "TVET College"}
             candidate={workspace.student?.full_name || "Candidate"}
             admissionNumber={workspace.student?.admission_number || "No Admission No"}
             course={workspace.course}

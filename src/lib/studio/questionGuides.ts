@@ -228,7 +228,7 @@ export function buildSectionQuestionGuide(
             "What monthly salary or drawings will the manager receive?",
           ],
           placeholderExample:
-            'e.g. "The General Manager holds a TVET / KMTC qualification in Nutrition and Dietetics / Food Science with hands-on industrial attachment experience in food processing and quality assurance..."',
+            'e.g. "The General Manager holds a TVET qualification in Nutrition and Dietetics / Food Science with hands-on industrial attachment experience in food processing and quality assurance..."',
         };
       case "ch3.staffing":
         return {
@@ -1010,7 +1010,7 @@ export function buildSectionQuestionGuide(
       return {
         mainQuestion: "List all technical abbreviations and acronyms used in your report in alphabetical order.",
         subQuestions: [
-          "Include every acronym used in your chapters (e.g. AOAC, FAO, HAZ, IYCF, KDHS, KEBS, KMTC, KNBS, MDD, MOH, TVET, UNICEF, WAZ, WHO, WHZ).",
+          "Include every acronym used in your chapters (e.g. AOAC, FAO, HAZ, IYCF, KDHS, KEBS, KNBS, MDD, MOH, TVET, UNICEF, WAZ, WHO, WHZ).",
         ],
         placeholderExample:
           'e.g. "AOAC - Association of Official Analytical Chemists\nHAZ - Height-for-Age Z-Score\nIYCF - Infant and Young Child Feeding\nKDHS - Kenya Demographic and Health Survey\nKEBS - Kenya Bureau of Standards\nKNBS - Kenya National Bureau of Statistics\nMOH - Ministry of Health\nWHO - World Health Organization"',

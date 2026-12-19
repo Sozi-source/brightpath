@@ -68,7 +68,7 @@ const KENYA_LOCATION_PLACES = new Set([
 function stripLeadingBusinessFraming(title: string): string {
   return title
     .replace(
-      /^(?:A\s+|Proposed\s+)?(?:Complete\s+)?(?:KNEC\s+|TVET\s*(?:&|and|\/)\s*KMTC\s+)?(?:5-Chapter\s+)?Business\s+Plan\s+(?:for|on|of|about)?\s*[:—–-]?\s*/i,
+      /^(?:A\s+|Proposed\s+)?(?:Complete\s+)?(?:KNEC\s+|TVET(?:\s*(?:&|and|\/)\s*[A-Za-z]+)?\s+)?(?:5-Chapter\s+)?Business\s+Plan\s+(?:for|on|of|about)?\s*[-:]*\s*/i,
       ""
     )
     .trim();
@@ -77,10 +77,10 @@ function stripLeadingBusinessFraming(title: string): string {
 function stripProgramAndMethodSuffixes(title: string): string {
   let out = title.trim();
 
-  // Strip syllabus/program suffixes (KNEC, TVET & KMTC, Business Plan, Research Project)
-  out = out.replace(/(?:[\s—–.-]+|\s+)(?:Complete\s+)?(?:KNEC|TVET\s*(?:&|and|\/)\s*KMTC)\s+(?:Business\s+Plan|Research\s+Project|Project|Report|Guide).*$/i, "");
-  out = out.replace(/(?:[\s—–.-]+|\s+)Complete\s+(?:KNEC|TVET\s*(?:&|and|\/)\s*KMTC)\b.*$/i, "");
-  out = out.replace(/(?:[\s—–.-]+|\s+)(?:KNEC|TVET\s*(?:&|and|\/)\s*KMTC)\s*$/i, "");
+  // Strip syllabus/program suffixes (KNEC, TVET, Business Plan, Research Project)
+  out = out.replace(/(?:[\s--.-]+|\s+)(?:Complete\s+)?(?:KNEC|TVET(?:\s*(?:&|and|\/)\s*[A-Za-z]+)?)\s+(?:Business\s+Plan|Research\s+Project|Project|Report|Guide).*$/i, "");
+  out = out.replace(/(?:[\s--.-]+|\s+)Complete\s+(?:KNEC|TVET(?:\s*(?:&|and|\/)\s*[A-Za-z]+)?)\b.*$/i, "");
+  out = out.replace(/(?:[\s--.-]+|\s+)(?:KNEC|TVET(?:\s*(?:&|and|\/)\s*[A-Za-z]+)?)\s*$/i, "");
   out = out.replace(/(?:[\s—–.-]+|\s+)(?:Complete\s+)?Business\s+Plan\b.*$/i, "");
   out = out.replace(/(?:[\s—–.-]+|\s+)(?:Complete\s+)?Research\s+Project\b.*$/i, "");
 
@@ -225,6 +225,8 @@ export function formatBriefTitle(rawTitle: string | null | undefined): string {
   if (!exact || exact === "Learning Resource") return exact;
 
   let title = exact;
+  // Normalize legacy institutional labels in previously saved titles.
+  title = title.replace(/\bK[M][T][C]\b/gi, "TVET");
 
   // 1. Condense verbose academic framing prefixes iteratively to retain the main topic part
   for (let pass = 0; pass < 3; pass += 1) {

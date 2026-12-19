@@ -274,7 +274,7 @@ async function main() {
   const bpTitlePersonal =
     "Business Plan for Limitless Dairy Suppliers in Molo Town, Nakuru County";
   const bpTitleMarket =
-    "Limitless Dairy Suppliers — Complete TVET & KMTC Business Plan (Diploma)";
+    "Limitless Dairy Suppliers - Complete TVET Business Plan (Diploma)";
 
   const bpLayout = computeBusinessPlanLayout(
     bpPersonalSections,
@@ -348,7 +348,7 @@ async function main() {
   const rpTitlePersonal =
     "Dietary Behaviours of Pregnant Women Compared to Non-Pregnant Women of Reproductive Age in Kenya: A Comparative Secondary-Data Analysis";
   const rpTitleMarket =
-    "Dietary Behaviours of Pregnant Women Compared to Non-Pregnant Women of Reproductive Age in Kenya — Complete TVET & KMTC Research Project (Diploma)";
+    "Dietary Behaviours of Pregnant Women Compared to Non-Pregnant Women of Reproductive Age in Kenya - Complete TVET Research Project (Diploma)";
 
   const rpLayout = computeBusinessPlanLayout(
     rpPersonalSections,

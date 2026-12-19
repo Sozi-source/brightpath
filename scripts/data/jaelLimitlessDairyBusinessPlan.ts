@@ -45,7 +45,7 @@ export const JAEL_DAIRY_BASE_SPECS: BusinessPlanSpecs = {
   annualGrowthRateYear3: 0.18,
 
   targetCustomersDescription:
-    "Urban and peri-urban households in Molo Town seeking affordable, adulteration-free daily milk; local primary and secondary schools and colleges (such as Molo Academy and KMTC Molo Campus) requiring reliable bulk milk supply; roadside cafes, hotels, and bakeries; and retail kiosks/mini-markets.",
+    "Urban and peri-urban households in Molo Town seeking affordable, adulteration-free daily milk; local primary and secondary schools and colleges (such as Molo Academy and TVET Molo Campus) requiring reliable bulk milk supply; roadside cafes, hotels, and bakeries; and retail kiosks/mini-markets.",
   totalMarketPopulation:
     "156,732 residents in Molo Sub-County (95,341 within Molo Municipality; KNBS 2019 Census), within Nakuru County's major dairy catchment (~400 million litres annual county milk output)",
   projectedMarketSharePercentage: 2.0,
@@ -463,7 +463,7 @@ Once Year 1 cash reserves build above KES 500,000, growth will proceed prudently
 | Customer Segment | Est. Volume Share | Buyer Profile & Purchase Behaviour | Key Product & Service Needs |
 | :--- | :---: | :--- | :--- |
 | **1. Urban & Peri-Urban Households** | 45% | Low- to middle-income families buying 0.5L–2L daily for morning/evening tea, porridge, and child feeding. | Safe, thick, affordable Milk ATM refills (KES 85/L) and 500ml–1L *mala* with extended 6:00 AM–8:30 PM access. |
-| **2. Schools, Colleges & Institutions** | 25% | Local primary/secondary schools ${mode !== "marketplace" ? "(e.g. Molo Junior Academy, St. Joseph's) " : ""}, TVET/KMTC campuses, and health clinics. | Punctual 6:30 AM bulk delivery in sealed food-grade cans with consistent pasteurization records and 14-day invoicing. |
+| **2. Schools, Colleges & Institutions** | 25% | Local primary/secondary schools ${mode !== "marketplace" ? "(e.g. Molo Junior Academy, St. Joseph's) " : ""}, TVET campuses, and health clinics. | Punctual 6:30 AM bulk delivery in sealed food-grade cans with consistent pasteurization records and 14-day invoicing. |
 | **3. Hotels, Cafes & Food Kiosks** | 20% | Tea shops, bakeries, *mandazi/chapati* cafes, and eateries around the bus stage and commercial streets. | High-yield whole milk (no water dilution) for Kenyan tea (*chai*), bulk *mala*, and dependable twice-daily replenishment. |
 | **4. Retail Shops & Mini-Markets** | 10% | Neighbourhood kiosks and mini-supermarkets lacking cooling tanks or processing equipment. | Branded, tamper-sealed 500ml/1L fresh milk and 250ml yoghurt cups supplied at wholesale margin. |`
   );

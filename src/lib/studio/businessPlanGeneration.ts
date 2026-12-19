@@ -711,7 +711,7 @@ If local geography or sector facts are uncertain, use cautious wording and [Conf
       }
 
       const targetMinWords = section.minWords || 80;
-      const singlePrompt = `Draft one complete, enterprise-specific business-plan section for a Kenyan TVET College or KMTC candidate.
+      const singlePrompt = `Draft one complete, enterprise-specific business-plan section for a Kenyan TVET candidate.
 Section key: ${section.key}
 Section title: ${section.title}
 Minimum word count required: ${targetMinWords} words (write at least ${targetMinWords + 25} words of substantive analysis, procedures, and Markdown tables/lists where appropriate).

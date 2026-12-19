@@ -80,7 +80,7 @@ ABBREVIATIONS_AND_TERMS: list[tuple[str, str]] = [
     ("KHPOA", "Kenya Health Professions Oversight Authority — statutory regulatory oversight body for health-professions training and clinical practice."),
     ("KMLTTB", "Kenya Medical Laboratory Technicians and Technologists Board — statutory professional board licensing medical laboratory trainers and practitioners."),
     ("KCSE", "Kenya Certificate of Secondary Education — national secondary qualification used to verify minimum programme admission grades and subject clusters."),
-    ("KMTC", "Kenya Medical Training College — public medical training institution included in the competitor tuition benchmark."),
+    ("TVET", "TVET institution - public training institution included in the competitor tuition benchmark."),
     ("CBET", "Competency-Based Education and Training — modular, practical-skills training model mandated under TVETA and CDACC."),
     ("CAPEX", "Capital Expenditure — upfront multi-year capital investment in laboratory, diagnostic, and ICT equipment at Thika Main Campus."),
     ("OPEX", "Operating Expenditure — recurring 2027 annual operating outlays, including trainer payroll, regulatory accreditation, consumables, and clinical supervision."),
@@ -239,12 +239,12 @@ COURSES: list[dict[str, Any]] = [
 ]
 
 COMPETITOR_BENCHMARKS = [
-    {"course": "Cert. Orthopaedic & Trauma (L5)", "icmhs": "30,000", "kmtc": "15,000", "goshen": "21,000", "jodan": "28,000", "jfc_munene": "28,000", "tricent": "33,000", "nairobi_womens": "45,000", "northcoast": "38,400", "dept": "Applied Sciences", "exam_body": "CDACC"},
-    {"course": "Dip. Orthopaedic & Trauma (L6)", "icmhs": "33,000", "kmtc": "15,000", "goshen": "26,000", "jodan": "30,000", "jfc_munene": "34,000", "tricent": "35,000", "nairobi_womens": "45,000", "northcoast": "58,400", "dept": "Applied Sciences", "exam_body": "CDACC"},
-    {"course": "Cert. Mortuary Science (L5)", "icmhs": "28,000", "kmtc": "15,000", "goshen": "25,000", "jodan": "N/A", "jfc_munene": "24,000", "tricent": "30,000", "nairobi_womens": "N/A", "northcoast": "N/A", "dept": "Health & Social Sci.", "exam_body": "CDACC"},
-    {"course": "Dip. Mortuary Science (L6)", "icmhs": "34,000", "kmtc": "15,000", "goshen": "27,000", "jodan": "N/A", "jfc_munene": "34,000", "tricent": "35,000", "nairobi_womens": "N/A", "northcoast": "N/A", "dept": "Health & Social Sci.", "exam_body": "CDACC"},
-    {"course": "Dip. Optometry (L6)", "icmhs": "34,000", "kmtc": "15,000", "goshen": "N/A", "jodan": "N/A", "jfc_munene": "32,000", "tricent": "35,000", "nairobi_womens": "N/A", "northcoast": "N/A", "dept": "Applied Sciences", "exam_body": "CDACC / KHPOA"},
-    {"course": "AI & Data Science (Level 6 Dip)", "icmhs": "30,000", "kmtc": "N/A", "goshen": "N/A", "jodan": "N/A", "jfc_munene": "N/A", "tricent": "N/A", "nairobi_womens": "N/A", "northcoast": "N/A", "dept": "Health Records & IT", "exam_body": "CDACC"},
+    {"course": "Cert. Orthopaedic & Trauma (L5)", "icmhs": "30,000", "tvet": "15,000", "goshen": "21,000", "jodan": "28,000", "jfc_munene": "28,000", "tricent": "33,000", "nairobi_womens": "45,000", "northcoast": "38,400", "dept": "Applied Sciences", "exam_body": "CDACC"},
+    {"course": "Dip. Orthopaedic & Trauma (L6)", "icmhs": "33,000", "tvet": "15,000", "goshen": "26,000", "jodan": "30,000", "jfc_munene": "34,000", "tricent": "35,000", "nairobi_womens": "45,000", "northcoast": "58,400", "dept": "Applied Sciences", "exam_body": "CDACC"},
+    {"course": "Cert. Mortuary Science (L5)", "icmhs": "28,000", "tvet": "15,000", "goshen": "25,000", "jodan": "N/A", "jfc_munene": "24,000", "tricent": "30,000", "nairobi_womens": "N/A", "northcoast": "N/A", "dept": "Health & Social Sci.", "exam_body": "CDACC"},
+    {"course": "Dip. Mortuary Science (L6)", "icmhs": "34,000", "tvet": "15,000", "goshen": "27,000", "jodan": "N/A", "jfc_munene": "34,000", "tricent": "35,000", "nairobi_womens": "N/A", "northcoast": "N/A", "dept": "Health & Social Sci.", "exam_body": "CDACC"},
+    {"course": "Dip. Optometry (L6)", "icmhs": "34,000", "tvet": "15,000", "goshen": "N/A", "jodan": "N/A", "jfc_munene": "32,000", "tricent": "35,000", "nairobi_womens": "N/A", "northcoast": "N/A", "dept": "Applied Sciences", "exam_body": "CDACC / KHPOA"},
+    {"course": "AI & Data Science (Level 6 Dip)", "icmhs": "30,000", "tvet": "N/A", "goshen": "N/A", "jodan": "N/A", "jfc_munene": "N/A", "tricent": "N/A", "nairobi_womens": "N/A", "northcoast": "N/A", "dept": "Health Records & IT", "exam_body": "CDACC"},
 ]
 
 
@@ -904,12 +904,12 @@ def build_docx(data: dict[str, Any]) -> None:
 
     add_sub_heading(doc, "2.1 Medical Colleges Termly Tuition Fee Competitor Analysis (KES / Term)")
     comp_rows = [
-        [c["course"], c["icmhs"], c["kmtc"], c["goshen"], c["jodan"], c["jfc_munene"], c["tricent"], c["nairobi_womens"], c["northcoast"], c["exam_body"]]
+        [c["course"], c["icmhs"], c["tvet"], c["goshen"], c["jodan"], c["jfc_munene"], c["tricent"], c["nairobi_womens"], c["northcoast"], c["exam_body"]]
         for c in COMPETITOR_BENCHMARKS
     ]
     add_styled_table(
         doc,
-        ["Course", "ICMHS", "KMTC", "Goshen", "Jodan", "JFC Mun.", "Tricent", "Nbi Wom.", "Northcoast", "Exam"],
+        ["Course", "ICMHS", "TVET", "Goshen", "Jodan", "JFC Mun.", "Tricent", "Nbi Wom.", "Northcoast", "Exam"],
         comp_rows,
         col_widths=[1.65, 0.6, 0.55, 0.55, 0.55, 0.65, 0.55, 0.68, 0.64, 0.68],
         right_align_cols={1, 2, 3, 4, 5, 6, 7, 8},
@@ -1344,8 +1344,8 @@ def build_pdf(data: dict[str, Any]) -> None:
     story.append(RP("2. COMPETITOR BENCHMARKING AND 2027 THIKA ADMISSIONS", h1))
     story.append(HRFlowable(width="100%", thickness=0.6, color=gold, spaceAfter=4))
     story.append(RP("2.1 Medical Colleges Termly Tuition Fee Competitor Analysis (KES / Term)", h2))
-    comp_rows = [[c["course"], c["icmhs"], c["kmtc"], c["goshen"], c["jodan"], c["jfc_munene"], c["tricent"], c["nairobi_womens"], c["northcoast"], c["exam_body"]] for c in COMPETITOR_BENCHMARKS]
-    story.append(make_table(["Course", "ICMHS", "KMTC", "Goshen", "Jodan", "JFC Mun.", "Tricent", "Nbi Wom.", "N/Coast", "Exam"], comp_rows, [1.67, 0.6, 0.54, 0.54, 0.54, 0.62, 0.58, 0.68, 0.66, 0.74], right_cols={1, 2, 3, 4, 5, 6, 7, 8}))
+    comp_rows = [[c["course"], c["icmhs"], c["tvet"], c["goshen"], c["jodan"], c["jfc_munene"], c["tricent"], c["nairobi_womens"], c["northcoast"], c["exam_body"]] for c in COMPETITOR_BENCHMARKS]
+    story.append(make_table(["Course", "ICMHS", "TVET", "Goshen", "Jodan", "JFC Mun.", "Tricent", "Nbi Wom.", "N/Coast", "Exam"], comp_rows, [1.67, 0.6, 0.54, 0.54, 0.54, 0.62, 0.58, 0.68, 0.66, 0.74], right_cols={1, 2, 3, 4, 5, 6, 7, 8}))
     story.append(Spacer(1, 6))
 
     story.append(RP("2.2 Thika Main Campus 2027 Registrations, Admissions (60% Conversion) &amp; Student-Terms", h2))
@@ -1523,9 +1523,9 @@ def build_xlsx(data: dict[str, Any]) -> None:
     ws1.append(["TOTAL", "Thika Main Campus (Jan–Dec 2027)", "", f"=SUM(D5:D{last_r})", "", f"=SUM(F5:F{last_r})", f"=SUM(G5:G{last_r})", "", f"=SUM(I5:I{last_r})", f"=SUM(J5:J{last_r})", "", f"=SUM(L5:L{last_r})", f"=SUM(M5:M{last_r})", f"=SUM(N5:N{last_r})", f"=SUM(O5:O{last_r})"])
     style_row(ws1, tot_r, 15, is_total=True, num_cols={4, 6, 7, 9, 10, 12, 13, 14, 15})
 
-    ws2 = init_sheet("2_Competitor_Benchmarks", "2. MEDICAL COLLEGES FEE COMPETITOR ANALYSIS (THIKA)", "Termly tuition fees payable (KES) from marketing.xlsx.", ["Course Name", "ICMHS (2027)", "KMTC", "Goshen", "Jodan", "JFC Munene", "Tricent", "Nairobi Women's", "Northcoast MTC", "Department", "Exam Body"], [30, 14, 12, 12, 12, 14, 12, 16, 15, 22, 14])
+    ws2 = init_sheet("2_Competitor_Benchmarks", "2. MEDICAL COLLEGES FEE COMPETITOR ANALYSIS (THIKA)", "Termly tuition fees payable (KES) from marketing.xlsx.", ["Course Name", "ICMHS (2027)", "TVET", "Goshen", "Jodan", "JFC Munene", "Tricent", "Nairobi Women's", "Northcoast MTC", "Department", "Exam Body"], [30, 14, 12, 12, 12, 14, 12, 16, 15, 22, 14])
     for idx, cb in enumerate(COMPETITOR_BENCHMARKS, 5):
-        ws2.append([cb["course"], cb["icmhs"], cb["kmtc"], cb["goshen"], cb["jodan"], cb["jfc_munene"], cb["tricent"], cb["nairobi_womens"], cb["northcoast"], cb["dept"], cb["exam_body"]])
+        ws2.append([cb["course"], cb["icmhs"], cb["tvet"], cb["goshen"], cb["jodan"], cb["jfc_munene"], cb["tricent"], cb["nairobi_womens"], cb["northcoast"], cb["dept"], cb["exam_body"]])
         style_row(ws2, idx, 11)
 
     ws3 = init_sheet("3_Regulatory_Matrix", "3. REGULATORY, LICENSING AND ACCREDITATION MATRIX (THIKA MAIN CAMPUS)", "Thika Main Campus accreditation & licensing fees and KCSE criteria.", ["Code", "Programme", "Campus", "TVETA License No.", "Approval Status", "Regulator", "Exam Body", "KCSE Grade", "Cluster Subjects", "Accreditation Fee (KES)"], [10, 28, 18, 16, 26, 16, 16, 14, 28, 18])
