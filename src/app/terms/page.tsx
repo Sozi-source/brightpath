@@ -77,7 +77,7 @@ export default function TermsOfServicePage() {
         <h2 className="text-base font-semibold tracking-tight text-slate-900">4. Access modes and billing</h2>
         <p>BrightPath may offer the following access modes:</p>
         <ul className="list-disc space-y-2 pl-5">
-          <li><strong>Sandbox:</strong> the required starting environment for learning, prototypes, drafts, and trainer feedback. Sandbox is not a production submission or export entitlement.</li>
+          <li><strong>Sandbox:</strong> a free practice environment for learning, prototypes, drafts, and trainer feedback. Sandbox is not a production submission or export entitlement.</li>
           <li><strong>Production:</strong> a paid workspace for structured project development, versioning, review, and permitted Word or PDF exports.</li>
         </ul>
         <p>Production access may be sold as a fixed-term pass, such as a number of days, weeks, or months, or as another clearly described plan. The checkout page will state the duration, start date, expiry, renewal treatment, and included features. A fixed-term pass does not renew automatically unless you separately and clearly choose an auto-renewing subscription.</p>

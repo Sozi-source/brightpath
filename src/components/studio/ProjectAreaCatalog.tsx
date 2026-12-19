@@ -171,7 +171,6 @@ export function ProjectAreaCatalog({
   const [formCounty, setFormCounty] = useState(isAdmin ? "" : "Kiambu");
   const [formPrivacyConsent, setFormPrivacyConsent] = useState(true);
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("sandbox");
-  const [showProductionInfo, setShowProductionInfo] = useState(false);
 
   const formatKES = (n: number) => Math.round(n).toLocaleString("en-KE");
 
@@ -270,10 +269,7 @@ export function ProjectAreaCatalog({
             <div className="grid gap-3 md:grid-cols-2">
               <button
                 type="button"
-                onClick={() => {
-                  setWorkspaceMode("sandbox");
-                  setShowProductionInfo(false);
-                }}
+                onClick={() => setWorkspaceMode("sandbox")}
                 className={`rounded-lg border p-3 text-left transition-colors ${
                   workspaceMode === "sandbox"
                     ? "border-indigo-600 bg-indigo-50/70 ring-2 ring-indigo-100"
@@ -291,13 +287,7 @@ export function ProjectAreaCatalog({
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  if (isAdmin) {
-                    setWorkspaceMode("production");
-                  } else {
-                    setShowProductionInfo(true);
-                  }
-                }}
+                onClick={() => setWorkspaceMode("production")}
                 className={`rounded-lg border p-3 text-left transition-colors ${
                   workspaceMode === "production"
                     ? "border-amber-500 bg-amber-50/70 ring-2 ring-amber-100"
@@ -311,17 +301,12 @@ export function ProjectAreaCatalog({
                   </span>
                   <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-700">Paid pass</span>
                 </div>
-                <p className="mt-2 text-xs leading-5 text-slate-600">Upgrade after your draft is ready for assessed delivery.</p>
+                <p className="mt-2 text-xs leading-5 text-slate-600">Build the assessed deliverable with versioning, review, and export access.</p>
               </button>
             </div>
-            {showProductionInfo && !isAdmin && (
-              <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-[11px] text-amber-900">
-                <span className="font-semibold">Production comes after Sandbox.</span> Finish your draft first, then use the Production upgrade flow for a paid pass. Your trainer can guide you, but cannot require a purchase.
-              </div>
-            )}
             <div className="mt-3 flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
               <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-600" />
-              <span>{workspaceMode === "sandbox" ? "Sandbox is the required starting point. It does not require a purchase." : "Production access is intended for a verified paid pass."}</span>
+              <span>{workspaceMode === "sandbox" ? "Sandbox is free and available to everyone." : "Production is available to everyone through a clearly priced paid pass."}</span>
             </div>
           </section>
 

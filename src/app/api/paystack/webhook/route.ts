@@ -3,6 +3,8 @@ import {
   fulfillOrder,
   verifyPaystackSignature,
   getPaystackSecretKey,
+  activateWorkspaceProductionPass,
+  getProductionPassPlan,
   unlockWorkspaceExport,
   WORKSPACE_EXPORT_FEE_KES,
 } from "@/lib/paystack";
@@ -58,6 +60,28 @@ export async function POST(request: NextRequest) {
         console.warn(
           `[Paystack Webhook] Workspace unlock verification failed for ${event.data.reference}`
         );
+      }
+      return NextResponse.json({ received: true });
+    }
+
+    if (metadataType === "workspace_production_pass" && metadataWorkspaceId) {
+      const plan = getProductionPassPlan(event.data.metadata?.pass_days as number | string | undefined);
+      if (
+        paidStatus === "success" &&
+        currency === "KES" &&
+        plan &&
+        paidSubunit >= plan.amountKes * 100
+      ) {
+        const activated = await activateWorkspaceProductionPass(
+          metadataWorkspaceId,
+          plan.days,
+          event.data.reference
+        );
+        if (!activated.success) {
+          console.warn(`[Paystack Webhook] Production activation failed for ${event.data.reference}: ${activated.error}`);
+        }
+      } else {
+        console.warn(`[Paystack Webhook] Production pass verification failed for ${event.data.reference}`);
       }
       return NextResponse.json({ received: true });
     }

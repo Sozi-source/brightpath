@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { queryDarajaStkPushStatus } from "@/lib/mpesaTill";
-import { normalizeCheckoutEmail, WORKSPACE_EXPORT_FEE_KES } from "@/lib/paystack";
+import { activateWorkspaceProductionPass, normalizeCheckoutEmail, WORKSPACE_EXPORT_FEE_KES } from "@/lib/paystack";
 
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
@@ -12,6 +12,7 @@ export async function GET(request: NextRequest) {
 
   const checkoutRequestId = request.nextUrl.searchParams.get("checkoutRequestId")?.trim();
   const workspaceId = request.nextUrl.searchParams.get("workspaceId")?.trim();
+  const workspaceAccess = request.nextUrl.searchParams.get("workspaceAccess")?.trim();
   const guestEmail = normalizeCheckoutEmail(request.nextUrl.searchParams.get("email"));
   const rawOrderIds = request.nextUrl.searchParams.get("orderIds")?.trim();
   const orderIds = rawOrderIds
@@ -34,7 +35,7 @@ export async function GET(request: NextRequest) {
 
     const { data: ws } = await adminClient
       .from("project_workspaces")
-      .select("student_id, business_plan_specs")
+      .select("student_id, business_plan_specs, access_expires_at")
       .eq("id", workspaceId)
       .maybeSingle();
 
@@ -42,6 +43,51 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
     const specs = (ws.business_plan_specs as Record<string, unknown>) || {};
+    if (workspaceAccess === "production_pass") {
+      const productionReq = specs.production_pass_request as
+        | { status?: string; checkout_request_id?: string; pass_days?: number }
+        | undefined;
+      if (productionReq?.status === "approved" || (ws.access_expires_at && new Date(ws.access_expires_at).getTime() > Date.now())) {
+        return NextResponse.json({ status: "paid" });
+      }
+      if (productionReq?.status === "rejected") return NextResponse.json({ status: "failed" });
+      const productionStkId = checkoutRequestId || productionReq?.checkout_request_id;
+      if (productionReq?.status === "pending" && productionStkId) {
+        const query = await queryDarajaStkPushStatus(productionStkId);
+        if (query.settled) {
+          const nowIso = new Date().toISOString();
+          if (query.success) {
+            const activated = await activateWorkspaceProductionPass(
+              workspaceId,
+              Number(productionReq.pass_days || 30),
+              `MPESA_STK_${productionStkId}`
+            );
+            if (activated.success) {
+              await adminClient.from("project_workspaces").update({
+                business_plan_specs: {
+                  ...specs,
+                  production_pass_request: { ...productionReq, status: "approved", reviewed_at: nowIso },
+                },
+              }).eq("id", workspaceId);
+              return NextResponse.json({ status: "paid" });
+            }
+          }
+          await adminClient.from("project_workspaces").update({
+            business_plan_specs: {
+              ...specs,
+              production_pass_request: {
+                ...productionReq,
+                status: "rejected",
+                failure_reason: query.resultDesc || "Payment cancelled or failed.",
+                reviewed_at: nowIso,
+              },
+            },
+          }).eq("id", workspaceId);
+          return NextResponse.json({ status: "failed" });
+        }
+      }
+      return NextResponse.json({ status: "pending" });
+    }
     if (specs.export_unlocked === true) {
       return NextResponse.json({ status: "paid" });
     }

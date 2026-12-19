@@ -33,14 +33,15 @@ import {
 import type { ProjectWorkspace, WorkspaceSection, SupervisorReview } from "@/types/database";
 import { resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
 import { UnlockExportModal } from "./UnlockExportModal";
+import { ProductionUpgradeModal } from "./ProductionUpgradeModal";
 import { StudioDownloadModal } from "./StudioDownloadModal";
-import { verifyWorkspaceUnlockWithPaystack } from "@/lib/paystack";
+import { hasActiveProductionAccess, verifyWorkspaceProductionPassWithPaystack, verifyWorkspaceUnlockWithPaystack } from "@/lib/paystack";
 import { isBusinessPlanProviderConfigured } from "@/lib/studio/businessPlanGeneration";
 import { formatBriefTitle } from "@/lib/marketplace";
 
 interface WorkspaceOverviewPageProps {
   params: Promise<{ id: string }>;
-  searchParams?: Promise<{ reference?: string; trxref?: string; unlocked?: string }>;
+  searchParams?: Promise<{ reference?: string; trxref?: string; unlocked?: string; production?: string }>;
 }
 
 export default async function WorkspaceOverviewPage({
@@ -53,7 +54,11 @@ export default async function WorkspaceOverviewPage({
   const redirectRef = (resolvedParams.reference || resolvedParams.trxref)?.trim();
 
   if (redirectRef) {
-    await verifyWorkspaceUnlockWithPaystack(redirectRef, workspaceId);
+    if (resolvedParams.production === "true") {
+      await verifyWorkspaceProductionPassWithPaystack(redirectRef, workspaceId);
+    } else {
+      await verifyWorkspaceUnlockWithPaystack(redirectRef, workspaceId);
+    }
   }
 
   const supabase = await createClient();
@@ -86,6 +91,7 @@ export default async function WorkspaceOverviewPage({
       workspace_type,
       workspace_mode,
       access_plan,
+      access_expires_at,
       level,
       course,
       title,
@@ -178,6 +184,7 @@ export default async function WorkspaceOverviewPage({
     profile?.role === "admin" ||
     wsMeta?.export_unlocked === true
   );
+  const hasProductionPass = hasActiveProductionAccess(workspace.access_plan, workspace.access_expires_at);
   const tillUnlockRequest = wsMeta?.till_unlock_request;
   const hasGroq = isBusinessPlanProviderConfigured("groq");
   const hasGemini = isBusinessPlanProviderConfigured("gemini");
@@ -336,6 +343,10 @@ export default async function WorkspaceOverviewPage({
 
               {/* Consolidated Action Toolbar */}
               <div className="flex flex-wrap items-center gap-2">
+                {workspace.student_id === user.id && !hasProductionPass && (
+                  <ProductionUpgradeModal workspaceId={workspaceId} />
+                )}
+
                 {hasPlanContent && isUnlocked && (
                   <>
                     <span className="hidden sm:inline-flex items-center gap-1 rounded-md bg-emerald-700 border border-emerald-700 px-2 py-1 text-[11px] font-semibold text-white">

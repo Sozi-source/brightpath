@@ -25,6 +25,8 @@ export interface CheckoutPaymentModalProps {
   projectId?: string;
   projectIds?: string[];
   workspaceId?: string;
+  workspaceAccess?: "production_pass";
+  workspacePassDays?: number;
   hasAccount?: boolean;
   onPaystackSuccess?: (reference?: string) => void;
 }
@@ -42,6 +44,8 @@ function CheckoutPaymentModalBody({
   projectId,
   projectIds,
   workspaceId,
+  workspaceAccess,
+  workspacePassDays,
   hasAccount: hasAccountProp,
   onPaystackSuccess,
 }: CheckoutPaymentModalProps) {
@@ -116,7 +120,7 @@ function CheckoutPaymentModalBody({
     setIsProcessingPaystack(true);
     try {
       const targetPayload = workspaceId
-        ? { workspaceId }
+        ? { workspaceId, ...(workspaceAccess ? { workspaceAccess, workspacePassDays } : {}) }
         : projectIds && projectIds.length > 0
         ? { projectIds }
         : { projectId };
@@ -156,8 +160,8 @@ function CheckoutPaymentModalBody({
             } else if (workspaceId) {
               router.push(
                 ref
-                  ? `/studio/${workspaceId}?reference=${encodeURIComponent(ref)}&unlocked=true`
-                  : `/studio/${workspaceId}?unlocked=true`
+                  ? `/studio/${workspaceId}?reference=${encodeURIComponent(ref)}&${workspaceAccess === "production_pass" ? "production=true" : "unlocked=true"}`
+                  : `/studio/${workspaceId}?${workspaceAccess === "production_pass" ? "production=true" : "unlocked=true"}`
               );
               router.refresh();
             } else {
@@ -202,7 +206,7 @@ function CheckoutPaymentModalBody({
     setIsSubmittingTill(true);
     try {
       const targetPayload = workspaceId
-        ? { workspaceId }
+        ? { workspaceId, ...(workspaceAccess ? { workspaceAccess, workspacePassDays } : {}) }
         : projectIds?.length
         ? { projectIds }
         : { projectId };
@@ -244,7 +248,7 @@ function CheckoutPaymentModalBody({
         attempts += 1;
         try {
           const qs = workspaceId
-            ? `workspaceId=${encodeURIComponent(workspaceId)}`
+            ? `workspaceId=${encodeURIComponent(workspaceId)}${workspaceAccess ? `&workspaceAccess=${encodeURIComponent(workspaceAccess)}${workspacePassDays ? `&workspacePassDays=${workspacePassDays}` : ""}` : ""}`
             : `checkoutRequestId=${encodeURIComponent(checkoutId)}${
                 orderIds.length ? `&orderIds=${encodeURIComponent(orderIds.join(","))}` : ""
               }${needsGuestEmail ? `&email=${encodeURIComponent(trimmedEmail)}` : ""}`;
@@ -255,7 +259,7 @@ function CheckoutPaymentModalBody({
             setStkWaitingMessage(null);
             onClose();
             if (workspaceId) {
-              router.push(`/studio/${workspaceId}?unlocked=true`);
+              router.push(`/studio/${workspaceId}?${workspaceAccess === "production_pass" ? "production=true" : "unlocked=true"}`);
             } else if (onPaystackSuccess) {
               onPaystackSuccess(`MPESA_STK_${checkoutId}`);
             } else {

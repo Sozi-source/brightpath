@@ -180,9 +180,6 @@ export async function createWorkspace(formData: FormData) {
   }
 
   const isAdminMaster = existingProfile?.role === "admin";
-  if (workspaceMode === "production" && !isAdminMaster) {
-    throw new Error("Students start in Sandbox. Upgrade this workspace to Production after creating it.");
-  }
   if (!isAdminMaster && !admissionNumber) {
     throw new Error("Student admission / registration number is required by your TVET College or KMTC.");
   }

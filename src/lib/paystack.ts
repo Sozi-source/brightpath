@@ -1,7 +1,17 @@
 import crypto from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getProductionPassPlan } from "@/lib/productionPassPlans";
 
 export const WORKSPACE_EXPORT_FEE_KES = 350;
+
+export { getProductionPassPlan } from "@/lib/productionPassPlans";
+
+export function hasActiveProductionAccess(
+  accessPlan: string | null | undefined,
+  accessExpiresAt: string | null | undefined
+): boolean {
+  return accessPlan === "legacy" || Boolean(accessPlan === "production_pass" && accessExpiresAt && Date.parse(accessExpiresAt) > Date.now());
+}
 
 export function normalizeCheckoutEmail(raw: string | null | undefined): string | null {
   const email = (raw || "").trim().toLowerCase();
@@ -394,6 +404,114 @@ export async function unlockWorkspaceExport(
       success: false,
       error: err instanceof Error ? err.message : "Failed to unlock workspace",
     };
+  }
+}
+
+/** Activate or extend a paid Production pass after server-side payment verification. */
+export async function activateWorkspaceProductionPass(
+  workspaceId: string,
+  days: number,
+  reference?: string
+): Promise<{ success: boolean; error?: string; expiresAt?: string }> {
+  const plan = getProductionPassPlan(days);
+  if (!plan) return { success: false, error: "Invalid Production pass." };
+
+  try {
+    const adminClient = createAdminClient();
+    const { data: workspace, error: workspaceError } = await adminClient
+      .from("project_workspaces")
+      .select("id, workspace_mode, access_expires_at, business_plan_specs")
+      .eq("id", workspaceId)
+      .maybeSingle();
+
+    if (workspaceError || !workspace) {
+      return { success: false, error: "Workspace not found." };
+    }
+
+    const currentSpecs = (workspace.business_plan_specs as Record<string, unknown>) || {};
+    if (reference && currentSpecs.production_pass_reference === reference) {
+      return { success: true, expiresAt: workspace.access_expires_at || undefined };
+    }
+
+    const now = new Date();
+    const currentExpiry = workspace.access_expires_at ? new Date(workspace.access_expires_at) : null;
+    const start = currentExpiry && currentExpiry.getTime() > now.getTime() ? currentExpiry : now;
+    const expiresAt = new Date(start.getTime() + plan.days * 24 * 60 * 60 * 1000).toISOString();
+
+    const { error: updateError } = await adminClient
+      .from("project_workspaces")
+      .update({
+        workspace_mode: "production",
+        access_plan: "production_pass",
+        access_expires_at: expiresAt,
+        business_plan_specs: {
+          ...currentSpecs,
+          production_pass_reference: reference || null,
+          production_pass_activated_at: now.toISOString(),
+        },
+      })
+      .eq("id", workspaceId);
+
+    if (updateError) return { success: false, error: updateError.message };
+
+    if (reference) {
+      await adminClient
+        .from("workspace_access_orders")
+        .update({ status: "paid", paid_at: now.toISOString() })
+        .eq("payment_reference", reference)
+        .eq("status", "pending");
+    }
+
+    return { success: true, expiresAt };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Failed to activate Production access." };
+  }
+}
+
+/** Verify and activate a Production pass returned from Paystack. */
+export async function verifyWorkspaceProductionPassWithPaystack(
+  reference: string,
+  workspaceId: string
+): Promise<{ success: boolean; error?: string }> {
+  const secret = getPaystackSecretKey();
+  if (!secret) {
+    if (process.env.NODE_ENV !== "production") {
+      return (await activateWorkspaceProductionPass(workspaceId, 30, reference)).success
+        ? { success: true }
+        : { success: false, error: "Could not activate the development pass." };
+    }
+    return { success: false, error: "Paystack secret key not configured." };
+  }
+
+  try {
+    const res = await fetch(
+      `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
+      { headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" }, cache: "no-store" }
+    );
+    const json = await res.json();
+    if (!json.status || !json.data) return { success: false, error: json.message || "Paystack verification failed." };
+
+    const data = json.data;
+    if (String(data.status).toLowerCase() !== "success") {
+      return { success: false, error: `Paystack status was ${data.status}` };
+    }
+    if (String(data.currency ?? "").toUpperCase() !== "KES") {
+      return { success: false, error: "Currency mismatch: expected KES." };
+    }
+
+    const metadata = (data.metadata || {}) as Record<string, unknown>;
+    const plan = getProductionPassPlan(metadata.pass_days as number | string | undefined);
+    if (metadata.type !== "workspace_production_pass" || metadata.workspace_id !== workspaceId || !plan) {
+      return { success: false, error: "Transaction does not match this Production pass." };
+    }
+    if (Number(data.amount ?? 0) < plan.amountKes * 100) {
+      return { success: false, error: `Underpaid: expected KES ${plan.amountKes}.` };
+    }
+
+    const activated = await activateWorkspaceProductionPass(workspaceId, plan.days, reference);
+    return activated.success ? { success: true } : { success: false, error: activated.error };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Failed to verify Production payment." };
   }
 }
 

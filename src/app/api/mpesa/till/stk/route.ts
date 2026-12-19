@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizeCheckoutEmail } from "@/lib/paystack";
+import { getProductionPassPlan } from "@/lib/paystack";
 import {
   buildDarajaCallbackUrl,
   getPublicTillConfig,
@@ -11,10 +12,12 @@ import {
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
-  const { projectId, projectIds, workspaceId, phone: rawPhone, email: rawEmail } = body as {
+  const { projectId, projectIds, workspaceId, workspaceAccess, workspacePassDays, phone: rawPhone, email: rawEmail } = body as {
     projectId?: string;
     projectIds?: string[];
     workspaceId?: string;
+    workspaceAccess?: "production_pass";
+    workspacePassDays?: number;
     phone?: string;
     email?: string;
   };
@@ -61,7 +64,7 @@ export async function POST(request: NextRequest) {
 
     const { data: workspace } = await adminClient
       .from("project_workspaces")
-      .select("id, student_id, business_plan_specs")
+      .select("id, student_id, workspace_mode, access_expires_at, business_plan_specs")
       .eq("id", workspaceId)
       .maybeSingle();
 
@@ -70,6 +73,56 @@ export async function POST(request: NextRequest) {
     }
     if (workspace.student_id !== user.id) {
       return NextResponse.json({ error: "Unauthorized." }, { status: 403 });
+    }
+
+    if (workspaceAccess === "production_pass") {
+      const plan = getProductionPassPlan(workspacePassDays);
+      if (!plan) return NextResponse.json({ error: "Select a valid Production pass." }, { status: 400 });
+      const currentExpiry = (workspace as { access_expires_at?: string | null }).access_expires_at;
+      if (currentExpiry && new Date(currentExpiry).getTime() > Date.now()) {
+        return NextResponse.json({ alreadyUnlocked: true });
+      }
+
+      try {
+        const stk = await initiateDarajaTillStkPush({
+          phone254,
+          amountKes: plan.amountKes,
+          accountReference: `PROD_${workspaceId.replace(/-/g, "").slice(0, 8)}`,
+          description: `Production ${plan.label} pass`,
+          callbackUrl,
+        });
+
+        const currentSpecs = (workspace.business_plan_specs as Record<string, unknown>) || {};
+        const accessReference = `MPESA_STK_${stk.checkoutRequestId}`;
+        const { error: accessOrderError } = await adminClient.from("workspace_access_orders").insert({
+          workspace_id: workspaceId,
+          student_id: user.id,
+          access_mode: "production",
+          pass_days: plan.days,
+          amount_kes: plan.amountKes,
+          payment_method: "mpesa_stk",
+          payment_reference: accessReference,
+          status: "pending",
+        });
+        if (accessOrderError) return NextResponse.json({ error: accessOrderError.message || "Could not create access order." }, { status: 500 });
+
+        await adminClient.from("project_workspaces").update({
+          business_plan_specs: {
+            ...currentSpecs,
+            production_pass_request: {
+              checkout_request_id: stk.checkoutRequestId,
+              amount_kes: plan.amountKes,
+              pass_days: plan.days,
+              status: "pending",
+              submitted_at: new Date().toISOString(),
+            },
+          },
+        }).eq("id", workspaceId);
+
+        return NextResponse.json({ success: true, checkoutRequestId: stk.checkoutRequestId, customerMessage: stk.customerMessage, amountKes: plan.amountKes });
+      } catch (err) {
+        return NextResponse.json({ error: err instanceof Error ? err.message : "STK push failed." }, { status: 502 });
+      }
     }
 
     const currentSpecs = (workspace.business_plan_specs as Record<string, unknown>) || {};

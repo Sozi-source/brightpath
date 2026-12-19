@@ -4,16 +4,20 @@ import {
   getPaystackSecretKey,
   normalizeCheckoutEmail,
   unlockWorkspaceExport,
+  activateWorkspaceProductionPass,
+  getProductionPassPlan,
 } from "@/lib/paystack";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
-  const { projectId, projectIds, workspaceId, email: rawEmail } = body as {
+  const { projectId, projectIds, workspaceId, email: rawEmail, workspaceAccess, workspacePassDays } = body as {
     projectId?: string;
     projectIds?: string[];
     workspaceId?: string;
     email?: string;
+    workspaceAccess?: "production_pass";
+    workspacePassDays?: number;
   };
 
   const supabase = await createClient();
@@ -68,6 +72,64 @@ export async function POST(request: NextRequest) {
     }
     if (workspace.student_id !== user.id) {
       return NextResponse.json({ error: "Unauthorized to unlock this workspace." }, { status: 403 });
+    }
+
+    if (workspaceAccess === "production_pass") {
+      const plan = getProductionPassPlan(workspacePassDays);
+      if (!plan) return NextResponse.json({ error: "Select a valid Production pass." }, { status: 400 });
+
+      const { data: accessWorkspace } = await supabase
+        .from("project_workspaces")
+        .select("access_expires_at, workspace_mode")
+        .eq("id", workspaceId)
+        .maybeSingle();
+      const activeExpiry = accessWorkspace?.access_expires_at ? new Date(accessWorkspace.access_expires_at) : null;
+      if (accessWorkspace?.workspace_mode === "production" && activeExpiry && activeExpiry.getTime() > Date.now()) {
+        return NextResponse.json({ alreadyUnlocked: true, authorization_url: `${siteUrl}/studio/${workspaceId}?production=true` });
+      }
+
+      const productionReference = `BP_PROD_${workspaceId.replace(/-/g, "").slice(0, 8)}_${Date.now()}`;
+      const adminClient = createAdminClient();
+      const { error: accessOrderError } = await adminClient.from("workspace_access_orders").insert({
+        workspace_id: workspaceId,
+        student_id: user.id,
+        access_mode: "production",
+        pass_days: plan.days,
+        amount_kes: plan.amountKes,
+        payment_method: "paystack",
+        payment_reference: productionReference,
+        status: "pending",
+      });
+      if (accessOrderError) return NextResponse.json({ error: accessOrderError.message || "Could not create access order." }, { status: 500 });
+
+      if (!paystackKey) {
+        if (process.env.NODE_ENV !== "production") {
+          await activateWorkspaceProductionPass(workspaceId, plan.days, productionReference);
+          return NextResponse.json({ authorization_url: `${siteUrl}/studio/${workspaceId}?production=true&dev=true`, reference: productionReference, amountKes: plan.amountKes });
+        }
+        return NextResponse.json({ error: "Payment gateway is not configured yet.", reference: productionReference, amountKes: plan.amountKes }, { status: 503 });
+      }
+
+      const productionPayload: Record<string, unknown> = {
+        email,
+        amount: Math.round(plan.amountKes * 100),
+        currency: "KES",
+        reference: productionReference,
+        callback_url: `${siteUrl}/studio/${workspaceId}?reference=${productionReference}&production=true`,
+        metadata: { type: "workspace_production_pass", workspace_id: workspaceId, student_id: user.id, pass_days: plan.days, pass_id: plan.id },
+      };
+      try {
+        const res = await fetch("https://api.paystack.co/transaction/initialize", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${paystackKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify(productionPayload),
+        });
+        const data = await res.json();
+        if (!data.status) return NextResponse.json({ error: data.message || "Paystack initialization failed." }, { status: 502 });
+        return NextResponse.json({ authorization_url: data.data.authorization_url, access_code: data.data.access_code, reference: productionReference });
+      } catch (err: unknown) {
+        return NextResponse.json({ error: err instanceof Error ? err.message : "Paystack service unavailable" }, { status: 502 });
+      }
     }
 
     const currentSpecs = (workspace.business_plan_specs as Record<string, unknown>) || {};

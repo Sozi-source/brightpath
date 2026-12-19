@@ -7,7 +7,7 @@ import {
   queryDarajaStkPushStatus,
   verifyDarajaCallbackToken,
 } from "@/lib/mpesaTill";
-import { WORKSPACE_EXPORT_FEE_KES } from "@/lib/paystack";
+import { activateWorkspaceProductionPass, WORKSPACE_EXPORT_FEE_KES } from "@/lib/paystack";
 
 interface CallbackMetadataItem {
   Name?: string;
@@ -88,6 +88,20 @@ export async function POST(request: NextRequest) {
           })
           .eq("id", failedWs.id);
       }
+      const productionReq = specs.production_pass_request as Record<string, unknown> | undefined;
+      if (productionReq?.status === "pending" && productionReq.checkout_request_id === checkoutRequestId) {
+        await adminClient.from("project_workspaces").update({
+          business_plan_specs: {
+            ...specs,
+            production_pass_request: {
+              ...productionReq,
+              status: "rejected",
+              failure_reason: stk.ResultDesc || "Payment cancelled or failed.",
+              reviewed_at: new Date().toISOString(),
+            },
+          },
+        }).eq("id", failedWs.id);
+      }
     }
 
     return NextResponse.json({ ResultCode: 0, ResultDesc: "Accepted" });
@@ -128,6 +142,34 @@ export async function POST(request: NextRequest) {
   }
 
   // 2. Check matching workspace export unlock request
+  const { data: productionWorkspaces } = await adminClient
+    .from("project_workspaces")
+    .select("id, business_plan_specs")
+    .filter("business_plan_specs->production_pass_request->>checkout_request_id", "eq", checkoutRequestId)
+    .limit(1);
+
+  const productionWorkspace = productionWorkspaces?.[0];
+  if (productionWorkspace) {
+    const specs = (productionWorkspace.business_plan_specs as Record<string, unknown>) || {};
+    const productionReq = specs.production_pass_request as { amount_kes?: number; pass_days?: number; status?: string } | undefined;
+    if (productionReq?.status === "pending" && paidAmount >= Number(productionReq.amount_kes || 0)) {
+      const activated = await activateWorkspaceProductionPass(
+        productionWorkspace.id,
+        Number(productionReq.pass_days || 30),
+        receiptCode ? formatTillOrderReference(receiptCode) : stkRefPrefix
+      );
+      if (activated.success) {
+        await adminClient.from("project_workspaces").update({
+          business_plan_specs: {
+            ...specs,
+            production_pass_request: { ...productionReq, status: "approved", reviewed_at: new Date().toISOString() },
+          },
+        }).eq("id", productionWorkspace.id);
+      }
+    }
+    return NextResponse.json({ ResultCode: 0, ResultDesc: "Accepted" });
+  }
+
   if (paidAmount >= WORKSPACE_EXPORT_FEE_KES) {
     const { data: workspaces } = await adminClient
       .from("project_workspaces")
