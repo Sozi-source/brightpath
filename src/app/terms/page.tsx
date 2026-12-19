@@ -5,205 +5,153 @@ import { LegalPageShell, LEGAL_LAST_UPDATED, type LegalTocItem } from "@/compone
 export const metadata: Metadata = {
   title: "Terms of Service",
   description:
-    "Terms of Service for TVET Hub (operated by Clarix Innovators), governing marketplace purchases, Project Studio, and author uploads.",
-  alternates: {
-    canonical: "/terms",
-  },
+    "BrightPath Terms of Service for digital learning resources, Project Studio, institutional workspaces, payments, and publishing.",
+  alternates: { canonical: "/terms" },
 };
 
 const TOC: LegalTocItem[] = [
-  { id: "acceptance", label: "Acceptance & Eligibility" },
-  { id: "the-service", label: "The Service & Lifetime Access" },
-  { id: "licence-integrity", label: "Licence, Restrictions & Academic Integrity" },
-  { id: "author-terms", label: "Seller & Author Terms" },
-  { id: "refund-policy", label: "Refund Policy" },
-  { id: "ip-takedown", label: "Intellectual Property & Takedowns" },
-  { id: "disclaimers-liability", label: "Disclaimers & Limitation of Liability" },
-  { id: "governing-law", label: "Termination, Governing Law & Contact" },
+  { id: "agreement", label: "Agreement & Definitions" },
+  { id: "eligibility-accounts", label: "Eligibility & Accounts" },
+  { id: "service-scope", label: "Services & Workspaces" },
+  { id: "orders-payments", label: "Orders & Payments" },
+  { id: "digital-licence", label: "Digital Content Licence" },
+  { id: "studio-integrity", label: "Studio & Academic Integrity" },
+  { id: "publishing", label: "Publishing & Seller Terms" },
+  { id: "acceptable-use", label: "Acceptable Use" },
+  { id: "ip-notices", label: "Intellectual Property & Notices" },
+  { id: "refunds", label: "Refunds & Consumer Rights" },
+  { id: "disclaimers", label: "Disclaimers & Liability" },
+  { id: "termination-law", label: "Suspension, Law & Contact" },
 ];
+
+const linkClass = "font-semibold text-indigo-700 hover:underline";
 
 export default function TermsOfServicePage() {
   return (
-    <LegalPageShell
-      title="Terms of Service"
-      badge="Terms & Conditions"
-      lastUpdated={LEGAL_LAST_UPDATED}
-      toc={TOC}
-    >
+    <LegalPageShell title="Terms of Service" badge="Platform terms" lastUpdated={LEGAL_LAST_UPDATED} toc={TOC}>
+      <p className="text-base leading-7 text-slate-800">
+        These Terms of Service form the agreement between you and <strong>Clarix Innovators</strong>,
+        trading as BrightPath, for use of the BrightPath website, Resource Store, Digital Library,
+        Project Studio, institutional workspaces, publishing tools, and support services.
+      </p>
       <p>
-        These Terms of Service govern your use of <strong>TVET Hub</strong>{" "}
-        (<strong>https://www.tvethub.co.ke</strong>), operated by{" "}
-        <strong>Clarix Innovators</strong> (Business Registration No.{" "}
-        <strong>BN-36SMPL5P</strong>, Nairobi, Kenya). By creating an account, browsing, or
-        purchasing materials, you form a binding electronic agreement under the{" "}
-        <strong>Kenya Information and Communications Act (Cap. 411A)</strong> and agree to these
-        terms and our{" "}
-        <Link href="/privacy" className="font-semibold text-[#092B68] hover:underline">
-          Privacy Policy
-        </Link>
-        .
+        By creating an account, accessing a workspace, placing an order, uploading content, or using
+        a BrightPath feature, you agree to these Terms and the{" "}
+        <Link href="/privacy" className={linkClass}>Privacy Policy</Link>. If you use BrightPath for
+        an institution, these Terms also apply to your individual use alongside any separate written
+        agreement between BrightPath and that institution.
       </p>
 
-      <section id="acceptance" className="space-y-2 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">
-          1. Acceptance, Eligibility &amp; Account Security
-        </h2>
-        <p>
-          You must provide accurate information when registering and keep your login credentials
-          secure. You are responsible for all activity under your account. Users under 18 may only
-          use TVET Hub with a parent or guardian&apos;s consent. Trainer/supervisor accounts require
-          administrator approval before access is enabled.
-        </p>
+      <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-4 text-sm text-slate-700">
+        <p className="font-semibold text-slate-900">Important academic-use notice</p>
+        <p className="mt-1">BrightPath resources and AI-assisted features support learning and drafting. They are not a promise of examination results and must not be submitted as another person&apos;s original work.</p>
+      </div>
+
+      <section id="agreement" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">1. Agreement and definitions</h2>
+        <p><strong>BrightPath</strong> means the services operated by Clarix Innovators. <strong>Content</strong> means documents, text, images, data, prompts, feedback, and other material made available through or submitted to the services. <strong>Digital Product</strong> means a resource or file listed in the Resource Store. <strong>Workspace</strong> means a project, course, institution, or review environment created or administered through BrightPath.</p>
+        <p>These Terms, any product-specific terms shown before purchase, and any signed institutional or seller agreement together form the applicable agreement. If there is a conflict, the more specific written agreement controls for that service.</p>
       </section>
 
-      <section id="the-service" className="space-y-2 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">
-          2. The Service, Payments &amp; Lifetime Access
-        </h2>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>
-            TVET Hub is an online marketplace and study workspace where TVET and diploma students
-            can purchase and instantly download verified study materials (research projects,
-            business plans, past papers, and lecture notes) as Word (.docx) or PDF files.
-          </li>
-          <li>
-            All prices are listed in <strong>Kenyan Shillings (KES)</strong> and processed
-            securely through <strong>Paystack</strong>.
-          </li>
-          <li>
-            Once payment is confirmed, you receive instant digital delivery in your Library with{" "}
-            <strong>lifetime access</strong> to re-download the purchased material for your personal
-            study use, provided your account remains in good standing.
-          </li>
+      <section id="eligibility-accounts" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">2. Eligibility and accounts</h2>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>You must provide accurate, current information and update it when it changes.</li>
+          <li>You are responsible for protecting your password, authentication method, and account activity. Do not share credentials.</li>
+          <li>Users under 18 may use BrightPath only with parent, guardian, or institution involvement and consent where required.</li>
+          <li>Trainer, supervisor, publisher, and administrator access may require identity, role, institution, or payout verification.</li>
+          <li>Tell us promptly through <a href="mailto:codepro.source@gmail.com" className={linkClass}>codepro.source@gmail.com</a> if you suspect unauthorised access.</li>
         </ul>
       </section>
 
-      <section id="licence-integrity" className="space-y-2 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">
-          3. Licence, Restrictions &amp; Academic Integrity
-        </h2>
-        <p>
-          Purchasing a resource grants you a personal, non-exclusive, non-transferable,
-          non-commercial licence for your own study and reference. You must <strong>not</strong>:
-        </p>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>Resell, redistribute, upload, or share purchased files publicly or with others.</li>
-          <li>Share your account login with other users.</li>
-          <li>
-            Submit purchased reference projects or business plans word-for-word as your own
-            original examination work.
-          </li>
-        </ul>
-        <p>
-          <strong>Academic Integrity Warning:</strong> All projects and guides are provided strictly
-          as study references and structural examples. You are solely responsible for conducting
-          your own original work and following your institution&apos;s and examining body&apos;s rules
-          on plagiarism.
-        </p>
+      <section id="service-scope" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">3. Services and workspaces</h2>
+        <p>BrightPath may provide digital learning resources, guided project planning, document personalisation, AI-assisted drafting, supervisor review workflows, library access, publishing tools, payment processing, and institutional administration. Features may vary by role, plan, institution, location, or release stage.</p>
+        <p>We may modify, suspend, or discontinue a feature for security, maintenance, legal, operational, or product reasons. We will take reasonable steps to preserve saved work and communicate material service changes where practical.</p>
+        <p>Institutional administrators may configure workspace access, review permissions, deadlines, and retention settings. If you join an institution-managed workspace, those settings may allow authorised staff to view relevant submissions, progress, feedback, and activity.</p>
       </section>
 
-      <section id="author-terms" className="space-y-2 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">
-          4. Seller &amp; Author Terms
-        </h2>
-        <p>
-          Authors or trainers who upload or publish materials to TVET Hub confirm that:
-        </p>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>They own or hold all necessary rights to publish the uploaded content.</li>
-          <li>The material is original, lawful, and not plagiarised or infringing.</li>
-          <li>
-            TVET Hub may review, edit metadata, reject, or remove any listing at its discretion.
-          </li>
-          <li>
-            <strong>Revenue &amp; Payouts:</strong> Approved authors and trainers earn their
-            applicable share of net sales (after payment-processing fees) as communicated during
-            author onboarding or in their trainer agreement, subject to verification of completed
-            orders.
-          </li>
+      <section id="orders-payments" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">4. Orders and payments</h2>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>Prices are shown in Kenyan Shillings unless the checkout page states otherwise. Applicable taxes, fees, or delivery conditions will be shown before confirmation where required.</li>
+          <li>An order is accepted when payment is confirmed and BrightPath makes the Digital Product available in your Library or provides the stated delivery method.</li>
+          <li>Payments are processed by third-party payment providers. BrightPath does not store full card numbers, CVV values, or M-Pesa PINs.</li>
+          <li>You must not use a payment method without authority or attempt to reverse, manipulate, or duplicate a transaction fraudulently.</li>
+          <li>We may hold or cancel an order where payment is disputed, fraudulent, duplicated, technically invalid, or subject to a legal restriction.</li>
         </ul>
       </section>
 
-      <section id="refund-policy" className="space-y-2 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">
-          5. Refund Policy
-        </h2>
-        <p>
-          Because products are instant digital downloads, all completed sales are generally final.
-          However, we will consider a full refund or replacement if:
-        </p>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>You were charged twice (duplicate charge) for the same item.</li>
-          <li>Payment succeeded on Paystack but the item failed to unlock in your Library.</li>
-          <li>The downloaded file is corrupted, unreadable, or materially different from its listing.</li>
+      <section id="digital-licence" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">5. Digital content licence</h2>
+        <p>Unless a listing or written agreement says otherwise, a completed purchase grants you a personal, limited, non-exclusive, non-transferable, non-sublicensable licence to access and use the Digital Product for your own study, reference, and lawful internal learning purposes.</p>
+        <p>You must not:</p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>resell, redistribute, publicly post, upload to a file-sharing service, or provide the file to another person;</li>
+          <li>remove copyright, attribution, watermark, access-control, or licensing information;</li>
+          <li>use a Digital Product to train a competing commercial dataset or automated service without written permission;</li>
+          <li>misrepresent a reference resource as your own original work; or</li>
+          <li>circumvent access controls, scrape the catalogue, or use automation to copy or overload the service.</li>
         </ul>
-        <p>
-          Refund requests must be emailed to{" "}
-          <a href="mailto:codepro.source@gmail.com" className="font-semibold text-[#092B68] hover:underline">
-            codepro.source@gmail.com
-          </a>{" "}
-          within <strong>7 days</strong> of purchase, including your email address and Paystack
-          transaction reference, in line with applicable provisions of the{" "}
-          <strong>Consumer Protection Act, 2012 (No. 46 of 2012)</strong>.
-        </p>
+        <p>Library access is intended to continue for the life of the service and while your account remains in good standing, subject to legal, security, provider, or operational limitations. We may provide a reasonable alternative where a product must be withdrawn.</p>
       </section>
 
-      <section id="ip-takedown" className="space-y-2 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">
-          6. Intellectual Property &amp; Copyright Takedowns
-        </h2>
-        <p>
-          All platform branding, software, and original TVET Hub content are protected under the{" "}
-          <strong>Copyright Act (Cap. 130, Laws of Kenya)</strong> and belong to Clarix Innovators
-          or their respective authors. If you believe a listing infringes your copyright, send a
-          takedown notice under the Copyright Act to{" "}
-          <a href="mailto:codepro.source@gmail.com" className="font-semibold text-[#092B68] hover:underline">
-            codepro.source@gmail.com
-          </a>{" "}
-          with the listing URL, proof of ownership, and your contact details so we can investigate
-          and remove infringing material promptly.
-        </p>
+      <section id="studio-integrity" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">6. Project Studio and academic integrity</h2>
+        <p>You retain ownership of original content you submit, subject to rights belonging to others. You grant BrightPath a limited, worldwide, non-exclusive licence to host, reproduce, format, transmit, back up, analyse for safety, and display that content only as needed to provide, secure, support, and improve the requested service.</p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>You are responsible for the accuracy, legality, originality, citations, permissions, and assessment suitability of your work.</li>
+          <li>AI output can be incomplete, inaccurate, biased, or similar to existing wording. Review it, verify sources, and follow your institution&apos;s academic rules.</li>
+          <li>Do not upload confidential records, examination papers subject to restrictions, or personal data about another person without lawful authority.</li>
+          <li>BrightPath may limit or disable a feature to protect users, content owners, institutions, or the service.</li>
+        </ul>
       </section>
 
-      <section id="disclaimers-liability" className="space-y-2 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">
-          7. Disclaimers &amp; Limitation of Liability
-        </h2>
-        <p>
-          Study materials are provided &ldquo;as is&rdquo; for educational assistance. TVET Hub
-          does not guarantee specific examination grades or assessment outcomes, and is{" "}
-          <strong>
-            not affiliated with or endorsed by any TVET college or examining body
-          </strong>.
-        </p>
-        <p>
-          To the maximum extent permitted by Kenyan law, Clarix Innovators is not liable for
-          indirect or consequential damages, and our total liability for any claim related to a
-          purchase is limited to the amount you paid for that item.
-        </p>
+      <section id="publishing" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">7. Publishing and seller terms</h2>
+        <p>If you submit content for publication, you represent that you own or control the necessary rights and have obtained all required permissions. Your content must be accurate in its description, lawful, non-infringing, non-deceptive, and free from malware or hidden tracking.</p>
+        <p>You grant BrightPath a non-exclusive licence to host, reproduce, format, promote, sell, deliver, and administer the published content for the marketplace and related services. You remain responsible for third-party rights, licences, taxes, disclosures, and claims arising from your content.</p>
+        <p>We may review, refuse, edit metadata for clarity, suspend, delist, or remove content when it violates these Terms, a seller agreement, law, a rights-holder request, quality standards, or marketplace integrity requirements. Payouts are subject to the applicable seller terms, completed orders, refunds, chargebacks, verification, and payment-provider deductions.</p>
       </section>
 
-      <section id="governing-law" className="space-y-2 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">
-          8. Suspension, Governing Law &amp; Contact
-        </h2>
-        <p>
-          We may suspend or terminate accounts that violate these terms (such as file
-          redistribution or payment fraud). We may update these Terms of Service by posting a new
-          &ldquo;Last updated&rdquo; date on this page.
-        </p>
-        <p>
-          These terms are governed by the laws of the <strong>Republic of Kenya</strong>, and any
-          disputes shall be resolved in the courts of Kenya in Nairobi after good-faith efforts to
-          resolve the matter amicably.
-        </p>
-        <p>
-          <strong>Contact:</strong> Clarix Innovators (trading as TVET Hub) · Reg. No. BN-36SMPL5P ·
-          Nairobi, Kenya ·{" "}
-          <a href="mailto:codepro.source@gmail.com" className="font-semibold text-[#092B68] hover:underline">
-            codepro.source@gmail.com
-          </a>
-        </p>
+      <section id="acceptable-use" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">8. Acceptable use</h2>
+        <p>You must not use BrightPath to:</p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>break the law, infringe rights, impersonate a person, or misrepresent an institution;</li>
+          <li>harass, threaten, exploit, discriminate against, or expose another person;</li>
+          <li>upload malware, credentials, confidential data, unlawful content, or material that violates an assessment restriction;</li>
+          <li>probe, scan, reverse engineer, disrupt, overload, or bypass the service or its security controls;</li>
+          <li>scrape personal data, catalogue content, prices, or user activity without written authorisation; or</li>
+          <li>use the service for unauthorised commercial resale, spam, fraud, or automated account creation.</li>
+        </ul>
+      </section>
+
+      <section id="ip-notices" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">9. Intellectual property and notices</h2>
+        <p>BrightPath software, brand assets, interface design, documentation, and original platform materials belong to Clarix Innovators or their licensors. Except for the limited rights expressly granted in these Terms, no intellectual-property right is transferred to you.</p>
+        <p>If you believe content infringes your copyright or another right, email <a href="mailto:codepro.source@gmail.com" className={linkClass}>codepro.source@gmail.com</a> with your identity and contact details, the work or right concerned, the exact listing or URL, a description of the alleged infringement, and evidence of authority. We may remove or restrict access while we investigate and may notify the uploader.</p>
+      </section>
+
+      <section id="refunds" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">10. Refunds and consumer rights</h2>
+        <p>Digital Products are normally delivered immediately, so a completed sale is generally final once access has been provided. This does not remove rights that cannot lawfully be excluded under the Kenya Consumer Protection Act, 2012 or other applicable law.</p>
+        <p>Contact <a href="mailto:codepro.source@gmail.com" className={linkClass}>codepro.source@gmail.com</a> within 7 days where payment was duplicated, payment succeeded but access was not provided, a file is corrupt or unreadable, or the product is materially different from its listing. Include the account email, order details, and payment reference. We may offer repair, replacement, credit, or a refund after verification. Chargeback abuse, fraud, or unauthorised use may result in account restrictions.</p>
+      </section>
+
+      <section id="disclaimers" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">11. Disclaimers and liability</h2>
+        <p>BrightPath is provided on an as-available basis. We do not guarantee uninterrupted access, a specific examination grade, employment outcome, institutional approval, AI accuracy, citation completeness, or that every resource is suitable for your course or assessment.</p>
+        <p>To the maximum extent permitted by law, BrightPath is not liable for indirect, incidental, special, consequential, or loss-of-profit damages arising from use of the service. For a paid Digital Product, our aggregate liability for a claim is limited to the amount paid for that product. Nothing in these Terms excludes liability or consumer rights that cannot legally be excluded.</p>
+        <p>You are responsible for content and actions taken through your account. Where permitted by law, you agree to reimburse reasonable losses and costs caused by your unlawful content, fraud, infringement, or material breach of these Terms.</p>
+      </section>
+
+      <section id="termination-law" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">12. Suspension, governing law, and contact</h2>
+        <p>We may suspend or terminate access where necessary to prevent harm, investigate abuse, protect the service, comply with law, address non-payment, or respond to a material breach. Where reasonable, we will provide notice and an opportunity to resolve the issue. Provisions concerning payment, licences, intellectual property, confidentiality, liability, disputes, and records survive termination.</p>
+        <p>These Terms are governed by the laws of the Republic of Kenya. We will first try to resolve a dispute in good faith through written notice and discussion. If it cannot be resolved, the courts of Kenya will have jurisdiction, subject to any mandatory consumer or institutional forum required by law.</p>
+        <p><strong>Contact:</strong> Clarix Innovators, trading as BrightPath, Business Registration No. BN-36SMPL5P, Nairobi, Kenya. Email <a href="mailto:codepro.source@gmail.com" className={linkClass}>codepro.source@gmail.com</a>.</p>
+        <p>We may update these Terms by posting a revised version with a new last-updated date. Material changes will be communicated through the service or another reasonable channel where required.</p>
       </section>
     </LegalPageShell>
   );

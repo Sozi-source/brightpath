@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { ArrowLeft } from "lucide-react";
 
-export const LEGAL_LAST_UPDATED = "November 17, 2026";
+export const LEGAL_LAST_UPDATED = "December 19, 2026";
 
 export interface LegalTocItem {
   id: string;
@@ -27,23 +27,27 @@ export function LegalPageShell({
   return (
     <div className="min-h-screen flex flex-col bg-[#f4f7fb] text-slate-900">
       <header className="border-b border-slate-200 bg-white">
+        <div className="flex h-1.5 w-full" aria-hidden="true">
+          <div className="w-[60%] bg-blue-600" />
+          <div className="w-[40%] bg-amber-400" />
+        </div>
         <div className="mx-auto flex h-16 max-w-[1500px] items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link href="/" className="inline-flex items-center">
             <BrandLogo size="sm" />
           </Link>
           <nav className="flex items-center gap-4 text-xs font-semibold">
-            <Link href="/projects" className="hidden sm:inline text-slate-600 hover:text-[#092B68]">
-              Marketplace
+            <Link href="/projects" className="hidden sm:inline text-slate-600 hover:text-indigo-700">
+              Resource Store
             </Link>
-            <Link href="/privacy" className="text-slate-600 hover:text-[#092B68]">
+            <Link href="/privacy" className="text-slate-600 hover:text-indigo-700">
               Privacy
             </Link>
-            <Link href="/terms" className="text-slate-600 hover:text-[#092B68]">
+            <Link href="/terms" className="text-slate-600 hover:text-indigo-700">
               Terms
             </Link>
             <Link
               href="/login"
-              className="rounded-lg bg-[#092B68] px-4 py-2 text-sm font-semibold text-white hover:bg-[#07204f] transition-colors"
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 transition-colors"
             >
               Sign In
             </Link>
@@ -73,7 +77,7 @@ export function LegalPageShell({
                   <li key={item.id}>
                     <a
                       href={`#${item.id}`}
-                      className="block rounded-md px-2 py-1 hover:bg-slate-50 hover:text-[#092B68] transition-colors"
+                      className="block rounded-md px-2 py-1 hover:bg-indigo-50 hover:text-indigo-700 transition-colors"
                     >
                       {idx + 1}. {item.label}
                     </a>
@@ -84,17 +88,21 @@ export function LegalPageShell({
           )}
 
           <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+            <div className="flex h-1.5 w-full" aria-hidden="true">
+              <div className="w-[60%] bg-blue-600" />
+              <div className="w-[40%] bg-amber-400" />
+            </div>
             <div className="p-6 sm:p-8 space-y-8">
               <header className="border-b border-slate-100 pb-5 space-y-2">
-                <span className="inline-flex items-center rounded-md border border-slate-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#092B68]">
+                <span className="inline-flex items-center rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700">
                   {badge}
                 </span>
                 <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
                   {title}
                 </h1>
                 <p className="text-xs text-slate-500">
-                  Last updated: <time dateTime={lastUpdated}>{lastUpdated}</time> · Clarix Innovators
-                  (trading as TVET Hub)
+                  Last updated: <time dateTime={lastUpdated}>{lastUpdated}</time> · BrightPath by
+                  Clarix Innovators
                 </p>
               </header>
 
@@ -106,15 +114,15 @@ export function LegalPageShell({
 
       <footer className="border-t border-slate-200 bg-white py-6 text-xs text-slate-500">
         <div className="mx-auto flex max-w-[1500px] flex-col items-center justify-between gap-3 px-4 sm:flex-row sm:px-6 lg:px-8">
-          <span>© {new Date().getFullYear()} Clarix Innovators (trading as TVET Hub)</span>
+          <span>&copy; {new Date().getFullYear()} BrightPath by Clarix Innovators</span>
           <div className="flex items-center gap-4 font-medium text-slate-600">
-            <Link href="/privacy" className="hover:text-[#092B68]">
+            <Link href="/privacy" className="hover:text-indigo-700">
               Privacy Policy
             </Link>
-            <Link href="/terms" className="hover:text-[#092B68]">
+            <Link href="/terms" className="hover:text-indigo-700">
               Terms of Service
             </Link>
-            <a href="mailto:codepro.source@gmail.com" className="hover:text-[#092B68]">
+            <a href="mailto:codepro.source@gmail.com" className="hover:text-indigo-700">
               codepro.source@gmail.com
             </a>
           </div>

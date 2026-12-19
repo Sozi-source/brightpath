@@ -4,231 +4,150 @@ import { LegalPageShell, LEGAL_LAST_UPDATED, type LegalTocItem } from "@/compone
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "Privacy Policy for TVET Hub (operated by Clarix Innovators) under the Kenya Data Protection Act, 2019.",
-  alternates: {
-    canonical: "/privacy",
-  },
+    "BrightPath Privacy Policy for accounts, digital learning resources, Project Studio, payments, and institutional services.",
+  alternates: { canonical: "/privacy" },
 };
 
 const TOC: LegalTocItem[] = [
-  { id: "who-we-are", label: "Who We Are & Contact" },
-  { id: "data-we-collect", label: "Data We Collect" },
-  { id: "how-we-use-data", label: "How We Use Your Data" },
-  { id: "google-user-data", label: "Google Sign-In & User Data" },
-  { id: "third-party-processors", label: "Third-Party Processors" },
-  { id: "legal-basis-rights", label: "Legal Basis & Your Rights (Kenya DPA)" },
-  { id: "retention-security", label: "Retention, Security & Transfers" },
+  { id: "scope-controller", label: "Scope & Controller" },
+  { id: "data-collected", label: "Information We Collect" },
+  { id: "purposes-bases", label: "Purposes & Lawful Bases" },
+  { id: "accounts-institutions", label: "Accounts & Institutions" },
+  { id: "studio-ai", label: "Project Studio & AI Features" },
+  { id: "sharing-processors", label: "Sharing & Service Providers" },
+  { id: "payments-publishing", label: "Payments & Publishing" },
+  { id: "retention-security", label: "Retention & Security" },
+  { id: "rights-requests", label: "Your Rights & Requests" },
   { id: "children-cookies", label: "Children & Cookies" },
-  { id: "changes-complaints", label: "Changes & Complaints (ODPC)" },
+  { id: "changes-complaints", label: "Changes & Complaints" },
 ];
+
+const linkClass = "font-semibold text-indigo-700 hover:underline";
 
 export default function PrivacyPolicyPage() {
   return (
-    <LegalPageShell
-      title="Privacy Policy"
-      badge="Kenya Data Protection Act, 2019"
-      lastUpdated={LEGAL_LAST_UPDATED}
-      toc={TOC}
-    >
-      <p>
-        This Privacy Policy explains how <strong>Clarix Innovators</strong> (registered in the
-        Republic of Kenya under Business Registration No. <strong>BN-36SMPL5P</strong>, trading as{" "}
-        <strong>TVET Hub</strong> at <strong>https://www.tvethub.co.ke</strong>) collects, uses,
-        stores, and protects your personal data in compliance with the{" "}
-        <strong>Data Protection Act, 2019 (No. 24 of 2019)</strong> and the{" "}
-        <strong>Data Protection (General) Regulations, 2021</strong> of Kenya.
+    <LegalPageShell title="Privacy Policy" badge="Data protection" lastUpdated={LEGAL_LAST_UPDATED} toc={TOC}>
+      <p className="text-base leading-7 text-slate-800">
+        BrightPath is operated by <strong>Clarix Innovators</strong> in Kenya. This policy explains how we collect,
+        use, disclose, retain, and protect personal data when you use the BrightPath website, Resource Store,
+        Digital Library, Project Studio, institutional workspaces, and related support services.
       </p>
 
-      <section id="who-we-are" className="space-y-2 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">
-          1. Who We Are &amp; Contact Details
-        </h2>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>
-            <strong>Data Controller:</strong> Clarix Innovators (trading as TVET Hub)
-          </li>
-          <li>
-            <strong>Business Registration No.:</strong> BN-36SMPL5P (Registration of Business Names Act, Cap. 499, Laws of Kenya)
-          </li>
-          <li>
-            <strong>Location:</strong> Nairobi, Kenya
-          </li>
-          <li>
-            <strong>Email:</strong>{" "}
-            <a href="mailto:codepro.source@gmail.com" className="font-semibold text-[#092B68] hover:underline">
-              codepro.source@gmail.com
-            </a>
-          </li>
+      <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-4 text-sm text-slate-700">
+        <p className="font-semibold text-slate-900">Policy summary</p>
+        <p className="mt-1">We collect the information needed to run secure learning services, deliver digital purchases, support project work, process payments, and meet legal obligations. We do not sell personal data.</p>
+      </div>
+
+      <section id="scope-controller" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">1. Scope and controller</h2>
+        <p>For personal data collected directly through BrightPath, Clarix Innovators is the data controller responsible for determining why and how the data is processed. The platform is intended for post-secondary, TVET, and institutional learning use.</p>
+        <dl className="grid gap-2 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-2">
+          <div><dt className="font-semibold text-slate-500">Controller</dt><dd>Clarix Innovators, trading as BrightPath</dd></div>
+          <div><dt className="font-semibold text-slate-500">Registration</dt><dd>Business Registration No. BN-36SMPL5P</dd></div>
+          <div><dt className="font-semibold text-slate-500">Location</dt><dd>Nairobi, Kenya</dd></div>
+          <div><dt className="font-semibold text-slate-500">Privacy contact</dt><dd><a className={linkClass} href="mailto:codepro.source@gmail.com">codepro.source@gmail.com</a></dd></div>
+        </dl>
+        <p>This policy is intended to operate with the Kenya Data Protection Act, 2019 and the Data Protection (General) Regulations, 2021. Where an institution uses BrightPath for learners, the institution may also be a data controller for information it directs us to process.</p>
+      </section>
+
+      <section id="data-collected" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">2. Information we collect</h2>
+        <ul className="list-disc space-y-2 pl-5">
+          <li><strong>Identity and contact:</strong> name, email address, phone number where provided, profile image, and account identifiers.</li>
+          <li><strong>Academic and institutional:</strong> admission number, course, level, institution, role, supervisor relationship, and workspace membership.</li>
+          <li><strong>Account and security:</strong> authentication records, sign-in method, session information, security events, and support correspondence.</li>
+          <li><strong>Learning and workspace:</strong> drafts, section responses, uploads, prompts, comments, feedback, saved resources, downloads, reviews, and export history.</li>
+          <li><strong>Transactions:</strong> products ordered, amount, currency, payment status, transaction reference, refunds, and seller settlement information. Payment card details and M-Pesa PINs are handled by payment providers, not stored by BrightPath.</li>
+          <li><strong>Technical and usage:</strong> IP address, browser and device information, approximate location derived from technical data, pages visited, performance logs, and cookie identifiers.</li>
+          <li><strong>Support and communications:</strong> messages, attachments, preferences, and records needed to resolve an issue or communicate a service update.</li>
+        </ul>
+        <p>Please do not upload health records, national identity documents, passwords, payment PINs, or personal information about another person unless you have a lawful reason and authority to do so.</p>
+      </section>
+
+      <section id="purposes-bases" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">3. Purposes and lawful bases</h2>
+        <p>We use personal data for the following purposes:</p>
+        <div className="overflow-x-auto rounded-lg border border-slate-200">
+          <table className="w-full min-w-[620px] text-left text-sm">
+            <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-600"><tr><th className="px-3 py-2 font-semibold">Purpose</th><th className="px-3 py-2 font-semibold">Typical data</th><th className="px-3 py-2 font-semibold">Basis</th></tr></thead>
+            <tbody className="divide-y divide-slate-200">
+              <tr><td className="px-3 py-2">Create and secure accounts</td><td className="px-3 py-2">Identity, contact, authentication</td><td className="px-3 py-2">Contract and legitimate interests</td></tr>
+              <tr><td className="px-3 py-2">Deliver resources and exports</td><td className="px-3 py-2">Orders, library, workspace data</td><td className="px-3 py-2">Contract performance</td></tr>
+              <tr><td className="px-3 py-2">Operate institutional workflows</td><td className="px-3 py-2">Academic and membership data</td><td className="px-3 py-2">Contract, consent, or institution instructions</td></tr>
+              <tr><td className="px-3 py-2">Prevent abuse and protect the service</td><td className="px-3 py-2">Security and usage logs</td><td className="px-3 py-2">Legitimate interests and legal obligations</td></tr>
+              <tr><td className="px-3 py-2">Send optional marketing</td><td className="px-3 py-2">Contact details and preferences</td><td className="px-3 py-2">Consent, with opt-out</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>We apply purpose limitation, data minimisation, accuracy, retention, and confidentiality principles. We do not use personal data for unrelated advertising or sell it to data brokers.</p>
+      </section>
+
+      <section id="accounts-institutions" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">4. Accounts and institutional use</h2>
+        <p>You may create an account with email authentication or an enabled third-party sign-in option. If you choose Google Sign-In, we receive the basic profile information authorised by Google, such as your name, email address, and profile image. We use it to authenticate you and associate your BrightPath account; we do not sell Google user data.</p>
+        <p>An institution may provision, sponsor, or manage a workspace. In that case, authorised institutional administrators may see workspace membership, progress, submissions, and feedback according to the institution&apos;s configuration. The institution is responsible for providing its own notices and lawful instructions to learners where it acts as controller.</p>
+      </section>
+
+      <section id="studio-ai" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">5. Project Studio and AI-assisted features</h2>
+        <p>Project Studio processes the content you submit so it can save drafts, generate structured guidance, support review, and produce requested exports. Optional AI features may send the relevant text and instructions to configured AI service providers to return a response.</p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>Use AI assistance as a drafting and review aid, not as a substitute for your own judgement, research, or supervisor review.</li>
+          <li>Review generated text and citations before relying on it. BrightPath does not guarantee that AI output is accurate, complete, original, or suitable for submission.</li>
+          <li>Do not submit confidential, sensitive, or third-party personal data into an AI prompt unless you are authorised and the relevant processing has been approved.</li>
+          <li>We may retain prompts, outputs, and quality or safety logs for the period needed to provide, secure, and improve the feature, subject to this policy and applicable provider terms.</li>
         </ul>
       </section>
 
-      <section id="data-we-collect" className="space-y-2 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">
-          2. Data We Collect
-        </h2>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>
-            <strong>Account information:</strong> Your full name, email address, role (student,
-            trainer/supervisor, or administrator), and optional admission number or institution code.
-          </li>
-          <li>
-            <strong>Google profile basics:</strong> When you sign in with Google, we receive your
-            name, email address, and profile picture from Google.
-          </li>
-          <li>
-            <strong>Purchase and workspace history:</strong> Records of study materials you
-            purchase, download counts, reviews, and Project Studio drafts or personalization
-            details you save.
-          </li>
-          <li>
-            <strong>Payment confirmation details:</strong> Transaction references and payment
-            status returned by Paystack. We do <strong>not</strong> store your card numbers, CVV,
-            or mobile money (M-Pesa) PINs—payments are processed directly by Paystack.
-          </li>
-          <li>
-            <strong>Device, usage, and cookie data:</strong> Essential session cookies and basic
-            server logs (such as IP address and browser user-agent) needed to keep you signed in
-            and protect the platform.
-          </li>
+      <section id="sharing-processors" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">6. Sharing and service providers</h2>
+        <p>We share personal data only where needed to operate BrightPath, fulfil your request, comply with law, protect rights, or support an institutionally managed service. Current categories of providers may include:</p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li><strong>Hosting and database:</strong> Supabase, Vercel, Cloudflare, or equivalent infrastructure providers.</li>
+          <li><strong>Payments:</strong> Paystack and payment networks used to authorise and reconcile purchases.</li>
+          <li><strong>Authentication:</strong> Google or another enabled identity provider when you choose that sign-in method.</li>
+          <li><strong>Messaging:</strong> transactional email and notification providers used to send account, purchase, and service messages.</li>
+          <li><strong>AI assistance:</strong> configured model providers used only when an AI-assisted feature is requested or enabled.</li>
+          <li><strong>Professional and legal:</strong> advisers, auditors, regulators, law enforcement, or a buyer of the business where disclosure is lawful and necessary.</li>
         </ul>
+        <p>Providers may process data outside Kenya. We assess the transfer, use contractual or other safeguards where required, and limit access to the information needed for the provider&apos;s role.</p>
       </section>
 
-      <section id="how-we-use-data" className="space-y-2 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">
-          3. How We Use Your Data
-        </h2>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>Create, verify, and secure your TVET Hub account.</li>
-          <li>Deliver purchased PDF/Word study materials and lifetime Library access.</li>
-          <li>Send account confirmation, password, and purchase receipt emails.</li>
-          <li>Prevent fraud, unauthorized downloads, and abuse of the platform.</li>
-          <li>Improve site reliability, study tools, and customer support.</li>
-          <li>Comply with applicable legal and tax obligations in Kenya.</li>
+      <section id="payments-publishing" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">7. Payments, publishing, and seller data</h2>
+        <p>For purchases, we receive payment confirmation and transaction references from the payment provider. We do not store full card numbers, CVV values, or M-Pesa PINs. We retain order, refund, tax, and settlement records as needed for fulfilment, accounting, fraud prevention, and legal compliance.</p>
+        <p>Trainers, authors, and publishers may provide profile, payout, tax, and verification data. We use that information to review listings, administer seller access, calculate settlements, prevent fraud, and meet financial or regulatory obligations.</p>
+      </section>
+
+      <section id="retention-security" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">8. Retention and security</h2>
+        <p>We retain data only for as long as needed for the purpose collected, the duration of an active account or workspace, a reasonable period for support and dispute handling, and any longer period required for tax, accounting, fraud prevention, or legal obligations. Deleted content may remain in encrypted backups for a limited backup cycle.</p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>HTTPS encryption is used for data in transit.</li>
+          <li>Authentication and role-based access controls restrict account and workspace access.</li>
+          <li>Database policies and operational logs are used to limit and monitor access.</li>
+          <li>We maintain incident response procedures and will make notifications required by applicable law.</li>
         </ul>
+        <p>No internet service is completely secure. Keep your credentials confidential and notify us promptly if you suspect unauthorised access.</p>
       </section>
 
-      <section id="google-user-data" className="space-y-2 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">
-          4. Google Sign-In &amp; Google User Data
-        </h2>
-        <p>
-          When you use <strong>Continue with Google</strong>, TVET Hub accesses your Google
-          account solely to authenticate you and read your basic profile (name, email address, and
-          profile picture). We do not sell Google user data, use it for third-party advertising, or
-          share it with data brokers.
-        </p>
-        <p>
-          Our use and transfer of information received from Google APIs adheres to the{" "}
-          <strong>Google API Services User Data Policy</strong>, including the{" "}
-          <strong>Limited Use</strong> requirements.
-        </p>
+      <section id="rights-requests" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">9. Your rights and requests</h2>
+        <p>Subject to applicable law and reasonable verification, you may request information about our processing and exercise rights including access, correction, objection, restriction, deletion of inaccurate or unlawfully held data, portability, and withdrawal of consent where consent is the basis. Some records may need to be retained for legal, security, or transaction reasons.</p>
+        <p>Send a request to <a className={linkClass} href="mailto:codepro.source@gmail.com">codepro.source@gmail.com</a> with the account email, the right you wish to exercise, and enough detail for us to locate the record. We may verify identity before responding. If your institution controls the relevant processing, we may refer the request to that institution and assist it as required.</p>
+        <p>You may also complain to the <strong>Office of the Data Protection Commissioner (ODPC)</strong>. See the ODPC&apos;s <a className={linkClass} href="https://www.odpc.go.ke/" target="_blank" rel="noreferrer">official website</a> for current complaint and contact channels.</p>
       </section>
 
-      <section id="third-party-processors" className="space-y-2 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">
-          5. Third-Party Service Providers
-        </h2>
-        <p>We share data only with trusted processors required to operate TVET Hub:</p>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>
-            <strong>Supabase:</strong> Authentication, PostgreSQL database, and file storage.
-          </li>
-          <li>
-            <strong>Paystack:</strong> Checkout and payment confirmation in Kenyan Shillings (KES).
-          </li>
-          <li>
-            <strong>Resend:</strong> Transactional account confirmation and notification emails.
-          </li>
-          <li>
-            <strong>Google:</strong> OAuth sign-in authentication (when you choose Google login).
-          </li>
-          <li>
-            <strong>Groq &amp; Google Gemini:</strong> Optional AI-assisted drafting and document
-            review inside Project Studio (only text submitted in Studio is processed).
-          </li>
-          <li>
-            <strong>Vercel / Cloudflare:</strong> Web hosting, edge routing, and DDoS protection.
-          </li>
-        </ul>
+      <section id="children-cookies" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">10. Children and cookies</h2>
+        <p>BrightPath is designed for post-secondary and institutional learning. A person under 18 should use the service only with the involvement and consent of a parent, guardian, or institution authorised to support that use. We do not knowingly collect children&apos;s data for advertising.</p>
+        <p>We use essential cookies and similar technologies for authentication, security, preferences, and service operation. Optional analytics or marketing technologies, if introduced, will be disclosed and controlled in accordance with applicable requirements.</p>
       </section>
 
-      <section id="legal-basis-rights" className="space-y-2 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">
-          6. Legal Basis &amp; Your Rights Under the Data Protection Act, 2019
-        </h2>
-        <p>
-          Under Section 30 of the Data Protection Act, 2019, we process your personal data based on
-          contract performance (delivering your account and purchased downloads), your consent (such
-          as optional Google sign-in), our legitimate interests (platform security and fraud
-          prevention), and compliance with Kenyan statutory obligations.
-        </p>
-        <p>Under Section 26 of the Act, you have the right to:</p>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>Be informed of the use to which your personal data is to be put.</li>
-          <li>Request access to the personal data we hold about you.</li>
-          <li>Request correction or deletion of false, inaccurate, or misleading data.</li>
-          <li>Object to the processing of all or part of your personal data.</li>
-          <li>Request data portability in a structured, commonly used electronic format.</li>
-        </ul>
-        <p>
-          To exercise any of these rights, email{" "}
-          <a href="mailto:codepro.source@gmail.com" className="font-semibold text-[#092B68] hover:underline">
-            codepro.source@gmail.com
-          </a>
-          . We will verify your identity and respond within the timelines prescribed under the Data
-          Protection (General) Regulations, 2021.
-        </p>
-      </section>
-
-      <section id="retention-security" className="space-y-2 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">
-          7. Data Retention, Security &amp; International Transfers
-        </h2>
-        <p>
-          We keep your account and purchase records for as long as your account remains active so
-          you can maintain lifetime access to purchased materials, or as required for accounting
-          and tax compliance.
-        </p>
-        <p>
-          All traffic is encrypted via HTTPS, passwords are never stored in plain text, and
-          database access is enforced via Row-Level Security (RLS). Some service providers (such as
-          Supabase, Resend, Vercel, and Google) may process or store data on servers outside Kenya
-          with appropriate contractual and technical safeguards.
-        </p>
-      </section>
-
-      <section id="children-cookies" className="space-y-2 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">
-          8. Children &amp; Cookies
-        </h2>
-        <p>
-          TVET Hub is intended for post-secondary, TVET, and diploma learners. Persons under 18
-          years of age may only use the platform with the consent and supervision of a parent or
-          legal guardian.
-        </p>
-        <p>
-          We use strictly necessary cookies to manage authentication sessions and remember local
-          document personalization preferences. We do not use third-party advertising cookies.
-        </p>
-      </section>
-
-      <section id="changes-complaints" className="space-y-2 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">
-          9. Changes &amp; How to Complain
-        </h2>
-        <p>
-          We may update this Privacy Policy from time to time and will update the &ldquo;Last
-          updated&rdquo; date at the top of this page.
-        </p>
-        <p>
-          If you have a concern about how your data is handled, please contact us first at{" "}
-          <a href="mailto:codepro.source@gmail.com" className="font-semibold text-[#092B68] hover:underline">
-            codepro.source@gmail.com
-          </a>
-          . Under Section 56 of the Data Protection Act, 2019, you also have the right to lodge a
-          complaint with the <strong>Office of the Data Protection Commissioner (ODPC)</strong>,
-          Nairobi, Kenya.
-        </p>
+      <section id="changes-complaints" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">11. Changes and complaints</h2>
+        <p>We may update this policy when our services, providers, or legal obligations change. We will post the revised version with a new last-updated date and provide additional notice for material changes where required.</p>
+        <p>Questions, concerns, or requests should first be sent to <a className={linkClass} href="mailto:codepro.source@gmail.com">codepro.source@gmail.com</a>. We will review and respond through the channel associated with your request.</p>
       </section>
     </LegalPageShell>
   );
