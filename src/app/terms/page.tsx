@@ -80,7 +80,7 @@ export default function TermsOfServicePage() {
           <li><strong>Sandbox:</strong> a free practice environment for learning, prototypes, drafts, and trainer feedback. Sandbox is not a production submission or export entitlement.</li>
           <li><strong>Production:</strong> a one-time paid document entitlement for final Word or permitted PDF exports from a completed workspace.</li>
         </ul>
-        <p>Students may build and revise in Sandbox at no charge. A confirmed production document payment unlocks the stated final document and permitted re-downloads for that workspace. It is not a recurring subscription.</p>
+        <p>Students may build and revise in Sandbox at no charge. A confirmed production document payment unlocks the stated final document and permitted re-downloads for that workspace. It is not a recurring subscription. A Production pass is a fixed-term purchase that also permits in-app reading of Lecture notes, Study guides and Past papers while it is active; access ends on the expiry date and a new pass is required to continue. It does not include file download.</p>
         <p>For Notes, online reading access and a download licence may be separate entitlements. A read pass permits access through the BrightPath reader for the stated period; it does not include file download unless the listing says so. A download licence permits the stated file access for personal study under these Terms.</p>
       </section>
 

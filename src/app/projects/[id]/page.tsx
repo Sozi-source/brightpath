@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { BookOpen, Download, Eye, FileText, Star, CheckCircle2, ChevronRight, ArrowLeft } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { BuyButton } from "@/components/BuyButton";
+import { hasPassAccessToMaterial } from "@/lib/studentPass";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { AmazonPrice } from "@/components/ui/AmazonPrice";
 import { StructuredDescription } from "@/components/ui/StructuredDescription";
@@ -94,6 +95,9 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
   const { data: paidOrder } = user && !isOwner && !isAdmin
     ? await supabase.from("orders").select("id").eq("student_id", user.id).eq("project_id", id).eq("status", "paid").maybeSingle()
     : { data: null };
+  const hasPassAccess = Boolean(user) && !isOwner && !isAdmin && !paidOrder
+    ? await hasPassAccessToMaterial(user?.id, product.material_type)
+    : false;
   const canDownload = isOwner || isAdmin || Boolean(paidOrder);
   const average = Number(rating?.rating_average || 0);
   const reviewCount = Number(rating?.review_count || 0);
@@ -316,6 +320,7 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
                       <a href={`/api/download?projectId=${product.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#092B68] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Download</a>
                     )}
                   </div> : <div className="flex flex-wrap items-center gap-2">
+                    {hasPassAccess && <span className="rounded-md bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700">Read free with Production pass</span>}
                     <AddToCartButton
                       projectId={product.id}
                       title={briefTitle}
@@ -337,6 +342,16 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
               </div>
             </div>
           </section>
+
+          {hasPassAccess && (
+            <section id="reader" className="overflow-hidden rounded-xl border border-emerald-200 bg-white shadow-xs">
+              <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Eye className="h-5 w-5" /></span>
+                <div><h2 className="text-sm font-semibold tracking-tight text-slate-900">Read online</h2><p className="text-[11px] text-slate-500">Included with Production pass</p></div>
+              </div>
+              <iframe title={`${product.title} reader`} src={`/api/projects/${product.id}/read#toolbar=0&navpanes=0`} className="h-[640px] w-full bg-slate-50" />
+            </section>
+          )}
 
           <section id="preview" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#092B68]"><Eye className="h-5 w-5" /></span><div><h2 className="text-sm font-semibold tracking-tight text-slate-900">Preview</h2>{hasGeneratedPreview && <p className="text-[11px] text-slate-500">Sample values shown for editable fields</p>}</div></div></div>
