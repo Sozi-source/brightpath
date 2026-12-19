@@ -6,7 +6,6 @@ import { AppShell, type SidebarWorkspaceItem } from "@/components/layout/AppShel
 import { ProjectAreaCatalog } from "@/components/studio/ProjectAreaCatalog";
 import { StudioAccessGate } from "./StudioAccessGate";
 import { hasStudioAccess } from "@/lib/studio/access";
-import { DeleteDraftButton } from "./DeleteDraftButton";
 import Link from "next/link";
 import { BookOpen, ArrowRight, UploadCloud } from "lucide-react";
 import type { ProjectWorkspace } from "@/types/database";
@@ -175,7 +174,6 @@ export default async function StudioDashboardPage() {
                       >
                         Open
                       </Link>
-                      <DeleteDraftButton workspaceId={ws.id} title={ws.title} compact />
                     </div>
                   </div>
                 ))}
