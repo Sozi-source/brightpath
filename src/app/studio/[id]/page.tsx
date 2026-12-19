@@ -342,9 +342,6 @@ export default async function WorkspaceOverviewPage({
                   </span>
                 )}
 
-                <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
-                  {completedDefinedSections}/{totalDefinedSections} sections ({overallProgressPct}%)
-                </span>
               </div>
 
               {/* Consolidated Action Toolbar */}
@@ -467,6 +464,19 @@ export default async function WorkspaceOverviewPage({
 
 
 
+              </div>
+            </div>
+
+            <div className="space-y-1.5" aria-label={`Project progress: ${overallProgressPct}%`}>
+              <div className="flex items-center justify-between gap-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <span>Project progress</span>
+                <span className="font-mono text-emerald-700">{overallProgressPct}%</span>
+              </div>
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={overallProgressPct}>
+                <div
+                  className="h-full rounded-full bg-emerald-600 transition-[width] duration-500"
+                  style={{ width: `${overallProgressPct}%` }}
+                />
               </div>
             </div>
 
