@@ -66,9 +66,12 @@ export function LegalPageShell({
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_minmax(0,1fr)] items-start">
+        <div className="relative">
           {toc.length > 0 && (
-            <aside className="lg:sticky lg:top-6 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <aside
+              aria-label="Legal contents"
+              className="fixed left-4 top-28 z-20 hidden max-h-[calc(100vh-9rem)] w-[260px] overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:block"
+            >
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-3">
                 Contents
               </p>
@@ -87,7 +90,27 @@ export function LegalPageShell({
             </aside>
           )}
 
-          <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+          {toc.length > 0 && (
+            <details className="mb-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs lg:hidden">
+              <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wider text-slate-700">
+                Contents
+              </summary>
+              <ol className="mt-3 space-y-1.5 text-xs font-medium text-slate-700">
+                {toc.map((item, idx) => (
+                  <li key={item.id}>
+                    <a
+                      href={`#${item.id}`}
+                      className="block rounded-md px-2 py-1 hover:bg-indigo-50 hover:text-indigo-700 transition-colors"
+                    >
+                      {idx + 1}. {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )}
+
+          <article className={`overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs ${toc.length > 0 ? "lg:ml-[284px]" : ""}`}>
             <div className="flex h-1.5 w-full" aria-hidden="true">
               <div className="w-[60%] bg-blue-600" />
               <div className="w-[40%] bg-amber-400" />
@@ -101,7 +124,7 @@ export function LegalPageShell({
                   {title}
                 </h1>
                 <p className="text-xs text-slate-500">
-                  Last updated: <time dateTime={lastUpdated}>{lastUpdated}</time> · BrightPath by
+                  Last updated: <time dateTime={lastUpdated}>{lastUpdated}</time> &middot; BrightPath by
                   Clarix Innovators
                 </p>
               </header>
