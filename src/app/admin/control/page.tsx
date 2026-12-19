@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   Coins,
+  FileText,
   KeyRound,
   Layers,
   Settings,
@@ -76,6 +77,7 @@ export default async function AdminControlPage() {
         <ContentCard title="Permissions & operations" icon={Settings} compact>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
+              { href: "/admin/sources", label: "Source Library", detail: "Verify PDF references", Icon: FileText },
               { href: "/admin/users", label: "User Directory", detail: "Roles and account actions", Icon: Users },
               { href: "/admin/trainers", label: "Trainer Approvals", detail: "Review trainer access", Icon: ShieldCheck },
               { href: "/admin", label: "Business Plans", detail: "Review and publish plans", Icon: Layers },

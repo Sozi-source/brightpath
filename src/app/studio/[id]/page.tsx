@@ -339,6 +339,11 @@ export default async function WorkspaceOverviewPage({
 
               {/* Consolidated Action Toolbar */}
               <div className="flex flex-wrap items-center gap-2">
+                {hasPlanContent && (
+                  <Link href={`/studio/${workspaceId}/research`} className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 shadow-xs hover:bg-indigo-100">
+                    Research Desk
+                  </Link>
+                )}
                 {hasPlanContent && isUnlocked && (
                   <>
                     <span className="hidden sm:inline-flex items-center gap-1 rounded-md bg-emerald-700 border border-emerald-700 px-2 py-1 text-[11px] font-semibold text-white">

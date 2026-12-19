@@ -121,6 +121,7 @@ export function AppShell({
 
   const adminModules = [
     { label: "Admin Control", href: "/admin/control", icon: Settings, iconColor: "text-indigo-600" },
+    { label: "Source Library", href: "/admin/sources", icon: FileText, iconColor: "text-slate-500" },
     { label: "Admin Overview", href: "/admin", icon: LayoutGrid, iconColor: "text-slate-500" },
     { label: "Business Plans", href: "/admin#business-plans", icon: Layers, iconColor: "text-slate-500" },
     { label: "Institutional Plans", href: "/admin/institutional", icon: Briefcase, iconColor: "text-slate-500" },

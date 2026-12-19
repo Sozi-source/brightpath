@@ -241,6 +241,12 @@ export default async function SupervisorWorkspacePage({ params }: SupervisorWork
               <ChevronLeft className="h-4 w-4" />
               <span>Back</span>
             </Link>
+            <Link
+              href={`/studio/${workspaceId}/research`}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-xs hover:bg-indigo-100 transition-colors"
+            >
+              Research Desk
+            </Link>
             <span
               className={`text-xs font-semibold px-3 py-2 rounded-lg ${
                 isApproved

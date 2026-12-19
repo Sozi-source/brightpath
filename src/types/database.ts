@@ -245,6 +245,36 @@ export interface DataPoint {
   created_at: string;
 }
 
+export type ResearchSourceScope = "global" | "workspace";
+export type ResearchSourceOrigin = "admin" | "supervisor" | "student";
+export type ResearchSourceStatus = "pending_review" | "verified" | "rejected";
+export type ResearchSourceExtractionStatus = "pending" | "ready" | "failed";
+
+export interface ResearchSource {
+  id: string;
+  workspace_id: string | null;
+  institution_id: string | null;
+  uploaded_by: string;
+  reviewed_by: string | null;
+  scope: ResearchSourceScope;
+  origin: ResearchSourceOrigin;
+  status: ResearchSourceStatus;
+  extraction_status: ResearchSourceExtractionStatus;
+  title: string;
+  file_name: string;
+  storage_path: string;
+  mime_type: string;
+  size_bytes: number;
+  page_count: number | null;
+  extracted_text?: string | null;
+  extraction_error?: string | null;
+  review_note?: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  updated_at: string;
+  uploader?: { full_name?: string | null } | null;
+}
+
 export interface ProjectLogEntry {
   id: string;
   workspace_id: string;
