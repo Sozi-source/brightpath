@@ -304,8 +304,6 @@ export function PersonalizeDocumentModal({
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto"
         >
           <div className="relative w-full max-w-2xl rounded-xl bg-white shadow-xl border border-slate-200 overflow-hidden my-6 max-h-[92vh] flex flex-col">
-            <div className="h-1 bg-gradient-to-r from-[#092B68] via-[#092B68] to-[#F5A000] shrink-0" />
-
             {/* Modal Header */}
             <div className="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
