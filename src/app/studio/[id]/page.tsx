@@ -441,6 +441,7 @@ export default async function WorkspaceOverviewPage({
                       workspaceId={workspaceId}
                       currentTitle={workspace.title}
                       hasExistingContent={hasPlanContent}
+                      isUnlocked={isUnlocked}
                     />
                     {(wsMeta?.isUploadedDraft || profile?.role === "admin") && (
                       <RebuildUploadedDraftButton

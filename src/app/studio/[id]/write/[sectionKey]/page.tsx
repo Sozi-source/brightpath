@@ -179,7 +179,7 @@ export default async function WriteSectionPage({ params }: WriteSectionPageProps
   const fullSectionWordCount = rawSectionText.trim()
     ? rawSectionText.trim().split(/\s+/).filter(Boolean).length
     : 0;
-  // Never send full raw text to the client when the business plan export is still locked
+  // Never send full raw text to the client while workspace content is locked.
   const clientSafeText = isExportUnlocked
     ? rawSectionText
     : fullSectionWordCount > 0
