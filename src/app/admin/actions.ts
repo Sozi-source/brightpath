@@ -255,7 +255,7 @@ export async function adminUpdateMarketplaceProduct(formData: FormData) {
   // Fetch current project to verify and get existing file/cover paths
   const { data: currentProject, error: fetchErr } = await supabase
     .from("projects")
-    .select("id, file_path, cover_path, status")
+    .select("id, file_path, cover_path, preview_path, status")
     .eq("id", projectId)
     .single();
 
@@ -340,6 +340,41 @@ export async function adminUpdateMarketplaceProduct(formData: FormData) {
     updatedCoverPath = storagePath;
   }
 
+  let updatedPreviewPath: string | null | undefined = undefined;
+  const removePreview = formData.get("removePreview")?.toString() === "true";
+  const previewFile = formData.get("previewFile");
+  const isWorkspaceExport = Boolean(currentProject.file_path?.startsWith("workspace-export:"));
+
+  if (!isWorkspaceExport) {
+    if (removePreview) {
+      if (currentProject.preview_path) {
+        await adminClient.storage.from("project-files").remove([currentProject.preview_path]);
+      }
+      updatedPreviewPath = null;
+    } else if (isFile(previewFile)) {
+      if (previewFile.size > 15 * 1024 * 1024) {
+        throw new Error("Preview must be 15 MB or smaller.");
+      }
+      if (previewFile.type !== "application/pdf" && !previewFile.name.toLowerCase().endsWith(".pdf")) {
+        throw new Error("Preview must be a PDF file.");
+      }
+      const previewStoragePath = `marketplace/previews/${projectId}/${Date.now()}.pdf`;
+      const { error: previewUploadErr } = await adminClient.storage
+        .from("project-files")
+        .upload(previewStoragePath, Buffer.from(await previewFile.arrayBuffer()), {
+          contentType: "application/pdf",
+          upsert: true,
+        });
+      if (previewUploadErr) {
+        throw new Error(previewUploadErr.message || "Failed to upload preview.");
+      }
+      if (currentProject.preview_path && currentProject.preview_path !== previewStoragePath) {
+        await adminClient.storage.from("project-files").remove([currentProject.preview_path]);
+      }
+      updatedPreviewPath = previewStoragePath;
+    }
+  }
+
   const updatePayload: Record<string, unknown> = {
     title,
     description,
@@ -352,6 +387,9 @@ export async function adminUpdateMarketplaceProduct(formData: FormData) {
 
   if (updatedCoverPath !== undefined) {
     updatePayload.cover_path = updatedCoverPath;
+  }
+  if (updatedPreviewPath !== undefined) {
+    updatePayload.preview_path = updatedPreviewPath;
   }
 
   const { error: updateErr } = await supabase

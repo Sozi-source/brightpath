@@ -72,6 +72,11 @@ export function AdminProductEditModal({
   const [removeCover, setRemoveCover] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Sample preview file (uploaded documents only)
+  const [previewFile, setPreviewFile] = useState<File | null>(null);
+  const [removePreview, setRemovePreview] = useState<boolean>(false);
+  const hasStoredPreview = Boolean(project.preview_path) && !removePreview;
+
   // Status feedback
   const [isPending, startTransition] = useTransition();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -131,6 +136,12 @@ export function AdminProductEditModal({
     formData.append("priceKes", priceKes.toString());
     formData.append("originalPriceKes", originalPriceKes.trim());
     formData.append("status", status);
+
+    if (removePreview) {
+      formData.append("removePreview", "true");
+    } else if (previewFile) {
+      formData.append("previewFile", previewFile);
+    }
 
     if (removeCover) {
       formData.append("removeCover", "true");
@@ -332,6 +343,37 @@ export function AdminProductEditModal({
                       </span>
                     </label>
                   </div>
+
+                  {!project.file_path.startsWith("workspace-export:") && (
+                    <div className="rounded-lg border border-slate-200 bg-white p-3 space-y-2">
+                      <label htmlFor="preview-upload" className="text-xs font-semibold text-slate-800">
+                        Sample Preview (PDF)
+                      </label>
+                      <input
+                        id="preview-upload"
+                        type="file"
+                        accept="application/pdf"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0] ?? null;
+                          if (file && (file.type !== "application/pdf" || file.size > 15 * 1024 * 1024)) {
+                            setErrorMessage("Preview must be a PDF up to 15 MB.");
+                            e.target.value = "";
+                            return;
+                          }
+                          setErrorMessage(null);
+                          setPreviewFile(file);
+                          if (file) setRemovePreview(false);
+                        }}
+                        className="block w-full text-[11px] text-slate-600 file:mr-2 file:rounded-md file:border-0 file:bg-indigo-50 file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-indigo-700"
+                      />
+                      {hasStoredPreview && !previewFile && (
+                        <button type="button" onClick={() => setRemovePreview(true)} className="text-[11px] font-semibold text-rose-600 hover:underline">
+                          Remove current preview
+                        </button>
+                      )}
+                      {removePreview && <p className="text-[11px] text-rose-600">Preview will be removed on save.</p>}
+                    </div>
+                  )}
 
                   <div className="rounded-lg bg-white border border-slate-200 p-3 text-[11px] text-slate-600 space-y-1">
                     <p className="font-semibold text-slate-800 flex items-center gap-1.5">

@@ -122,7 +122,7 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
   const extension = product.file_path.startsWith("workspace-export:")
     ? "Word (.docx)"
     : product.file_path.split(".").pop()?.toUpperCase() || "Digital file";
-  const hasGeneratedPreview = product.material_type === "business_plan" && product.file_path.startsWith("workspace-export:");
+  const hasGeneratedPreview = ["business_plan", "research_project", "technical_project"].includes(product.material_type) && product.file_path.startsWith("workspace-export:");
   const hasPreview = Boolean(product.preview_path || hasGeneratedPreview);
 
   const productJsonLd = {

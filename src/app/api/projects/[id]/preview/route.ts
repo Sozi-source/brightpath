@@ -58,6 +58,46 @@ function selectPreviewSections(sections: SnapshotSection[]): { title: string; co
   return selected;
 }
 
+type PreviewKind = "business_plan" | "research" | "trade";
+
+const PREVIEW_OUTLINES: Record<PreviewKind, string[]> = {
+  business_plan: [
+    "Chapter 1 — Business Description",
+    "Chapter 2 — Marketing Plan",
+    "Chapter 3 — Organization and Management Plan",
+    "Chapter 4 — Operational and Production Plan",
+    "Chapter 5 — Financial Plan",
+    "References and Appendices",
+  ],
+  research: [
+    "Chapter 1 — Introduction",
+    "Chapter 2 — Literature Review",
+    "Chapter 3 — Research Methodology",
+    "Chapter 4 — Data Analysis and Findings",
+    "Chapter 5 — Summary, Conclusions and Recommendations",
+    "References and Appendices",
+  ],
+  trade: [
+    "Chapter 1 — Project Introduction",
+    "Chapter 2 — Design and Specifications",
+    "Chapter 3 — Materials, Tools and Costing",
+    "Chapter 4 — Construction / Implementation",
+    "Chapter 5 — Testing, Evaluation and Conclusion",
+    "References and Appendices",
+  ],
+};
+
+function previewKindFor(materialType: string | null | undefined): PreviewKind | null {
+  if (materialType === "business_plan") return "business_plan";
+  if (materialType === "research_project") return "research";
+  if (materialType === "technical_project") return "trade";
+  return null;
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 function addPreviewNotice(html: string, outline: string[]): string {
   const style = `
 .sample-preview-notice { margin: 12px auto 0; max-width: 170mm; padding: 10px 14px; border: 1px solid #f5a000; border-left: 4px solid #f5a000; background: #fffbeb; color: #78350f; font-family: Arial, sans-serif; font-size: 10pt; line-height: 1.45; }
@@ -69,7 +109,7 @@ function addPreviewNotice(html: string, outline: string[]): string {
 .sample-preview-outline li { border-bottom: 1px solid #cbd5e1; color: #0f172a; font-size: 11pt; padding: 9pt 0; }
 `;
   const notice = `<div class="sample-preview-notice"><strong>Sample preview.</strong> Required student fields use demo values for illustration. Replace them before submission.</div>`;
-  const outlineMarkup = `<section class="sample-preview-outline"><h1>Document Outline</h1><p>The complete document includes the following sections.</p><ul>${outline.map((item) => `<li>${item}</li>`).join("")}</ul></section>`;
+  const outlineMarkup = `<section class="sample-preview-outline"><h1>Document Outline</h1><p>The complete document includes the following sections.</p><ul>${outline.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul></section>`;
   return html
     .replace("</style>", `${style}</style>`)
     .replace("<body>", `<body>${notice}`)
@@ -79,6 +119,7 @@ function addPreviewNotice(html: string, outline: string[]): string {
 function buildGeneratedPreview(
   snapshot: { title?: string | null; course?: string | null; level?: string | null; sections?: unknown },
   projectTitle: string,
+  kind: PreviewKind,
 ): string {
   const rawSections = Array.isArray(snapshot.sections) ? (snapshot.sections as SnapshotSection[]) : [];
   const sections = selectPreviewSections(rawSections);
@@ -91,18 +132,11 @@ function buildGeneratedPreview(
     businessName: snapshot.title?.trim() || projectTitle,
     course: snapshot.course?.trim() || "TVET Business Studies",
     level: snapshot.level === "craft" ? "Certificate" : snapshot.level || "Diploma",
-    documentKind: "business_plan",
+    documentKind: kind,
     sections,
   };
 
-  return addPreviewNotice(createBusinessPlanHtml(document), [
-    "Chapter 1 — Business Description",
-    "Chapter 2 — Marketing Plan",
-    "Chapter 3 — Organization and Management Plan",
-    "Chapter 4 — Operational and Production Plan",
-    "Chapter 5 — Financial Plan",
-    "References and Appendices",
-  ]);
+  return addPreviewNotice(createBusinessPlanHtml(document), PREVIEW_OUTLINES[kind]);
 }
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
@@ -111,7 +145,8 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   const { data: { user } } = await supabase.auth.getUser();
   const { data: project } = await supabase.from("projects")
     .select("preview_path, file_path, title, material_type, status, trainer_id").eq("id", id).maybeSingle();
-  const isWorkspaceExport = project?.material_type === "business_plan" && project?.file_path?.startsWith("workspace-export:");
+  const previewKind = previewKindFor(project?.material_type);
+  const isWorkspaceExport = Boolean(previewKind) && Boolean(project?.file_path?.startsWith("workspace-export:"));
   if (!project || (!project.preview_path && !isWorkspaceExport)) {
     return NextResponse.json({ error: "Preview unavailable." }, { status: 404 });
   }
@@ -137,10 +172,10 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     .maybeSingle();
   if (!snapshot) return NextResponse.json({ error: "Preview unavailable." }, { status: 404 });
 
-  return new NextResponse(buildGeneratedPreview(snapshot, project.title), {
+  return new NextResponse(buildGeneratedPreview(snapshot, project.title, previewKind ?? "business_plan"), {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": "public, max-age=300, s-maxage=300",
+      "Cache-Control": project.status === "published" ? "public, max-age=300, s-maxage=300" : "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },
   });
