@@ -13,7 +13,9 @@ const TOC: LegalTocItem[] = [
   { id: "data-collected", label: "Information We Collect" },
   { id: "purposes-bases", label: "Purposes & Lawful Bases" },
   { id: "accounts-institutions", label: "Accounts & Institutions" },
+  { id: "access-billing", label: "Access Plans & Billing" },
   { id: "studio-ai", label: "Project Studio & AI Features" },
+  { id: "instructor-independence", label: "Instructor Independence" },
   { id: "sharing-processors", label: "Sharing & Service Providers" },
   { id: "payments-publishing", label: "Payments & Publishing" },
   { id: "retention-security", label: "Retention & Security" },
@@ -57,7 +59,7 @@ export default function PrivacyPolicyPage() {
           <li><strong>Academic and institutional:</strong> admission number, course, level, institution, role, supervisor relationship, and workspace membership.</li>
           <li><strong>Account and security:</strong> authentication records, sign-in method, session information, security events, and support correspondence.</li>
           <li><strong>Learning and workspace:</strong> drafts, section responses, uploads, prompts, comments, feedback, saved resources, downloads, reviews, and export history.</li>
-          <li><strong>Transactions:</strong> products ordered, amount, currency, payment status, transaction reference, refunds, and seller settlement information. Payment card details and M-Pesa PINs are handled by payment providers, not stored by BrightPath.</li>
+          <li><strong>Transactions and entitlements:</strong> products ordered, access passes, subscription status where enabled, amount, currency, payment status, transaction reference, refunds, reading and download events, and seller settlement information. Payment card details and M-Pesa PINs are handled by payment providers, not stored by BrightPath.</li>
           <li><strong>Technical and usage:</strong> IP address, browser and device information, approximate location derived from technical data, pages visited, performance logs, and cookie identifiers.</li>
           <li><strong>Support and communications:</strong> messages, attachments, preferences, and records needed to resolve an issue or communicate a service update.</li>
         </ul>
@@ -88,8 +90,14 @@ export default function PrivacyPolicyPage() {
         <p>An institution may provision, sponsor, or manage a workspace. In that case, authorised institutional administrators may see workspace membership, progress, submissions, and feedback according to the institution&apos;s configuration. The institution is responsible for providing its own notices and lawful instructions to learners where it acts as controller.</p>
       </section>
 
+      <section id="access-billing" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">5. Access plans and billing data</h2>
+        <p>BrightPath may record the access mode selected for your account or workspace, including Basic, Sandbox, Production, or an institution-sponsored Enterprise plan. For time-based access, we record the pass type, start and expiry dates, renewal choice where available, and the features or resources unlocked.</p>
+        <p>For Notes, we may distinguish online reading access from a separate download licence. We use these records to enforce the entitlement you purchased, prevent account sharing and abuse, show your Library history, process refunds, and provide support. We do not use a teacher&apos;s role to decide whether a student must purchase an access plan.</p>
+      </section>
+
       <section id="studio-ai" className="space-y-3 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">5. Project Studio and AI-assisted features</h2>
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">6. Project Studio and AI-assisted features</h2>
         <p>Project Studio processes the content you submit so it can save drafts, generate structured guidance, support review, and produce requested exports. Optional AI features may send the relevant text and instructions to configured AI service providers to return a response.</p>
         <ul className="list-disc space-y-2 pl-5">
           <li>Use AI assistance as a drafting and review aid, not as a substitute for your own judgement, research, or supervisor review.</li>
@@ -99,8 +107,14 @@ export default function PrivacyPolicyPage() {
         </ul>
       </section>
 
+      <section id="instructor-independence" className="space-y-3 scroll-mt-20">
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">7. Instructor independence</h2>
+        <p>BrightPath separates instructional support from commercial access decisions. An instructor, supervisor, or trainer may guide, review, or provide feedback without seeing a student&apos;s payment method or controlling whether the student purchases a plan.</p>
+        <p>Where an instructor publishes optional resources or receives a disclosed marketplace settlement, that commercial relationship is recorded separately from grading, assessment, approval, or disciplinary decisions. Institutional administrators may configure or disable commercial promotions for their learners.</p>
+      </section>
+
       <section id="sharing-processors" className="space-y-3 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">6. Sharing and service providers</h2>
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">8. Sharing and service providers</h2>
         <p>We share personal data only where needed to operate BrightPath, fulfil your request, comply with law, protect rights, or support an institutionally managed service. Current categories of providers may include:</p>
         <ul className="list-disc space-y-2 pl-5">
           <li><strong>Hosting and database:</strong> Supabase, Vercel, Cloudflare, or equivalent infrastructure providers.</li>
@@ -114,13 +128,13 @@ export default function PrivacyPolicyPage() {
       </section>
 
       <section id="payments-publishing" className="space-y-3 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">7. Payments, publishing, and seller data</h2>
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">9. Payments, publishing, and seller data</h2>
         <p>For purchases, we receive payment confirmation and transaction references from the payment provider. We do not store full card numbers, CVV values, or M-Pesa PINs. We retain order, refund, tax, and settlement records as needed for fulfilment, accounting, fraud prevention, and legal compliance.</p>
         <p>Trainers, authors, and publishers may provide profile, payout, tax, and verification data. We use that information to review listings, administer seller access, calculate settlements, prevent fraud, and meet financial or regulatory obligations.</p>
       </section>
 
       <section id="retention-security" className="space-y-3 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">8. Retention and security</h2>
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">10. Retention and security</h2>
         <p>We retain data only for as long as needed for the purpose collected, the duration of an active account or workspace, a reasonable period for support and dispute handling, and any longer period required for tax, accounting, fraud prevention, or legal obligations. Deleted content may remain in encrypted backups for a limited backup cycle.</p>
         <ul className="list-disc space-y-2 pl-5">
           <li>HTTPS encryption is used for data in transit.</li>
@@ -132,20 +146,20 @@ export default function PrivacyPolicyPage() {
       </section>
 
       <section id="rights-requests" className="space-y-3 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">9. Your rights and requests</h2>
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">11. Your rights and requests</h2>
         <p>Subject to applicable law and reasonable verification, you may request information about our processing and exercise rights including access, correction, objection, restriction, deletion of inaccurate or unlawfully held data, portability, and withdrawal of consent where consent is the basis. Some records may need to be retained for legal, security, or transaction reasons.</p>
         <p>Send a request to <a className={linkClass} href="mailto:codepro.source@gmail.com">codepro.source@gmail.com</a> with the account email, the right you wish to exercise, and enough detail for us to locate the record. We may verify identity before responding. If your institution controls the relevant processing, we may refer the request to that institution and assist it as required.</p>
         <p>You may also complain to the <strong>Office of the Data Protection Commissioner (ODPC)</strong>. See the ODPC&apos;s <a className={linkClass} href="https://www.odpc.go.ke/" target="_blank" rel="noreferrer">official website</a> for current complaint and contact channels.</p>
       </section>
 
       <section id="children-cookies" className="space-y-3 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">10. Children and cookies</h2>
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">12. Children and cookies</h2>
         <p>BrightPath is designed for post-secondary and institutional learning. A person under 18 should use the service only with the involvement and consent of a parent, guardian, or institution authorised to support that use. We do not knowingly collect children&apos;s data for advertising.</p>
         <p>We use essential cookies and similar technologies for authentication, security, preferences, and service operation. Optional analytics or marketing technologies, if introduced, will be disclosed and controlled in accordance with applicable requirements.</p>
       </section>
 
       <section id="changes-complaints" className="space-y-3 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">11. Changes and complaints</h2>
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">13. Changes and complaints</h2>
         <p>We may update this policy when our services, providers, or legal obligations change. We will post the revised version with a new last-updated date and provide additional notice for material changes where required.</p>
         <p>Questions, concerns, or requests should first be sent to <a className={linkClass} href="mailto:codepro.source@gmail.com">codepro.source@gmail.com</a>. We will review and respond through the channel associated with your request.</p>
       </section>
