@@ -144,7 +144,7 @@ export async function createWorkspace(formData: FormData) {
 
   const workspaceType = formData.get("workspaceType")?.toString() as WorkspaceType;
   const requestedWorkspaceMode = formData.get("workspaceMode")?.toString() as WorkspaceMode;
-  const workspaceMode: WorkspaceMode = ["sandbox", "production", "enterprise"].includes(requestedWorkspaceMode)
+  const workspaceMode: WorkspaceMode = ["sandbox", "production"].includes(requestedWorkspaceMode)
     ? requestedWorkspaceMode
     : "sandbox";
   const level = formData.get("level")?.toString() as WorkspaceLevel;
@@ -180,8 +180,8 @@ export async function createWorkspace(formData: FormData) {
   }
 
   const isAdminMaster = existingProfile?.role === "admin";
-  if (workspaceMode === "enterprise" && !isAdminMaster) {
-    throw new Error("Enterprise workspaces are provisioned by an institution administrator.");
+  if (workspaceMode === "production" && !isAdminMaster) {
+    throw new Error("Students start in Sandbox. Upgrade this workspace to Production after creating it.");
   }
   if (!isAdminMaster && !admissionNumber) {
     throw new Error("Student admission / registration number is required by your TVET College or KMTC.");
@@ -260,7 +260,7 @@ export async function createWorkspace(formData: FormData) {
       institution_id: institutionId,
       workspace_type: workspaceType,
       workspace_mode: workspaceMode,
-      access_plan: workspaceMode === "sandbox" ? "sandbox_free" : workspaceMode === "enterprise" ? "enterprise" : "production_pass",
+      access_plan: workspaceMode === "sandbox" ? "sandbox_free" : "production_pass",
       level,
       course,
       title: finalTitle,

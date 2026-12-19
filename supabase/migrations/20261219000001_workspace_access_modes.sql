@@ -1,4 +1,4 @@
--- Separate practice workspaces from paid or institution-managed delivery workspaces.
+-- Separate practice workspaces from paid production workspaces.
 alter table public.project_workspaces
   add column if not exists workspace_mode text,
   add column if not exists access_plan text,
@@ -29,16 +29,16 @@ alter table public.project_workspaces
 
 alter table public.project_workspaces
   add constraint project_workspaces_workspace_mode_check
-    check (workspace_mode in ('sandbox', 'production', 'enterprise')),
+    check (workspace_mode in ('sandbox', 'production')),
   add constraint project_workspaces_access_plan_check
-    check (access_plan in ('sandbox_free', 'production_pass', 'enterprise', 'legacy'));
+    check (access_plan in ('sandbox_free', 'production_pass', 'legacy'));
 
 create index if not exists idx_project_workspaces_mode
   on public.project_workspaces (student_id, workspace_mode, updated_at desc);
 
 comment on column public.project_workspaces.workspace_mode is
-  'Student workspace boundary: sandbox practice, production deliverable, or enterprise institution-managed.';
+  'Student workspace boundary: sandbox practice or production deliverable.';
 comment on column public.project_workspaces.access_plan is
-  'Access entitlement attached to the workspace. Production and enterprise plans are provisioned separately.';
+  'Access entitlement attached to the workspace. Production access is provisioned through a paid pass.';
 comment on column public.project_workspaces.access_expires_at is
-  'Optional end time for a fixed-term production or enterprise access pass.';
+  'Optional end time for a fixed-term production access pass.';

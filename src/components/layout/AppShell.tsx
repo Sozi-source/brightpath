@@ -38,7 +38,7 @@ export interface SidebarWorkspaceItem {
   id: string;
   title: string;
   typeLabel: string;
-  workspace_mode?: "sandbox" | "production" | "enterprise";
+  workspace_mode?: "sandbox" | "production";
   status: "approved" | "pending" | "draft";
   completedSections: number;
   totalSections: number;

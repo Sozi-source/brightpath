@@ -17,7 +17,7 @@ const TOC: LegalTocItem[] = [
   { id: "orders-payments", label: "Orders & Payments" },
   { id: "digital-licence", label: "Digital Content Licence" },
   { id: "studio-integrity", label: "Studio & Academic Integrity" },
-  { id: "instructor-independence", label: "Instructor Independence" },
+  { id: "instructor-independence", label: "Trainer Independence" },
   { id: "publishing", label: "Publishing & Seller Terms" },
   { id: "acceptable-use", label: "Acceptable Use" },
   { id: "ip-notices", label: "Intellectual Property & Notices" },
@@ -77,10 +77,8 @@ export default function TermsOfServicePage() {
         <h2 className="text-base font-semibold tracking-tight text-slate-900">4. Access modes and billing</h2>
         <p>BrightPath may offer the following access modes:</p>
         <ul className="list-disc space-y-2 pl-5">
-          <li><strong>Basic:</strong> account access, public resources, previews, and limited platform features.</li>
-          <li><strong>Sandbox:</strong> a practice environment for learning, prototypes, drafts, and instructor feedback. Sandbox is not a production submission or export entitlement.</li>
-          <li><strong>Production:</strong> a paid or institution-sponsored workspace for structured project development, versioning, review, and permitted Word or PDF exports.</li>
-          <li><strong>Enterprise:</strong> an institution-managed plan with seats, administration, reporting, role controls, and contract-specific entitlements.</li>
+          <li><strong>Sandbox:</strong> the required starting environment for learning, prototypes, drafts, and trainer feedback. Sandbox is not a production submission or export entitlement.</li>
+          <li><strong>Production:</strong> a paid workspace for structured project development, versioning, review, and permitted Word or PDF exports.</li>
         </ul>
         <p>Production access may be sold as a fixed-term pass, such as a number of days, weeks, or months, or as another clearly described plan. The checkout page will state the duration, start date, expiry, renewal treatment, and included features. A fixed-term pass does not renew automatically unless you separately and clearly choose an auto-renewing subscription.</p>
         <p>For Notes, online reading access and a download licence may be separate entitlements. A read pass permits access through the BrightPath reader for the stated period; it does not include file download unless the listing says so. A download licence permits the stated file access for personal study under these Terms.</p>
@@ -125,13 +123,12 @@ export default function TermsOfServicePage() {
       </section>
 
       <section id="instructor-independence" className="space-y-3 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">8. Instructor independence and student choice</h2>
-        <p>BrightPath is designed so an instructor can teach, guide, and review without forcing a student to buy BrightPath access. A student may use Basic or Sandbox features where available, and an instructor&apos;s academic guidance must not depend on the student purchasing a Production pass or a paid resource.</p>
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">8. Trainer independence and student choice</h2>
+        <p>BrightPath is designed so a trainer can teach, guide, and review without forcing a student to buy BrightPath access. A student may use Sandbox features, and a trainer&apos;s academic guidance must not depend on the student purchasing a Production pass or a paid resource.</p>
         <ul className="list-disc space-y-2 pl-5">
-          <li>Purchases are optional unless an institution separately procures access for its learners under a written institutional agreement.</li>
-          <li>An instructor or supervisor must not condition grades, approval, assessment access, or disciplinary treatment on a student purchase.</li>
-          <li>Instructor-authored resources, coaching, and marketplace listings must be labelled as optional commercial offerings.</li>
-          <li>Any referral fee, revenue share, or marketplace settlement involving an instructor must be disclosed and must not be hidden from the affected student or institution.</li>
+          <li>Purchases are optional. A trainer must not condition grades, approval, assessment access, or disciplinary treatment on a student purchase.</li>
+          <li>Trainer-authored resources, coaching, and marketplace listings must be labelled as optional commercial offerings.</li>
+          <li>Any referral fee, revenue share, or marketplace settlement involving a trainer must be disclosed to the affected student.</li>
           <li>BrightPath may suspend commercial promotions or accounts that create undisclosed conflicts, coercive selling, or misuse of academic authority.</li>
         </ul>
       </section>

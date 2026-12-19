@@ -302,11 +302,9 @@ export default async function WorkspaceOverviewPage({
                 <span className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-0.5 text-[11px] font-semibold ${
                   workspace.workspace_mode === "production"
                     ? "border-amber-200 bg-amber-50 text-amber-800"
-                    : workspace.workspace_mode === "enterprise"
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
                     : "border-indigo-200 bg-indigo-50 text-indigo-800"
                 }`}>
-                  {workspace.workspace_mode === "production" ? "Production" : workspace.workspace_mode === "enterprise" ? "Enterprise" : "Sandbox"}
+                  {workspace.workspace_mode === "production" ? "Production" : "Sandbox"}
                 </span>
 
                 {workspace.final_project_status === "approved" ? (

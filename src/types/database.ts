@@ -6,7 +6,8 @@ export type OrderStatus = "pending" | "paid" | "failed";
 
 export type AiMode = "off" | "feedback_only" | "feedback_and_polish";
 export type WorkspaceType = "trade_fabrication" | "research_secondary" | "business_plan";
-export type WorkspaceMode = "sandbox" | "production" | "enterprise";
+export type WorkspaceMode = "sandbox" | "production";
+export type WorkspaceAccessPlan = "sandbox_free" | "production_pass" | "legacy";
 export type WorkspaceLevel = "craft" | "diploma";
 export type WorkspaceStatus = "ideation" | "proposal_pending" | "approved" | "submitted" | "closed";
 export type FinalProjectStatus = "not_submitted" | "pending_review" | "approved" | "changes_requested";
@@ -165,7 +166,7 @@ export interface ProjectWorkspace {
   institution_id: string | null;
   workspace_type: WorkspaceType;
   workspace_mode: WorkspaceMode;
-  access_plan: "sandbox_free" | "production_pass" | "enterprise" | "legacy";
+  access_plan: WorkspaceAccessPlan;
   access_expires_at: string | null;
   level: WorkspaceLevel;
   course: string;

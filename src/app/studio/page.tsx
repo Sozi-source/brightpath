@@ -163,11 +163,9 @@ export default async function StudioDashboardPage() {
                         <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
                           ws.workspace_mode === "production"
                             ? "bg-amber-50 text-amber-700"
-                            : ws.workspace_mode === "enterprise"
-                            ? "bg-emerald-50 text-emerald-700"
                             : "bg-indigo-50 text-indigo-700"
                         }`}>
-                          {ws.workspace_mode === "production" ? "Production" : ws.workspace_mode === "enterprise" ? "Enterprise" : "Sandbox"}
+                          {ws.workspace_mode === "production" ? "Production" : "Sandbox"}
                         </span>
                       </div>
                     </div>

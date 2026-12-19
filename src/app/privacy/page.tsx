@@ -15,7 +15,7 @@ const TOC: LegalTocItem[] = [
   { id: "accounts-institutions", label: "Accounts & Institutions" },
   { id: "access-billing", label: "Access Plans & Billing" },
   { id: "studio-ai", label: "Project Studio & AI Features" },
-  { id: "instructor-independence", label: "Instructor Independence" },
+  { id: "instructor-independence", label: "Trainer Independence" },
   { id: "sharing-processors", label: "Sharing & Service Providers" },
   { id: "payments-publishing", label: "Payments & Publishing" },
   { id: "retention-security", label: "Retention & Security" },
@@ -87,12 +87,12 @@ export default function PrivacyPolicyPage() {
       <section id="accounts-institutions" className="space-y-3 scroll-mt-20">
         <h2 className="text-base font-semibold tracking-tight text-slate-900">4. Accounts and institutional use</h2>
         <p>You may create an account with email authentication or an enabled third-party sign-in option. If you choose Google Sign-In, we receive the basic profile information authorised by Google, such as your name, email address, and profile image. We use it to authenticate you and associate your BrightPath account; we do not sell Google user data.</p>
-        <p>An institution may provision, sponsor, or manage a workspace. In that case, authorised institutional administrators may see workspace membership, progress, submissions, and feedback according to the institution&apos;s configuration. The institution is responsible for providing its own notices and lawful instructions to learners where it acts as controller.</p>
+        <p>Institution details may be stored as academic affiliation where needed for a learner&apos;s course, admission, supervision, or assessment workflow. BrightPath does not use that affiliation to force a learner into a paid environment.</p>
       </section>
 
       <section id="access-billing" className="space-y-3 scroll-mt-20">
         <h2 className="text-base font-semibold tracking-tight text-slate-900">5. Access plans and billing data</h2>
-        <p>BrightPath may record the access mode selected for your account or workspace, including Basic, Sandbox, Production, or an institution-sponsored Enterprise plan. For time-based access, we record the pass type, start and expiry dates, renewal choice where available, and the features or resources unlocked.</p>
+        <p>BrightPath may record the access mode selected for your workspace: Sandbox or Production. For time-based access, we record the pass type, start and expiry dates, renewal choice where available, and the features or resources unlocked.</p>
         <p>For Notes, we may distinguish online reading access from a separate download licence. We use these records to enforce the entitlement you purchased, prevent account sharing and abuse, show your Library history, process refunds, and provide support. We do not use a teacher&apos;s role to decide whether a student must purchase an access plan.</p>
       </section>
 
@@ -108,9 +108,9 @@ export default function PrivacyPolicyPage() {
       </section>
 
       <section id="instructor-independence" className="space-y-3 scroll-mt-20">
-        <h2 className="text-base font-semibold tracking-tight text-slate-900">7. Instructor independence</h2>
-        <p>BrightPath separates instructional support from commercial access decisions. An instructor, supervisor, or trainer may guide, review, or provide feedback without seeing a student&apos;s payment method or controlling whether the student purchases a plan.</p>
-        <p>Where an instructor publishes optional resources or receives a disclosed marketplace settlement, that commercial relationship is recorded separately from grading, assessment, approval, or disciplinary decisions. Institutional administrators may configure or disable commercial promotions for their learners.</p>
+        <h2 className="text-base font-semibold tracking-tight text-slate-900">7. Trainer independence</h2>
+        <p>BrightPath separates trainer support from commercial access decisions. A trainer may guide, review, or provide feedback without seeing a student&apos;s payment method or controlling whether the student purchases a plan.</p>
+        <p>Where a trainer publishes optional resources or receives a disclosed marketplace settlement, that commercial relationship is recorded separately from grading, assessment, approval, or disciplinary decisions.</p>
       </section>
 
       <section id="sharing-processors" className="space-y-3 scroll-mt-20">
