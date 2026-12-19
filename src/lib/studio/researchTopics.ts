@@ -411,6 +411,7 @@ export function buildResearchSpecsFromBlueprint(
     seed: string;
     identity: ResearchIdentity;
     kind?: "proposal" | "full";
+    studentEvidence?: ResearchSpecs["studentEvidence"];
   }
 ): ResearchSpecs {
   return {
@@ -430,5 +431,6 @@ export function buildResearchSpecsFromBlueprint(
     seed: options.seed,
     identity: options.identity,
     kind: options.kind || "full",
+    studentEvidence: options.studentEvidence,
   };
 }

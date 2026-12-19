@@ -35,6 +35,12 @@ export interface ResearchSpecs {
   specificObjectives: string[];
   researchQuestions: string[];
   problemContext?: string;
+  studentEvidence?: {
+    researchNotes?: string;
+    localContext?: string;
+    evidenceGap?: string;
+    sources?: string[];
+  };
   dedicationText?: string;
   acknowledgementsText?: string;
   seed: string;

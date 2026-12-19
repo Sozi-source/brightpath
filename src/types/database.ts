@@ -177,6 +177,11 @@ export interface ProjectWorkspace {
   title: string | null;
   problem_area: string | null;
   business_plan_specs?: Record<string, unknown> | null;
+  student_evidence?: StudentEvidencePacket | null;
+  project_fingerprint?: string | null;
+  uniqueness_status?: "unreviewed" | "clear" | "review" | "blocked";
+  uniqueness_score?: number | null;
+  uniqueness_matches?: ProjectUniquenessMatch[] | null;
   status: WorkspaceStatus;
   final_project_status: FinalProjectStatus;
   final_project_submitted_at: string | null;
@@ -190,6 +195,20 @@ export interface ProjectWorkspace {
   supervisor?: UserProfile | null;
   institution?: Institution | null;
   workspace_sections?: WorkspaceSection[];
+}
+
+export interface StudentEvidencePacket {
+  researchNotes?: string;
+  localContext?: string;
+  evidenceGap?: string;
+  sources?: string[];
+}
+
+export interface ProjectUniquenessMatch {
+  workspaceId: string;
+  title: string | null;
+  score: number;
+  band: "review" | "blocked";
 }
 
 export interface WorkspaceSection {

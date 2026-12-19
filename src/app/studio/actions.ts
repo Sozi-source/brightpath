@@ -29,6 +29,7 @@ import {
 } from "@/lib/studio/aiEngine";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { assessWorkspaceUniqueness, saveWorkspaceUniqueness } from "@/lib/studio/projectUniquenessServer";
 import type { WorkspaceType, WorkspaceLevel } from "@/types/database";
 import { resolveBusinessPlanModel } from "@/lib/studio/businessPlanTypes";
 import type { BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
@@ -2483,6 +2484,15 @@ export async function createAndBuildResearchWorkspace(formData: FormData) {
   const customTitle = formData.get("customTitle")?.toString().trim();
   const dedicationText = formData.get("dedicationText")?.toString().trim();
   const acknowledgementsText = formData.get("acknowledgementsText")?.toString().trim();
+  const researchNotes = formData.get("researchNotes")?.toString().trim() || "";
+  const localContext = formData.get("localContext")?.toString().trim() || "";
+  const evidenceGap = formData.get("evidenceGap")?.toString().trim() || "";
+  const independentSources = formData.get("independentSources")?.toString().trim() || "";
+  const sourceLines = independentSources.split(/\r?\n|,/).map((value) => value.trim()).filter(Boolean);
+
+  if (!isAdminMaster && (researchNotes.length < 240 || sourceLines.length < 1)) {
+    throw new Error("Add at least 240 characters of independent research notes and one source before submitting the topic.");
+  }
 
   const blueprint = RESEARCH_TOPIC_CATALOGUE.find((t) => t.id === topicId) || RESEARCH_TOPIC_CATALOGUE[0];
   const finalTitle = customTitle || blueprint.title;
@@ -2499,6 +2509,12 @@ export async function createAndBuildResearchWorkspace(formData: FormData) {
       course: blueprint.course,
       title: finalTitle,
       problem_area: blueprint.problemContext,
+      student_evidence: {
+        researchNotes: researchNotes || null,
+        localContext: localContext || null,
+        evidenceGap: evidenceGap || null,
+        sources: sourceLines,
+      },
       business_plan_specs: {
         ...(isAdminMaster ? { isAdminMaster: true } : {}),
         researchSetup: {
@@ -2527,6 +2543,7 @@ export async function createAndBuildResearchWorkspace(formData: FormData) {
     seed: `${workspace.id}|${blueprint.id}`,
     identity: { mode: "master" },
     kind,
+    studentEvidence: { researchNotes, localContext, evidenceGap, sources: sourceLines },
   });
   specs.title = finalTitle;
   if (dedicationText) specs.dedicationText = dedicationText;
@@ -2548,6 +2565,24 @@ export async function createAndBuildResearchWorkspace(formData: FormData) {
 
   if (secErr) {
     throw new Error(secErr.message || "Failed to save research sections.");
+  }
+
+  try {
+    const uniquenessDb = createAdminClient();
+    const assessment = await assessWorkspaceUniqueness(uniquenessDb, {
+      id: workspace.id,
+      workspaceType: "research_secondary",
+      level,
+      course: blueprint.course,
+      title: finalTitle,
+      problemArea: blueprint.problemContext,
+      studentEvidence: { researchNotes, localContext, evidenceGap, sources: sourceLines },
+      specs: { researchSetup: { topicId, kind } },
+      manuscript: generated.map((section) => section.content).join("\n\n"),
+    });
+    await saveWorkspaceUniqueness(uniquenessDb, workspace.id, assessment);
+  } catch (uniquenessError) {
+    console.warn("Research uniqueness review could not be saved:", uniquenessError);
   }
 
   if (isAdminMaster) {
@@ -2592,7 +2627,7 @@ export async function buildCompleteResearchProjectAction(formData: FormData) {
   const db = getServerDbClient(supabase);
   const [{ data: profile }, { data: workspace }] = await Promise.all([
     db.from("profiles").select("role, full_name, admission_number, institution_id, institutions(name)").eq("id", user.id).maybeSingle(),
-    db.from("project_workspaces").select("id, student_id, workspace_type, workspace_mode, access_plan, access_expires_at, level, course, title, problem_area, status, final_project_status, business_plan_specs").eq("id", workspaceId).maybeSingle(),
+    db.from("project_workspaces").select("id, student_id, workspace_type, workspace_mode, access_plan, access_expires_at, level, course, title, problem_area, status, final_project_status, business_plan_specs, student_evidence").eq("id", workspaceId).maybeSingle(),
   ]);
 
   const isAdmin = profile?.role === "admin";
@@ -2630,6 +2665,12 @@ export async function buildCompleteResearchProjectAction(formData: FormData) {
     seed: `${workspace.id}|${blueprint.id}`,
     identity: { mode: "master" },
     kind,
+    studentEvidence: (workspace.student_evidence || {}) as {
+      researchNotes?: string;
+      localContext?: string;
+      evidenceGap?: string;
+      sources?: string[];
+    },
   });
   if (workspace.title) specs.title = workspace.title;
   if (workspace.problem_area) specs.problemContext = workspace.problem_area;
@@ -2675,6 +2716,24 @@ export async function buildCompleteResearchProjectAction(formData: FormData) {
     if (upsertErr) {
       return { error: upsertErr.message || "Could not save research project sections." };
     }
+  }
+
+  try {
+    const uniquenessDb = createAdminClient();
+    const assessment = await assessWorkspaceUniqueness(uniquenessDb, {
+      id: workspaceId,
+      workspaceType: "research_secondary",
+      level: workspace.level,
+      course: workspace.course,
+      title: workspace.title,
+      problemArea: workspace.problem_area,
+      studentEvidence: workspace.student_evidence,
+      specs: workspace.business_plan_specs,
+      manuscript: generated.map((section) => section.content).join("\n\n"),
+    });
+    await saveWorkspaceUniqueness(uniquenessDb, workspaceId, assessment);
+  } catch (uniquenessError) {
+    console.warn("Research uniqueness review could not be saved:", uniquenessError);
   }
 
   if (shouldAutoPublish) {

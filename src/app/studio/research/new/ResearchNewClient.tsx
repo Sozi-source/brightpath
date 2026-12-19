@@ -34,6 +34,10 @@ export function ResearchNewClient({
   const [customTitle, setCustomTitle] = useState("");
   const [dedicationText, setDedicationText] = useState("");
   const [acknowledgementsText, setAcknowledgementsText] = useState("");
+  const [researchNotes, setResearchNotes] = useState("");
+  const [localContext, setLocalContext] = useState("");
+  const [evidenceGap, setEvidenceGap] = useState("");
+  const [independentSources, setIndependentSources] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -55,6 +59,10 @@ export function ResearchNewClient({
     if (customTitle.trim()) fd.set("customTitle", customTitle.trim());
     if (dedicationText.trim()) fd.set("dedicationText", dedicationText.trim());
     if (acknowledgementsText.trim()) fd.set("acknowledgementsText", acknowledgementsText.trim());
+    fd.set("researchNotes", researchNotes.trim());
+    fd.set("localContext", localContext.trim());
+    fd.set("evidenceGap", evidenceGap.trim());
+    fd.set("independentSources", independentSources.trim());
 
     startTransition(async () => {
       try {
@@ -228,6 +236,33 @@ export function ResearchNewClient({
               />
             </label>
           </div>
+
+          {!isAdmin && (
+            <div className="space-y-3 rounded-lg border border-indigo-200 bg-indigo-50/60 p-3">
+              <div>
+                <h2 className="text-xs font-semibold text-indigo-950">Your Evidence</h2>
+                <p className="text-[11px] text-indigo-900/80">Add local evidence before approval.</p>
+              </div>
+              <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
+                Research notes <span className="font-normal text-slate-500">(minimum 240 characters)</span>
+                <textarea rows={4} value={researchNotes} onChange={(e) => setResearchNotes(e.target.value)} placeholder="What did you observe, read, or identify about this problem?" className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400" />
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
+                  Local setting or population
+                  <textarea rows={3} value={localContext} onChange={(e) => setLocalContext(e.target.value)} placeholder="Name the setting or population you will focus on." className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400" />
+                </label>
+                <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
+                  Evidence gap
+                  <textarea rows={3} value={evidenceGap} onChange={(e) => setEvidenceGap(e.target.value)} placeholder="What remains unknown or needs comparison?" className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400" />
+                </label>
+              </div>
+              <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
+                Sources <span className="font-normal text-slate-500">(one URL or reference per line)</span>
+                <textarea rows={2} value={independentSources} onChange={(e) => setIndependentSources(e.target.value)} placeholder="https://..." className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400" />
+              </label>
+            </div>
+          )}
 
           {error && (
             <div className="rounded-lg border border-slate-200 border-l-4 border-l-rose-700 bg-white px-3 py-2 text-xs font-medium text-rose-800 shadow-2xs">

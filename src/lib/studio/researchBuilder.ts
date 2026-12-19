@@ -288,10 +288,13 @@ function buildChapter1(
     `In the absence of a consolidated multi-year analysis summarizing extremes, averages, and rates of shift, practitioners often interpret isolated survey numbers without historical context.`,
     `Because individual survey reports rarely compute standardized multi-decade trend metrics side by side, a focused secondary review is needed to clarify the pace and direction of change.`,
   ])}`;
+  const evidenceAnchor = specs.studentEvidence?.localContext?.trim()
+    ? `Candidate evidence anchor: ${specs.studentEvidence.localContext.trim()}${specs.studentEvidence.evidenceGap?.trim() ? ` Evidence gap identified by the candidate: ${specs.studentEvidence.evidenceGap.trim()}.` : ""}`
+    : "";
   const problemDiploma = isDiploma
     ? `In Kenyan clinical and community nutrition practice, delayed or fragmented interpretation of national trend data undermines timely programmatic adjustments. When health managers rely on a single survey year without examining whether an indicator has been improving, plateauing, or deteriorating over multiple decades, resource allocation between preventive counselling, community outreach, and facility-based interventions risks becoming misaligned with actual epidemiological momentum.`
     : "";
-  const problem = [problemLead, problemData, problemGap, problemDiploma].filter(Boolean).join("\n\n");
+  const problem = [problemLead, problemData, problemGap, evidenceAnchor, problemDiploma].filter(Boolean).join("\n\n");
 
   const objectives = [
     "### 1.3.1 General Objective",

@@ -99,6 +99,9 @@ export default async function SupervisorWorkspacePage({ params }: SupervisorWork
       problem_area,
       status,
       final_project_status,
+      uniqueness_status,
+      uniqueness_score,
+      uniqueness_matches,
       approved_at,
       submitted_at,
       created_at,
@@ -193,6 +196,15 @@ export default async function SupervisorWorkspacePage({ params }: SupervisorWork
       : workspace.workspace_type === "research_secondary"
       ? "Secondary Research"
       : "Business Plan";
+  const uniquenessStatus = workspace.uniqueness_status || "unreviewed";
+  const uniquenessMatches = workspace.uniqueness_matches || [];
+  const uniquenessLabel = uniquenessStatus === "blocked"
+    ? "Similarity blocked"
+    : uniquenessStatus === "review"
+    ? "Similarity review"
+    : uniquenessStatus === "clear"
+    ? "Originality check clear"
+    : "Originality check pending";
 
   return (
     <AppShell
@@ -269,6 +281,21 @@ export default async function SupervisorWorkspacePage({ params }: SupervisorWork
           </div>
         }
       />
+
+      <section className={`rounded-xl border bg-white p-4 shadow-xs ${uniquenessStatus === "blocked" ? "border-rose-200 border-l-4 border-l-rose-700" : uniquenessStatus === "review" ? "border-amber-200 border-l-4 border-l-amber-500" : "border-slate-200 border-l-4 border-l-emerald-600"}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Originality</p>
+            <p className="mt-1 text-sm font-semibold text-slate-900">{uniquenessLabel}</p>
+          </div>
+          {typeof workspace.uniqueness_score === "number" && (
+            <span className="font-mono text-xs font-semibold text-slate-600">{Math.round(workspace.uniqueness_score * 100)}% similarity</span>
+          )}
+        </div>
+        {uniquenessMatches.length > 0 && (
+          <p className="mt-2 text-xs text-slate-600">Closest match: {uniquenessMatches[0]?.title || "another student project"}. Review the topic, evidence, and objectives before approval.</p>
+        )}
+      </section>
 
       {hasPlanContent && (
         <section aria-label="Download business plan" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">

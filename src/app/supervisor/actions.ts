@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { getServerDbClient } from "@/lib/supabase/admin";
+import { createAdminClient, getServerDbClient } from "@/lib/supabase/admin";
 import { getWorkspaceSections } from "@/lib/studio/templates";
 import { queueApprovedBusinessPlanListing } from "@/lib/studio/marketplaceListing";
 import {
@@ -12,6 +12,7 @@ import {
 import { resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
 import { getBusinessModelConflictFindings } from "@/lib/studio/businessPlanProfiles";
 import { polishApprovedTopic } from "@/lib/studio/topicPolisher";
+import { assessWorkspaceUniqueness, saveWorkspaceUniqueness } from "@/lib/studio/projectUniquenessServer";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SectionReviewKind, SectionReviewStatus } from "@/types/database";
 import { revalidatePath } from "next/cache";
@@ -42,7 +43,7 @@ async function verifySupervisorOrAdmin(workspaceId: string) {
 
   const { data: workspace } = await db
     .from("project_workspaces")
-    .select("id, supervisor_id, status, final_project_status, workspace_type, level, course, title, problem_area, business_plan_specs")
+    .select("id, supervisor_id, status, final_project_status, workspace_type, level, course, title, problem_area, business_plan_specs, student_evidence")
     .eq("id", workspaceId)
     .single();
 
@@ -99,6 +100,26 @@ export async function approveCompletedProjectForMarketplace(
       return words < minReq;
     });
     if (incomplete.length) return { error: `The completed project no longer meets every section minimum (${incomplete[0].title}).` };
+
+    const finalUniquenessDb = createAdminClient();
+    const finalUniqueness = await assessWorkspaceUniqueness(finalUniquenessDb, {
+      id: workspaceId,
+      workspaceType: workspace.workspace_type,
+      level: workspace.level,
+      course: workspace.course,
+      title: workspace.title,
+      problemArea: workspace.problem_area,
+      studentEvidence: workspace.student_evidence,
+      specs: workspace.business_plan_specs,
+      manuscript: (rows || []).map((row) => row.current_text || "").join("\n\n"),
+    });
+    await saveWorkspaceUniqueness(finalUniquenessDb, workspaceId, finalUniqueness);
+    if (finalUniqueness.status === "blocked") {
+      const match = finalUniqueness.matches[0];
+      return {
+        error: `This completed manuscript is too similar to another project${match?.title ? ` ("${match.title}")` : ""}. Request revisions before final approval.`,
+      };
+    }
 
     const { error: statusError } = await db.from("project_workspaces")
       .update({ status: "approved", final_project_status: "approved", final_project_approved_at: new Date().toISOString() }).eq("id", workspaceId);
@@ -250,6 +271,25 @@ export async function approveProposal(formData: FormData) {
     throw new Error("Topic and chapter decisions are locked during or after final project review.");
   }
   await assertSectionCommentsResolved(supabase, workspaceId);
+
+  const uniquenessDb = createAdminClient();
+  const uniqueness = await assessWorkspaceUniqueness(uniquenessDb, {
+    id: workspace.id,
+    workspaceType: workspace.workspace_type,
+    level: workspace.level,
+    course: workspace.course,
+    title: workspace.title,
+    problemArea: workspace.problem_area,
+    studentEvidence: workspace.student_evidence,
+    specs: workspace.business_plan_specs,
+  });
+  await saveWorkspaceUniqueness(uniquenessDb, workspaceId, uniqueness);
+  if (uniqueness.status === "blocked") {
+    const match = uniqueness.matches[0];
+    throw new Error(
+      `This topic is too similar to another student project${match?.title ? ` ("${match.title}")` : ""}. Ask the student to revise the topic or evidence before approval.`
+    );
+  }
 
   // 1. Insert supervisor review record
   const { error: revErr } = await supabase.from("supervisor_reviews").insert({
