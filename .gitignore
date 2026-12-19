@@ -50,6 +50,7 @@ scripts/diag.mjs
 .env*
 
 .open-next
+/.wrangler/
 .dev.vars
 .env.clean
 .env.production

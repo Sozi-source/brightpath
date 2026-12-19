@@ -14,8 +14,9 @@ const READER_HEADERS = {
 
 /** In-app reading of notes and past papers for students with an active Production pass. */
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
+  const isViewerRequest = request.headers.get("x-brightpath-viewer") === "1";
   const fetchDest = request.headers.get("sec-fetch-dest");
-  if (fetchDest && fetchDest !== "iframe" && fetchDest !== "empty") {
+  if (!isViewerRequest || (fetchDest && fetchDest !== "empty")) {
     return NextResponse.json({ error: "Reading is available inside the app only." }, { status: 403 });
   }
 

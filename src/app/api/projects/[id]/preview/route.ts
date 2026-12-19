@@ -198,8 +198,10 @@ const PREVIEW_PROTECTION_HEADERS = {
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   // In-app viewing only: reject direct navigation (new tab, address bar, link download).
+  const isViewerRequest = request.headers.get("x-brightpath-viewer") === "1";
   const fetchDest = request.headers.get("sec-fetch-dest");
-  if (fetchDest && fetchDest !== "iframe" && fetchDest !== "empty") {
+  const isIframeRequest = fetchDest === "iframe";
+  if ((!isViewerRequest && !isIframeRequest) || (isViewerRequest && fetchDest && fetchDest !== "empty")) {
     return NextResponse.json({ error: "Preview is available inside the app only." }, { status: 403 });
   }
 

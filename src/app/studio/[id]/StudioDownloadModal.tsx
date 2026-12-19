@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Download, X, User, Hash, Building, MapPin, UserCheck, FileText } from "lucide-react";
 import { formatBriefTitle } from "@/lib/marketplace";
 
@@ -16,6 +16,34 @@ interface StudioDownloadModalProps {
   buttonClassName?: string;
 }
 
+type ExportDetails = {
+  candidateName: string;
+  admissionNumber: string;
+  institutionName: string;
+  townOrMarket: string;
+  county: string;
+  supervisorName: string;
+};
+
+function readStoredExportDetails(storageKey: string, defaults: ExportDetails): ExportDetails {
+  if (typeof window === "undefined") return defaults;
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (!saved) return defaults;
+    const parsed = JSON.parse(saved) as Partial<ExportDetails>;
+    return {
+      candidateName: parsed.candidateName || defaults.candidateName,
+      admissionNumber: parsed.admissionNumber || defaults.admissionNumber,
+      institutionName: parsed.institutionName || defaults.institutionName,
+      townOrMarket: parsed.townOrMarket || defaults.townOrMarket,
+      county: parsed.county || defaults.county,
+      supervisorName: parsed.supervisorName || defaults.supervisorName,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
 export function StudioDownloadModal({
   workspaceId,
   projectTitle,
@@ -27,32 +55,22 @@ export function StudioDownloadModal({
   buttonLabel = "Download Word (.docx)",
   buttonClassName = "inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 transition-colors cursor-pointer",
 }: StudioDownloadModalProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [candidateName, setCandidateName] = useState(defaultFullName);
-  const [admissionNumber, setAdmissionNumber] = useState(defaultAdmissionNumber);
-  const [institutionName, setInstitutionName] = useState(defaultInstitution);
-  const [townOrMarket, setTownOrMarket] = useState("");
-  const [county, setCounty] = useState("");
-  const [supervisorName, setSupervisorName] = useState(defaultSupervisorName);
-
   const storageKey = `bp_studio_export_${workspaceId}`;
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.candidateName) setCandidateName(parsed.candidateName);
-        if (parsed.admissionNumber) setAdmissionNumber(parsed.admissionNumber);
-        if (parsed.institutionName) setInstitutionName(parsed.institutionName);
-        if (parsed.townOrMarket) setTownOrMarket(parsed.townOrMarket);
-        if (parsed.county) setCounty(parsed.county);
-        if (parsed.supervisorName) setSupervisorName(parsed.supervisorName);
-      }
-    } catch {
-      // Ignore storage errors
-    }
-  }, [storageKey]);
+  const [initialDetails] = useState<ExportDetails>(() => readStoredExportDetails(storageKey, {
+    candidateName: defaultFullName,
+    admissionNumber: defaultAdmissionNumber,
+    institutionName: defaultInstitution,
+    townOrMarket: "",
+    county: "",
+    supervisorName: defaultSupervisorName,
+  }));
+  const [isOpen, setIsOpen] = useState(false);
+  const [candidateName, setCandidateName] = useState(initialDetails.candidateName);
+  const [admissionNumber, setAdmissionNumber] = useState(initialDetails.admissionNumber);
+  const [institutionName, setInstitutionName] = useState(initialDetails.institutionName);
+  const [townOrMarket, setTownOrMarket] = useState(initialDetails.townOrMarket);
+  const [county, setCounty] = useState(initialDetails.county);
+  const [supervisorName, setSupervisorName] = useState(initialDetails.supervisorName);
 
   function saveDraftDetails() {
     try {

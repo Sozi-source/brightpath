@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { startTransition, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ChevronRight, Layers, Search } from "lucide-react";
@@ -64,11 +64,13 @@ export function ProjectsCatalogClient({
     const nextType = searchParams.get("type") || "";
     const nextSort = searchParams.get("sort") || "newest";
     const nextPage = Math.max(1, Number.parseInt(searchParams.get("page") || "1", 10) || 1);
-    setQueryInput(nextQ);
-    setSelectedCategory(nextCategory);
-    setSelectedType(nextType);
-    setSort(nextSort);
-    setPage(nextPage);
+    startTransition(() => {
+      setQueryInput(nextQ);
+      setSelectedCategory(nextCategory);
+      setSelectedType(nextType);
+      setSort(nextSort);
+      setPage(nextPage);
+    });
   }, [searchParams]);
 
   const ratingByProject = useMemo(() => new Map(ratingEntries), [ratingEntries]);
