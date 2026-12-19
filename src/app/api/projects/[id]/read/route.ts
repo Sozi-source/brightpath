@@ -15,7 +15,7 @@ const READER_HEADERS = {
 /** In-app reading of notes and past papers for students with an active Production pass. */
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const fetchDest = request.headers.get("sec-fetch-dest");
-  if (fetchDest && fetchDest !== "iframe") {
+  if (fetchDest && fetchDest !== "iframe" && fetchDest !== "empty") {
     return NextResponse.json({ error: "Reading is available inside the app only." }, { status: 403 });
   }
 

@@ -7,6 +7,7 @@ import { BookOpen, Download, Eye, FileText, Star, CheckCircle2, ChevronRight, Ar
 import { AppShell } from "@/components/layout/AppShell";
 import { BuyButton } from "@/components/BuyButton";
 import { hasPassAccessToMaterial } from "@/lib/studentPass";
+import { SecurePdfViewer } from "@/components/SecurePdfViewer";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { AmazonPrice } from "@/components/ui/AmazonPrice";
 import { StructuredDescription } from "@/components/ui/StructuredDescription";
@@ -349,13 +350,13 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Eye className="h-5 w-5" /></span>
                 <div><h2 className="text-sm font-semibold tracking-tight text-slate-900">Read online</h2><p className="text-[11px] text-slate-500">Included with Production pass</p></div>
               </div>
-              <iframe title={`${product.title} reader`} src={`/api/projects/${product.id}/read#toolbar=0&navpanes=0`} className="h-[640px] w-full bg-slate-50" />
+              <SecurePdfViewer src={`/api/projects/${product.id}/read`} title={`${product.title} reader`} heightClass="h-[640px]" />
             </section>
           )}
 
           <section id="preview" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#092B68]"><Eye className="h-5 w-5" /></span><div><h2 className="text-sm font-semibold tracking-tight text-slate-900">Preview</h2>{hasGeneratedPreview && <p className="text-[11px] text-slate-500">Sample values shown for editable fields</p>}</div></div></div>
-            {hasPreview ? <iframe title={`${product.title} sample preview`} src={`/api/projects/${product.id}/preview#toolbar=0&navpanes=0`} className="h-[520px] w-full bg-slate-50" /> : <div className="flex min-h-44 flex-col items-center justify-center gap-2 bg-slate-50/50 px-5 text-center"><FileText className="h-7 w-7 text-slate-400" /><p className="text-xs text-slate-600">No preview available.</p></div>}
+            {hasPreview ? (product.preview_path ? <SecurePdfViewer src={`/api/projects/${product.id}/preview`} title={`${product.title} sample preview`} /> : <iframe title={`${product.title} sample preview`} src={`/api/projects/${product.id}/preview`} className="h-[520px] w-full bg-slate-50" />) : <div className="flex min-h-44 flex-col items-center justify-center gap-2 bg-slate-50/50 px-5 text-center"><FileText className="h-7 w-7 text-slate-400" /><p className="text-xs text-slate-600">No preview available.</p></div>}
           </section>
 
           <section id="reviews" className="rounded-xl border border-slate-200 bg-white shadow-xs">
