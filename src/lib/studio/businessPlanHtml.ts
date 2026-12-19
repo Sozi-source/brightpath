@@ -15,7 +15,7 @@ export interface BusinessPlanDocumentDetails {
   primaryProduct?: string | null;
   course: string;
   level: string;
-  documentKind?: "business_plan" | "research";
+  documentKind?: "business_plan" | "research" | "trade";
   submissionDate?: string | null;
   coverVariant?: number;
   sections: BusinessPlanDocxSection[];
@@ -238,6 +238,8 @@ export function createBusinessPlanHtml(params: BusinessPlanDocumentDetails): str
   const dateLabel = params.submissionDate?.trim() || new Date().toLocaleString("en-GB", { month: "long", year: "numeric", timeZone: "Africa/Nairobi" });
   const statement = documentKind === "research"
     ? `A Research Project Report Submitted to the Kenya National Examinations Council in Partial Fulfilment of the Requirements for the Award of ${course}.`
+    : documentKind === "trade"
+    ? `A Technical Project Report Submitted to the Kenya National Examinations Council in Partial Fulfilment of the Requirements for the Award of ${course}.`
     : `A Business Plan Submitted to the Kenya National Examinations Council in Partial Fulfilment of the Requirements for the Award of ${course}.`;
   const coverHtml = (() => {
     const titleUpper = escapeHtml(params.title.toUpperCase());
