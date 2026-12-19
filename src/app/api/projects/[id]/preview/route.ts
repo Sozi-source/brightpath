@@ -28,8 +28,52 @@ const PREVIEW_VALUES: Record<string, string> = {
 
 type SnapshotSection = { title?: string | null; content?: string | null };
 
-function applyPreviewValues(content: string): string {
-  let resolved = content || "";
+type Redaction = { pattern: RegExp; value: string };
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Build redaction rules from the source student's real details so they never reach another user. */
+function buildRedactions(source: {
+  names: (string | null | undefined)[];
+  admissions: (string | null | undefined)[];
+  institutions: (string | null | undefined)[];
+  supervisors: (string | null | undefined)[];
+  towns: (string | null | undefined)[];
+  counties: (string | null | undefined)[];
+}): Redaction[] {
+  const rules: Redaction[] = [];
+  const add = (raw: string | null | undefined, value: string, splitWords = false) => {
+    const text = (raw || "").trim();
+    if (text.length < 3) return;
+    const variants = new Set<string>([text]);
+    if (splitWords) text.split(/\s+/).filter((part) => part.replace(/[^A-Za-z]/g, "").length >= 4).forEach((part) => variants.add(part));
+    // Longest first so full names are replaced before their parts.
+    [...variants].sort((a, b) => b.length - a.length).forEach((variant) => {
+      rules.push({ pattern: new RegExp(`(?<![A-Za-z0-9])${escapeRegExp(variant).replace(/\s+/g, "\\s+")}(?![A-Za-z0-9])`, "gi"), value });
+    });
+  };
+  source.institutions.forEach((v) => add(v, "Example TVET Institute"));
+  source.names.forEach((v) => add(v, "Sample Student", true));
+  source.supervisors.forEach((v) => add(v, "Project Supervisor", true));
+  source.admissions.forEach((v) => add(v, "SAMPLE-0000"));
+  source.towns.forEach((v) => add(v, "Example Town"));
+  source.counties.forEach((v) => add(v, "Example County"));
+  return rules;
+}
+
+function redactPersonalDetails(content: string, rules: Redaction[]): string {
+  let text = content;
+  for (const rule of rules) text = text.replace(rule.pattern, rule.value);
+  return text
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "example@brightpath.test")
+    .replace(/(?:\+?254|\b0)[\s-]?[17]\d{2}[\s-]?\d{3}[\s-]?\d{3}\b/g, "+254 700 000 000")
+    .replace(/P\.?\s?O\.?\s?Box\s+\d+(?:[\s-]+\d+)?(?:,?\s*[A-Z][A-Za-z]+)?/gi, "P.O. Box 000, Example Town");
+}
+
+function applyPreviewValues(content: string, rules: Redaction[]): string {
+  let resolved = redactPersonalDetails(content || "", rules);
   for (const [token, value] of Object.entries(PREVIEW_VALUES)) {
     resolved = resolved.replaceAll(token, value);
   }
@@ -40,10 +84,10 @@ function applyPreviewValues(content: string): string {
     .replace(/\[(?:Write|Enter)[^\]]*\]/gi, "Preview field");
 }
 
-function selectPreviewSections(sections: SnapshotSection[]): { title: string; content: string }[] {
+function selectPreviewSections(sections: SnapshotSection[], rules: Redaction[]): { title: string; content: string }[] {
   const usable = sections
     .filter((section) => section.title?.trim() && section.content?.trim())
-    .map((section) => ({ title: section.title!.trim(), content: applyPreviewValues(section.content!.trim()) }));
+    .map((section) => ({ title: redactPersonalDetails(section.title!.trim(), rules), content: applyPreviewValues(section.content!.trim(), rules) }));
 
   const selected: { title: string; content: string }[] = [];
   const add = (section: { title: string; content: string } | undefined) => {
@@ -107,12 +151,14 @@ function addPreviewNotice(html: string, outline: string[]): string {
 .sample-preview-outline p { color: #475569; font-family: Arial, sans-serif; font-size: 10pt; text-align: center; margin-bottom: 18pt; }
 .sample-preview-outline ul { list-style: none; margin: 0; padding: 0; font-family: Arial, sans-serif; }
 .sample-preview-outline li { border-bottom: 1px solid #cbd5e1; color: #0f172a; font-size: 11pt; padding: 9pt 0; }
+body { -webkit-user-select: none; user-select: none; }
+@media print { body { display: none !important; } }
 `;
-  const notice = `<div class="sample-preview-notice"><strong>Sample preview.</strong> Required student fields use demo values for illustration. Replace them before submission.</div>`;
+  const notice = `<div class="sample-preview-notice"><strong>Sample preview.</strong> Student, institution and location details are placeholders.</div>`;
   const outlineMarkup = `<section class="sample-preview-outline"><h1>Document Outline</h1><p>The complete document includes the following sections.</p><ul>${outline.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul></section>`;
   return html
     .replace("</style>", `${style}</style>`)
-    .replace("<body>", `<body>${notice}`)
+    .replace("<body>", `<body oncontextmenu="return false" ondragstart="return false" oncopy="return false">${notice}`)
     .replace('<div class="page-break" style="page-break-after: always; break-after: page;"></div>', `$&${outlineMarkup}`);
 }
 
@@ -120,16 +166,18 @@ function buildGeneratedPreview(
   snapshot: { title?: string | null; course?: string | null; level?: string | null; sections?: unknown },
   projectTitle: string,
   kind: PreviewKind,
+  rules: Redaction[],
 ): string {
   const rawSections = Array.isArray(snapshot.sections) ? (snapshot.sections as SnapshotSection[]) : [];
-  const sections = selectPreviewSections(rawSections);
+  const sections = selectPreviewSections(rawSections, rules);
+  const safeTitle = redactPersonalDetails(snapshot.title?.trim() || projectTitle, rules);
   const document: BusinessPlanDocumentDetails = {
-    title: snapshot.title?.trim() || projectTitle,
+    title: safeTitle,
     candidate: "Sample Student",
     admissionNumber: "SAMPLE-0000",
     institution: "Example TVET Institute",
     supervisor: "Project Supervisor",
-    businessName: snapshot.title?.trim() || projectTitle,
+    businessName: safeTitle,
     course: snapshot.course?.trim() || "TVET Business Studies",
     level: snapshot.level === "craft" ? "Certificate" : snapshot.level || "Diploma",
     documentKind: kind,
@@ -139,7 +187,22 @@ function buildGeneratedPreview(
   return addPreviewNotice(createBusinessPlanHtml(document), PREVIEW_OUTLINES[kind]);
 }
 
-export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+const PREVIEW_PROTECTION_HEADERS = {
+  "Cache-Control": "private, no-store",
+  "X-Content-Type-Options": "nosniff",
+  "X-Robots-Tag": "noindex, nofollow",
+  // Only the app itself may embed the preview.
+  "Content-Security-Policy": "frame-ancestors 'self'",
+  "Referrer-Policy": "same-origin",
+};
+
+export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
+  // In-app viewing only: reject direct navigation (new tab, address bar, link download).
+  const fetchDest = request.headers.get("sec-fetch-dest");
+  if (fetchDest && fetchDest !== "iframe") {
+    return NextResponse.json({ error: "Preview is available inside the app only." }, { status: 403 });
+  }
+
   const { id } = await context.params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -157,14 +220,21 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   }
 
   if (project.preview_path && !project.preview_path.startsWith("workspace-export:")) {
-    const { data, error } = await createAdminClient().storage.from("project-files")
-      .createSignedUrl(project.preview_path, 900, { download: false });
-    if (error || !data?.signedUrl) return NextResponse.json({ error: "Preview unavailable." }, { status: 404 });
-    return NextResponse.redirect(data.signedUrl, { headers: { "Cache-Control": "private, no-store" } });
+    // Stream inline through the app instead of exposing a storage URL the browser could save.
+    const { data, error } = await createAdminClient().storage.from("project-files").download(project.preview_path);
+    if (error || !data) return NextResponse.json({ error: "Preview unavailable." }, { status: 404 });
+    return new NextResponse(await data.arrayBuffer(), {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": "inline",
+        ...PREVIEW_PROTECTION_HEADERS,
+      },
+    });
   }
 
   const workspaceId = project.file_path.replace("workspace-export:", "").trim();
-  const { data: snapshot } = await createAdminClient()
+  const admin = createAdminClient();
+  const { data: snapshot } = await admin
     .from("project_plan_snapshots")
     .select("title, course, level, sections")
     .eq("project_id", id)
@@ -172,11 +242,28 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     .maybeSingle();
   if (!snapshot) return NextResponse.json({ error: "Preview unavailable." }, { status: 404 });
 
-  return new NextResponse(buildGeneratedPreview(snapshot, project.title, previewKind ?? "business_plan"), {
+  const { data: sourceWorkspace } = await admin
+    .from("project_workspaces")
+    .select("business_plan_specs, student:student_id(full_name, admission_number), supervisor:supervisor_id(full_name), institution:institution_id(name)")
+    .eq("id", workspaceId)
+    .maybeSingle();
+  const specs = ((sourceWorkspace?.business_plan_specs as Record<string, unknown> | null) || {}) as Record<string, string | undefined>;
+  const student = sourceWorkspace?.student as unknown as { full_name?: string | null; admission_number?: string | null } | null;
+  const supervisor = sourceWorkspace?.supervisor as unknown as { full_name?: string | null } | null;
+  const institution = sourceWorkspace?.institution as unknown as { name?: string | null } | null;
+  const rules = buildRedactions({
+    names: [specs.candidateName, student?.full_name],
+    admissions: [specs.admissionNumber, student?.admission_number],
+    institutions: [specs.institutionName, institution?.name],
+    supervisors: [specs.supervisorName, supervisor?.full_name],
+    towns: [specs.townOrMarket],
+    counties: [specs.county],
+  });
+
+  return new NextResponse(buildGeneratedPreview(snapshot, project.title, previewKind ?? "business_plan", rules), {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": project.status === "published" ? "public, max-age=300, s-maxage=300" : "private, no-store",
-      "X-Content-Type-Options": "nosniff",
+      ...PREVIEW_PROTECTION_HEADERS,
     },
   });
 }

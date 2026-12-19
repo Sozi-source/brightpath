@@ -8,7 +8,7 @@ import {
   isPlaceholderPreliminary,
 } from "@/lib/studio/businessPlanPreliminaries";
 import { createBusinessPlanDocx } from "@/lib/studio/businessPlanDocx";
-import { getWorkspaceExportFeeKes } from "@/lib/paystack";
+import { getWorkspaceExportFeeKes, hasPaidWorkspaceAccess } from "@/lib/paystack";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function GET(_request: NextRequest, context: RouteContext<"/api/studio/[workspaceId]/export">) {
@@ -20,7 +20,7 @@ export async function GET(_request: NextRequest, context: RouteContext<"/api/stu
   const db = getServerDbClient(supabase);
   const [{ data: workspace }, { data: profile }] = await Promise.all([
     db.from("project_workspaces")
-      .select("id, student_id, supervisor_id, workspace_type, level, course, title, status, business_plan_specs, student:student_id(full_name, admission_number), supervisor:supervisor_id(full_name), institution:institution_id(name)")
+      .select("id, student_id, supervisor_id, workspace_type, level, course, title, status, access_plan, access_expires_at, business_plan_specs, student:student_id(full_name, admission_number), supervisor:supervisor_id(full_name), institution:institution_id(name)")
       .eq("id", workspaceId).maybeSingle(),
     db.from("profiles").select("role").eq("id", user.id).maybeSingle(),
   ]);
@@ -50,14 +50,14 @@ export async function GET(_request: NextRequest, context: RouteContext<"/api/stu
   // Enforce the one-time production document gate. Admins remain exempt.
   const isUnlocked = Boolean(
     profile?.role === "admin" ||
-    businessSpecs?.export_unlocked === true ||
+    hasPaidWorkspaceAccess(workspace) ||
     (workspace as unknown as { is_unlocked?: boolean })?.is_unlocked === true
   );
 
   if (!isUnlocked) {
     return NextResponse.json(
       {
-        error: `Export locked. Pay the one-time production document fee (KES ${productionExportFeeKes}) to download this document.`,
+        error: `Export locked. Pay the production document fee (KES ${productionExportFeeKes}) or activate a Production pass to download this document.`,
         locked: true,
         price_kes: productionExportFeeKes,
       },

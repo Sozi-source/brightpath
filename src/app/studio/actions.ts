@@ -33,6 +33,7 @@ import type { WorkspaceType, WorkspaceLevel, WorkspaceMode } from "@/types/datab
 import { resolveBusinessPlanModel } from "@/lib/studio/businessPlanTypes";
 import type { BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
 import { hasStudioAccess } from "@/lib/studio/access";
+import { hasPaidWorkspaceAccess } from "@/lib/paystack";
 import { NUTRITION_VENTURES } from "@/lib/studio/catalog/nutritionVentures";
 import {
   correctConsultancyLocationClaims,
@@ -634,7 +635,7 @@ export async function saveSectionText(formData: FormData) {
       .single(),
     db
       .from("project_workspaces")
-      .select("status, student_id, final_project_status, workspace_type, business_plan_specs")
+      .select("status, student_id, final_project_status, workspace_type, business_plan_specs, access_plan, access_expires_at")
       .eq("id", workspaceId)
       .single(),
   ]);
@@ -665,7 +666,7 @@ export async function saveSectionText(formData: FormData) {
     workspace.workspace_type === "business_plan" &&
     !isAdminUser &&
     Boolean(section.current_text?.trim()) &&
-    wsMeta?.export_unlocked !== true
+    !hasPaidWorkspaceAccess(workspace)
   ) {
     throw new Error("Pay the one-time production document fee to edit generated business plan sections.");
   }
@@ -869,14 +870,14 @@ export async function polishBusinessPlanSectionAction(formData: FormData) {
   const db = getServerDbClient(supabase);
   const { data: workspace } = await db
     .from("project_workspaces")
-    .select("id, student_id, workspace_type, level, course, title, problem_area, status, business_plan_specs")
+    .select("id, student_id, workspace_type, level, course, title, problem_area, status, business_plan_specs, access_plan, access_expires_at")
     .eq("id", workspaceId)
     .single();
   if (!workspace || workspace.student_id !== user.id) throw new Error("Unauthorized.");
   if (workspace.workspace_type !== "business_plan") {
     throw new Error("This writing polish is for business plan sections.");
   }
-  if ((workspace.business_plan_specs as Record<string, unknown> | null)?.export_unlocked !== true) {
+  if (!hasPaidWorkspaceAccess(workspace)) {
     throw new Error("Pay the one-time production document fee to polish and edit business plan sections.");
   }
   if (workspace.status !== "approved" && workspace.status !== "submitted") {
@@ -2231,7 +2232,7 @@ async function getBusinessPlanCorrectionActor(workspaceId: string) {
   const [{ data: profile }, { data: workspace }] = await Promise.all([
     db.from("profiles").select("role").eq("id", user.id).single(),
     db.from("project_workspaces")
-      .select("id, student_id, supervisor_id, status, final_project_status, workspace_type, level, business_plan_specs")
+      .select("id, student_id, supervisor_id, status, final_project_status, workspace_type, level, business_plan_specs, access_plan, access_expires_at")
       .eq("id", workspaceId).maybeSingle(),
   ]);
   if (!workspace || workspace.workspace_type !== "business_plan") throw new Error("Business plan not found.");
@@ -2242,7 +2243,7 @@ async function getBusinessPlanCorrectionActor(workspaceId: string) {
   if (!isAllowed) throw new Error("You do not have access to this business plan.");
   if (
     role === "student" &&
-    (workspace.business_plan_specs as Record<string, unknown> | null)?.export_unlocked !== true
+    !hasPaidWorkspaceAccess(workspace)
   ) {
     throw new Error("Pay the one-time production document fee to view and edit raw section manuscripts.");
   }

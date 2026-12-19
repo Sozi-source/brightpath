@@ -19,6 +19,7 @@ import { hasStudioAccess } from "@/lib/studio/access";
 import type { UserProfile } from "@/types/database";
 import { resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
 import { formatBriefTitle } from "@/lib/marketplace";
+import { hasPaidWorkspaceAccess } from "@/lib/paystack";
 
 interface WriteSectionPageProps {
   params: Promise<{ id: string; sectionKey: string }>;
@@ -170,7 +171,7 @@ export default async function WriteSectionPage({ params }: WriteSectionPageProps
   const isExportUnlocked = !isBusiness || Boolean(
     profile?.role === "admin" ||
     (profile?.role === "supervisor" && workspace.supervisor_id === user.id) ||
-    (workspace.business_plan_specs as Record<string, unknown> | null)?.export_unlocked === true
+    hasPaidWorkspaceAccess(workspace as unknown as { access_plan?: string | null; access_expires_at?: string | null; business_plan_specs?: unknown })
   );
 
   const rawSectionText = textMap.get(sectionDef.key) || "";

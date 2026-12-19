@@ -62,6 +62,12 @@ export async function POST(request: NextRequest) {
       .ilike("paystack_reference", `${stkRefPrefix}%`)
       .eq("status", "pending");
 
+    await adminClient
+      .from("workspace_access_orders")
+      .update({ status: "failed" })
+      .eq("payment_reference", stkRefPrefix)
+      .eq("status", "pending");
+
     const { data: failedWorkspaces } = await adminClient
       .from("project_workspaces")
       .select("id, business_plan_specs")
@@ -156,7 +162,8 @@ export async function POST(request: NextRequest) {
       const activated = await activateWorkspaceProductionPass(
         productionWorkspace.id,
         Number(productionReq.pass_days || 30),
-        receiptCode ? formatTillOrderReference(receiptCode) : stkRefPrefix
+        receiptCode ? formatTillOrderReference(receiptCode) : stkRefPrefix,
+        stkRefPrefix
       );
       if (activated.success) {
         await adminClient.from("project_workspaces").update({

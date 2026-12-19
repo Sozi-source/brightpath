@@ -13,6 +13,55 @@ export function hasActiveProductionAccess(
   return accessPlan === "legacy" || accessPlan === "production_export" || Boolean(accessPlan === "production_pass" && accessExpiresAt && Date.parse(accessExpiresAt) > Date.now());
 }
 
+/**
+ * Single source of truth for paid document access on a workspace:
+ * a permanent export unlock, a legacy workspace, or an unexpired Production pass.
+ */
+export function hasPaidWorkspaceAccess(workspace: {
+  access_plan?: string | null;
+  access_expires_at?: string | null;
+  business_plan_specs?: unknown;
+} | null | undefined): boolean {
+  if (!workspace) return false;
+  const specs = (workspace.business_plan_specs as Record<string, unknown> | null) || {};
+  return specs.export_unlocked === true || hasActiveProductionAccess(workspace.access_plan, workspace.access_expires_at);
+}
+
+/** True when a time-limited pass has lapsed and the workspace should fall back to Sandbox. */
+export function isProductionPassExpired(workspace: {
+  workspace_mode?: string | null;
+  access_plan?: string | null;
+  access_expires_at?: string | null;
+  business_plan_specs?: unknown;
+}): boolean {
+  const specs = (workspace.business_plan_specs as Record<string, unknown> | null) || {};
+  if (specs.export_unlocked === true) return false;
+  if (workspace.workspace_mode !== "production") return false;
+  if (workspace.access_plan === "legacy" || workspace.access_plan === "production_export") return false;
+  return !workspace.access_expires_at || Date.parse(workspace.access_expires_at) <= Date.now();
+}
+
+/** Lazily move an expired or never-paid Production workspace back to Sandbox. Returns true if it changed. */
+export async function downgradeExpiredWorkspaceAccess(workspaceId: string): Promise<boolean> {
+  const { error, count } = await createAdminClient()
+    .from("project_workspaces")
+    .update({ workspace_mode: "sandbox", access_plan: "sandbox_free" }, { count: "exact" })
+    .eq("id", workspaceId)
+    .eq("workspace_mode", "production")
+    .eq("access_plan", "production_pass")
+    .or(`access_expires_at.is.null,access_expires_at.lte.${new Date().toISOString()}`);
+  return !error && (count ?? 0) > 0;
+}
+
+export async function getProductionPassSettings() {
+  const { data } = await createAdminClient()
+    .from("platform_settings")
+    .select("production_pass_7d_kes, production_pass_30d_kes, production_pass_90d_kes")
+    .eq("id", 1)
+    .maybeSingle();
+  return data;
+}
+
 export function normalizeCheckoutEmail(raw: string | null | undefined): string | null {
   const email = (raw || "").trim().toLowerCase();
   if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -434,28 +483,58 @@ export async function unlockWorkspaceExport(
 export async function activateWorkspaceProductionPass(
   workspaceId: string,
   days: number,
-  reference?: string
+  reference?: string,
+  ledgerReference?: string
 ): Promise<{ success: boolean; error?: string; expiresAt?: string }> {
-  const plan = getProductionPassPlan(days);
+  let plan = getProductionPassPlan(days);
   if (!plan) return { success: false, error: "Invalid Production pass." };
 
+  const adminClient = createAdminClient();
+  const orderRef = ledgerReference || reference;
+  let claimed = false;
+
   try {
-    const adminClient = createAdminClient();
+    // Idempotency: atomically claim the pending ledger row. Only one concurrent caller wins.
+    if (orderRef) {
+      const { data: claimedRows } = await adminClient
+        .from("workspace_access_orders")
+        .update({ status: "paid", paid_at: new Date().toISOString() })
+        .eq("payment_reference", orderRef)
+        .eq("workspace_id", workspaceId)
+        .eq("status", "pending")
+        .select("pass_days");
+      if (claimedRows && claimedRows.length > 0) {
+        claimed = true;
+        plan = getProductionPassPlan(claimedRows[0].pass_days) || plan;
+      } else {
+        const { data: existing } = await adminClient
+          .from("workspace_access_orders")
+          .select("status")
+          .eq("payment_reference", orderRef)
+          .maybeSingle();
+        if (existing?.status === "paid") {
+          const { data: ws } = await adminClient
+            .from("project_workspaces").select("access_expires_at").eq("id", workspaceId).maybeSingle();
+          return { success: true, expiresAt: ws?.access_expires_at || undefined };
+        }
+        if (existing?.status === "failed") {
+          return { success: false, error: "This payment was marked failed." };
+        }
+      }
+    }
+
     const { data: workspace, error: workspaceError } = await adminClient
       .from("project_workspaces")
-      .select("id, workspace_mode, access_expires_at, business_plan_specs")
+      .select("id, workspace_mode, access_plan, access_expires_at, business_plan_specs")
       .eq("id", workspaceId)
       .maybeSingle();
 
     if (workspaceError || !workspace) {
+      if (claimed && orderRef) await adminClient.from("workspace_access_orders").update({ status: "pending", paid_at: null }).eq("payment_reference", orderRef);
       return { success: false, error: "Workspace not found." };
     }
 
     const currentSpecs = (workspace.business_plan_specs as Record<string, unknown>) || {};
-    if (reference && currentSpecs.production_pass_reference === reference) {
-      return { success: true, expiresAt: workspace.access_expires_at || undefined };
-    }
-
     const now = new Date();
     const currentExpiry = workspace.access_expires_at ? new Date(workspace.access_expires_at) : null;
     const start = currentExpiry && currentExpiry.getTime() > now.getTime() ? currentExpiry : now;
@@ -465,7 +544,10 @@ export async function activateWorkspaceProductionPass(
       .from("project_workspaces")
       .update({
         workspace_mode: "production",
-        access_plan: "production_pass",
+        // Never demote a permanent unlock to a time-limited plan.
+        access_plan: workspace.access_plan === "production_export" || workspace.access_plan === "legacy"
+          ? workspace.access_plan
+          : "production_pass",
         access_expires_at: expiresAt,
         business_plan_specs: {
           ...currentSpecs,
@@ -475,14 +557,11 @@ export async function activateWorkspaceProductionPass(
       })
       .eq("id", workspaceId);
 
-    if (updateError) return { success: false, error: updateError.message };
-
-    if (reference) {
-      await adminClient
-        .from("workspace_access_orders")
-        .update({ status: "paid", paid_at: now.toISOString() })
-        .eq("payment_reference", reference)
-        .eq("status", "pending");
+    if (updateError) {
+      if (claimed && orderRef) {
+        await adminClient.from("workspace_access_orders").update({ status: "pending", paid_at: null }).eq("payment_reference", orderRef);
+      }
+      return { success: false, error: updateError.message };
     }
 
     return { success: true, expiresAt };
@@ -523,12 +602,18 @@ export async function verifyWorkspaceProductionPassWithPaystack(
     }
 
     const metadata = (data.metadata || {}) as Record<string, unknown>;
-    const plan = getProductionPassPlan(metadata.pass_days as number | string | undefined);
+    const plan = getProductionPassPlan(metadata.pass_days as number | string | undefined, await getProductionPassSettings());
     if (metadata.type !== "workspace_production_pass" || metadata.workspace_id !== workspaceId || !plan) {
       return { success: false, error: "Transaction does not match this Production pass." };
     }
-    if (Number(data.amount ?? 0) < plan.amountKes * 100) {
-      return { success: false, error: `Underpaid: expected KES ${plan.amountKes}.` };
+    const { data: ledgerRow } = await createAdminClient()
+      .from("workspace_access_orders")
+      .select("amount_kes")
+      .eq("payment_reference", reference)
+      .maybeSingle();
+    const expectedKes = Number(ledgerRow?.amount_kes) > 0 ? Number(ledgerRow?.amount_kes) : plan.amountKes;
+    if (Number(data.amount ?? 0) < expectedKes * 100) {
+      return { success: false, error: `Underpaid: expected KES ${expectedKes}.` };
     }
 
     const activated = await activateWorkspaceProductionPass(workspaceId, plan.days, reference);

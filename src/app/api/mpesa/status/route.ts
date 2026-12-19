@@ -60,6 +60,7 @@ export async function GET(request: NextRequest) {
             const activated = await activateWorkspaceProductionPass(
               workspaceId,
               Number(productionReq.pass_days || 30),
+              `MPESA_STK_${productionStkId}`,
               `MPESA_STK_${productionStkId}`
             );
             if (activated.success) {
@@ -71,6 +72,10 @@ export async function GET(request: NextRequest) {
               }).eq("id", workspaceId);
               return NextResponse.json({ status: "paid" });
             }
+          }
+          if (!query.success) {
+            await adminClient.from("workspace_access_orders").update({ status: "failed" })
+              .eq("payment_reference", `MPESA_STK_${productionStkId}`).eq("status", "pending");
           }
           await adminClient.from("project_workspaces").update({
             business_plan_specs: {

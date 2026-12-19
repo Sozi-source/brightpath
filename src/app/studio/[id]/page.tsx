@@ -29,7 +29,7 @@ import type { ProjectWorkspace, WorkspaceSection, SupervisorReview } from "@/typ
 import { resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
 import { UnlockExportModal } from "./UnlockExportModal";
 import { StudioDownloadModal } from "./StudioDownloadModal";
-import { verifyWorkspaceProductionPassWithPaystack, verifyWorkspaceUnlockWithPaystack, WORKSPACE_EXPORT_FEE_KES } from "@/lib/paystack";
+import { verifyWorkspaceProductionPassWithPaystack, verifyWorkspaceUnlockWithPaystack, WORKSPACE_EXPORT_FEE_KES, hasPaidWorkspaceAccess, isProductionPassExpired, downgradeExpiredWorkspaceAccess } from "@/lib/paystack";
 import { isBusinessPlanProviderConfigured } from "@/lib/studio/businessPlanGeneration";
 import { formatBriefTitle } from "@/lib/marketplace";
 
@@ -120,6 +120,13 @@ export default async function WorkspaceOverviewPage({
 
   const workspace = workspaceData as unknown as ProjectWorkspace;
 
+  // Lapsed or never-paid Production passes fall back to Sandbox.
+  if (workspace.student_id === user.id && isProductionPassExpired(workspace)) {
+    if (await downgradeExpiredWorkspaceAccess(workspace.id)) {
+      workspace.workspace_mode = "sandbox";
+      workspace.access_plan = "sandbox_free";
+    }
+  }
   if (!hasStudioAccess(profile)) {
     redirect("/studio");
   }
@@ -185,7 +192,7 @@ export default async function WorkspaceOverviewPage({
   const hasPlanContent = (isBusiness || isResearch || isTrade) && sections.some((section) => section.current_text.trim());
   const isUnlocked = Boolean(
     profile?.role === "admin" ||
-    wsMeta?.export_unlocked === true
+    hasPaidWorkspaceAccess(workspace)
   );
   const tillUnlockRequest = wsMeta?.till_unlock_request;
   const hasGroq = isBusinessPlanProviderConfigured("groq");
