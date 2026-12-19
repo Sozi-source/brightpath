@@ -304,7 +304,7 @@ export function ProjectsCatalogClient({
                         See all <span aria-hidden="true">→</span>
                       </button>
                     </div>
-                    <div className="grid w-full min-w-0 grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+                    <div className="grid w-full min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                       {shelfProjects.map((project, index) => (
                         <MarketplaceProjectCard
                           key={project.id}
@@ -345,7 +345,7 @@ export function ProjectsCatalogClient({
             </button>
           </div>
           {visibleProjects.length ? (
-            <div className="grid w-full min-w-0 grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+            <div className="grid w-full min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
               {pageProjects.map((project, index) => (
                 <MarketplaceProjectCard
                   key={project.id}

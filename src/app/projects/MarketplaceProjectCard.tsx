@@ -101,7 +101,7 @@ export function MarketplaceProjectCard({
   const subtitleLabel = isBusinessPlan
     ? project.category && project.category !== "Business Plan"
       ? project.category
-      : "5-Chapter Plan"
+      : ""
     : isResearchProject
     ? "Research Project"
     : project.category || "Study Resource";
@@ -117,12 +117,12 @@ export function MarketplaceProjectCard({
 
   return (
     <article
-      className={`group flex flex-col justify-between rounded-xl border border-slate-200 border-t-2 ${theme.accent} bg-white shadow-xs ${theme.hoverBorder} hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 overflow-hidden ${className}`}
+      className={`group flex flex-col rounded-xl border border-slate-200 border-t-2 ${theme.accent} bg-white shadow-xs ${theme.hoverBorder} hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 overflow-hidden ${className}`}
     >
-      <div className="flex flex-1 flex-col justify-between p-5">
+      <div className="p-3.5">
         {/* Zone 1: Header (Category Pill + Rating or Format) */}
         <div>
-          <div className="flex items-center justify-between gap-2 mb-4">
+          <div className="mb-2.5 flex items-center justify-between gap-2">
             <span
               className={`inline-flex items-center rounded-md border px-2.5 py-1 text-[11px] font-semibold tracking-tight truncate ${theme.badge}`}
             >
@@ -147,7 +147,7 @@ export function MarketplaceProjectCard({
             className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087f8c] rounded"
           >
             {project.cover_path && (
-              <div className="relative mb-4 h-32 w-full overflow-hidden rounded-xl border border-slate-100 bg-slate-100">
+              <div className="relative mb-3 h-28 w-full overflow-hidden rounded-lg border border-slate-100 bg-slate-100">
                 <Image
                   src={`/api/projects/${project.id}/cover`}
                   alt={`${cardTitle} cover`}
@@ -164,15 +164,15 @@ export function MarketplaceProjectCard({
             >
               {cardTitle}
             </h3>
-            <p className="mt-1.5 truncate text-xs text-slate-600">
-              {subtitleLabel} <span className="text-slate-400">·</span> {formatLabel}
-            </p>
+            {subtitleLabel && (
+              <p className="mt-1 truncate text-xs text-slate-600">{subtitleLabel}</p>
+            )}
           </Link>
         </div>
 
         {/* Zone 3: Footer (Symmetrical Pricing + Equal-Width Action Buttons) */}
-        <div className="mt-5 pt-4 border-t border-slate-100 flex flex-col gap-3">
-          <div className="flex min-h-[26px] flex-wrap items-center justify-between gap-1.5">
+        <div className="mt-3.5 flex flex-col gap-2 border-t border-slate-100 pt-3">
+          <div className="flex min-h-[24px] flex-wrap items-center justify-between gap-1.5">
             <AmazonPrice
               amount={project.price_kes}
               originalAmount={project.original_price_kes}
