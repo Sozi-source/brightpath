@@ -345,11 +345,6 @@ export default async function WorkspaceOverviewPage({
                 <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
                   {completedDefinedSections}/{totalDefinedSections} sections ({overallProgressPct}%)
                 </span>
-                {!isUnlocked && profile?.role !== "admin" && (
-                  <span className="inline-flex items-center rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
-                    Sandbox preview - Upgrade to Production for more features
-                  </span>
-                )}
               </div>
 
               {/* Consolidated Action Toolbar */}

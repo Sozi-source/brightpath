@@ -540,11 +540,11 @@ export function BusinessPlanBuilderModal({
             </div>
 
             {/* Tab Navigation Ribbon */}
-            <div className="flex items-center gap-1 px-6 py-2 bg-slate-50 border-b border-slate-200 overflow-x-auto text-xs shrink-0">
+            <div className="grid grid-cols-2 gap-1 px-2 py-2 bg-slate-50 border-b border-slate-200 text-xs shrink-0 sm:flex sm:items-center sm:px-6">
               <button
                 type="button"
                 onClick={() => setActiveTab("presets")}
-                className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+                className={`flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-center leading-tight font-medium transition-colors cursor-pointer sm:min-h-0 sm:w-auto sm:px-3 sm:py-1.5 ${
                   activeTab === "presets"
                     ? "bg-indigo-600 text-white font-semibold shadow-xs"
                     : "text-slate-600 hover:bg-slate-200/70"
@@ -556,7 +556,7 @@ export function BusinessPlanBuilderModal({
               <button
                 type="button"
                 onClick={() => setActiveTab("identity")}
-                className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+                className={`flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-center leading-tight font-medium transition-colors cursor-pointer sm:min-h-0 sm:w-auto sm:px-3 sm:py-1.5 ${
                   activeTab === "identity"
                     ? "bg-indigo-600 text-white font-semibold shadow-xs"
                     : "text-slate-600 hover:bg-slate-200/70"
@@ -568,7 +568,7 @@ export function BusinessPlanBuilderModal({
               <button
                 type="button"
                 onClick={() => setActiveTab("products")}
-                className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+                className={`flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-center leading-tight font-medium transition-colors cursor-pointer sm:min-h-0 sm:w-auto sm:px-3 sm:py-1.5 ${
                   activeTab === "products"
                     ? "bg-indigo-600 text-white font-semibold shadow-xs"
                     : "text-slate-600 hover:bg-slate-200/70"
@@ -580,7 +580,7 @@ export function BusinessPlanBuilderModal({
               <button
                 type="button"
                 onClick={() => setActiveTab("operations")}
-                className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+                className={`flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-center leading-tight font-medium transition-colors cursor-pointer sm:min-h-0 sm:w-auto sm:px-3 sm:py-1.5 ${
                   activeTab === "operations"
                     ? "bg-indigo-600 text-white font-semibold shadow-xs"
                     : "text-slate-600 hover:bg-slate-200/70"
@@ -592,7 +592,7 @@ export function BusinessPlanBuilderModal({
               <button
                 type="button"
                 onClick={() => setActiveTab("financials")}
-                className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+                className={`flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-center leading-tight font-medium transition-colors cursor-pointer sm:min-h-0 sm:w-auto sm:px-3 sm:py-1.5 ${
                   activeTab === "financials"
                     ? "bg-indigo-600 text-white font-semibold shadow-xs"
                     : "text-slate-600 hover:bg-slate-200/70"
@@ -604,7 +604,7 @@ export function BusinessPlanBuilderModal({
             </div>
 
             {/* Modal Body / Tab Contents */}
-            <div className="min-w-0 flex-1 space-y-5 overflow-y-auto p-3 sm:space-y-6 sm:p-6">
+            <div className="min-w-0 flex-1 space-y-5 overflow-x-hidden overflow-y-auto p-3 sm:space-y-6 sm:p-6">
               {/* TAB 1: 1-CLICK PRESETS */}
               {activeTab === "presets" && (
                 <div className="space-y-4">
@@ -664,7 +664,7 @@ export function BusinessPlanBuilderModal({
                     </div>
 
                     {/* Group Filter Badges */}
-                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-[11px] scrollbar-none">
+                    <div className="flex flex-wrap items-center gap-1.5 pb-1 text-[11px]">
                       {[
                         { key: "ALL", label: "All 35 Areas" },
                         { key: "A", label: "A. Clinical (1-7)" },
@@ -1762,12 +1762,12 @@ export function BusinessPlanBuilderModal({
                 <span>Review assumptions and verify local evidence.</span>
               </div>
 
-              <div className="flex w-full flex-wrap items-center justify-stretch gap-2 sm:w-auto sm:justify-end">
+              <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center sm:justify-end">
                 <button
                   type="button"
                   onClick={() => setIsOpen(false)}
                   disabled={isGenerating}
-                  className="flex-1 px-3.5 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-200/70 transition-colors cursor-pointer disabled:opacity-50 sm:flex-none"
+                  className="col-span-2 min-h-11 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-200/70 cursor-pointer disabled:opacity-50 sm:col-span-1 sm:min-h-0 sm:px-3.5"
                 >
                   Cancel
                 </button>
@@ -1776,7 +1776,7 @@ export function BusinessPlanBuilderModal({
                   onClick={() => handleSaveDetails(true)}
                   disabled={isGenerating}
                   title="Replaces saved section text, including manual edits"
-                  className="flex-1 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-amber-800 hover:border-[#b45309] hover:bg-[#b45309] hover:text-white transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed sm:flex-none"
+                  className="min-h-11 rounded-lg border border-slate-300 bg-white px-2 py-2 text-center text-xs font-semibold leading-tight text-amber-800 transition-colors hover:border-[#b45309] hover:bg-[#b45309] hover:text-white cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed sm:min-h-0 sm:px-3.5"
                 >
                   Rebuild Existing Draft
                 </button>
@@ -1784,7 +1784,7 @@ export function BusinessPlanBuilderModal({
                   type="button"
                   onClick={() => handleSaveDetails()}
                   disabled={isGenerating}
-                  className="inline-flex flex-1 items-center justify-center gap-2 px-5 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed sm:flex-none"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-2 py-2 text-center text-xs font-semibold leading-tight text-white shadow-xs transition-colors hover:bg-indigo-700 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed sm:min-h-0 sm:px-5"
                 >
                   {isGenerating ? (
                     <>

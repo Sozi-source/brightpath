@@ -80,11 +80,11 @@ export function ProductionPassModal({
               </div>
 
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
-                <p className="font-semibold text-slate-900">Includes</p>
-                <ul className="mt-2 space-y-1">
-                  <li>• Unlimited workspace rebuilds while active</li>
-                  <li>• Editable sections and Word exports</li>
-                  <li>• Online access to eligible learning resources</li>
+                <p className="font-semibold text-slate-900">What you get</p>
+                <ul className="mt-2 space-y-2">
+                  <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" /><span>Unlimited builds and rebuilds while active</span></li>
+                  <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" /><span>Full section editing and Word export</span></li>
+                  <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" /><span>Online access to eligible learning resources</span></li>
                 </ul>
               </div>
 
