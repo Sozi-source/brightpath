@@ -3,7 +3,6 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/layout/AppShell";
-import { PageHeaderCard } from "@/components/layout/PageHeaderCard";
 import { hasStudioAccess } from "@/lib/studio/access";
 import {
   ArrowRight,
@@ -15,6 +14,7 @@ import {
   Library,
   PlayCircle,
   Search,
+  ChevronRight,
 } from "lucide-react";
 import type { UserProfile } from "@/types/database";
 import { formatBriefTitle } from "@/lib/marketplace";
@@ -47,24 +47,39 @@ export default async function LearningHubPage() {
 
   return (
     <AppShell user={user} profile={profile} activeContextTitle="Learning Hub">
-      <PageHeaderCard title="Learning Hub" subtitle="Choose what you need next." breadcrumbs={[{ label: "Home", active: true }]} />
-
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-        <div className="flex flex-col justify-between gap-6 p-6 sm:p-8 lg:flex-row lg:items-center">
-          <div className="max-w-2xl">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              Welcome back{firstName ? `, ${firstName}` : ""}
-            </p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
-              Keep learning
-            </h2>
-          </div>
-          <Link
-            href="/projects"
-            className="inline-flex w-fit items-center gap-2 whitespace-nowrap rounded-lg bg-[#092B68] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#07204f]"
+      <section className="bp-card overflow-hidden">
+        <div className="flex h-1.5 w-full" aria-hidden="true">
+          <div className="w-[60%] bg-blue-600" />
+          <div className="w-[40%] bg-amber-400" />
+        </div>
+        <div className="p-4 sm:p-5">
+          <nav
+            aria-label="Breadcrumb"
+            className="mb-4 flex w-fit items-center gap-1 rounded-lg border border-slate-200 bg-[#e8f1f8] p-1 text-[11px] font-semibold text-slate-700"
           >
-            <Search className="h-4 w-4 shrink-0" /> Explore
-          </Link>
+            <Link href="/" className="rounded-md bg-white px-2.5 py-1 text-indigo-700 shadow-xs hover:text-indigo-800">
+              Home
+            </Link>
+            <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+            <span className="rounded-md px-2.5 py-1 text-slate-900">Learning Hub</span>
+          </nav>
+
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                Welcome back{firstName ? `, ${firstName}` : ""}
+              </p>
+              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+                Keep learning
+              </h1>
+            </div>
+            <Link
+              href="/projects"
+              className="inline-flex w-fit items-center gap-2 whitespace-nowrap rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700"
+            >
+              <Search className="h-4 w-4 shrink-0" /> Explore
+            </Link>
+          </div>
         </div>
       </section>
 
