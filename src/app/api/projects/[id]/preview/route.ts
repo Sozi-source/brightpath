@@ -26,6 +26,9 @@ const PREVIEW_VALUES: Record<string, string> = {
   "[Name]": "Project Supervisor",
 };
 
+const PREVIEW_COURSE = "Example TVET Course";
+const PREVIEW_DEPARTMENT = "Example Academic Department";
+
 type SnapshotSection = { title?: string | null; content?: string | null };
 
 type Redaction = { pattern: RegExp; value: string };
@@ -39,6 +42,7 @@ function buildRedactions(source: {
   names: (string | null | undefined)[];
   admissions: (string | null | undefined)[];
   institutions: (string | null | undefined)[];
+  courses: (string | null | undefined)[];
   supervisors: (string | null | undefined)[];
   towns: (string | null | undefined)[];
   counties: (string | null | undefined)[];
@@ -55,6 +59,7 @@ function buildRedactions(source: {
     });
   };
   source.institutions.forEach((v) => add(v, "Example TVET Institute"));
+  source.courses.forEach((v) => add(v, PREVIEW_COURSE));
   source.names.forEach((v) => add(v, "Sample Student", true));
   source.supervisors.forEach((v) => add(v, "Project Supervisor", true));
   source.admissions.forEach((v) => add(v, "SAMPLE-0000"));
@@ -63,10 +68,17 @@ function buildRedactions(source: {
   return rules;
 }
 
+function redactAcademicDepartment(content: string): string {
+  return content.replace(
+    /\b(?:the\s+)?(?:department|school|faculty)\s+of\s+(?:[A-Za-z][A-Za-z&/-]*)(?:\s+(?:and|of|the|[A-Za-z][A-Za-z&/-]*)){0,5}/gi,
+    PREVIEW_DEPARTMENT,
+  );
+}
+
 function redactPersonalDetails(content: string, rules: Redaction[]): string {
   let text = content;
   for (const rule of rules) text = text.replace(rule.pattern, rule.value);
-  return text
+  return redactAcademicDepartment(text)
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "example@brightpath.test")
     .replace(/(?:\+?254|\b0)[\s-]?[17]\d{2}[\s-]?\d{3}[\s-]?\d{3}\b/g, "+254 700 000 000")
     .replace(/P\.?\s?O\.?\s?Box\s+\d+(?:[\s-]+\d+)?(?:,?\s*[A-Z][A-Za-z]+)?/gi, "P.O. Box 000, Example Town");
@@ -178,7 +190,7 @@ function buildGeneratedPreview(
     institution: "Example TVET Institute",
     supervisor: "Project Supervisor",
     businessName: safeTitle,
-    course: snapshot.course?.trim() || "TVET Business Studies",
+    course: PREVIEW_COURSE,
     level: snapshot.level === "craft" ? "Certificate" : snapshot.level || "Diploma",
     documentKind: kind,
     sections,
@@ -246,17 +258,24 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
 
   const { data: sourceWorkspace } = await admin
     .from("project_workspaces")
-    .select("business_plan_specs, student:student_id(full_name, admission_number), supervisor:supervisor_id(full_name), institution:institution_id(name)")
+    .select("student_id, course, business_plan_specs, student:student_id(full_name, admission_number), supervisor:supervisor_id(full_name), institution:institution_id(name)")
     .eq("id", workspaceId)
     .maybeSingle();
   const specs = ((sourceWorkspace?.business_plan_specs as Record<string, unknown> | null) || {}) as Record<string, string | undefined>;
   const student = sourceWorkspace?.student as unknown as { full_name?: string | null; admission_number?: string | null } | null;
   const supervisor = sourceWorkspace?.supervisor as unknown as { full_name?: string | null } | null;
   const institution = sourceWorkspace?.institution as unknown as { name?: string | null } | null;
+  const { data: sourceStudentProfile } = sourceWorkspace?.student_id
+    ? await admin.from("profiles").select("institution, institution_id, course").eq("id", sourceWorkspace.student_id).maybeSingle()
+    : { data: null };
+  const { data: linkedInstitution } = sourceStudentProfile?.institution_id
+    ? await admin.from("institutions").select("name").eq("id", sourceStudentProfile.institution_id).maybeSingle()
+    : { data: null };
   const rules = buildRedactions({
     names: [specs.candidateName, student?.full_name],
     admissions: [specs.admissionNumber, student?.admission_number],
-    institutions: [specs.institutionName, institution?.name],
+    institutions: [specs.institutionName, institution?.name, sourceStudentProfile?.institution, linkedInstitution?.name],
+    courses: [snapshot.course, sourceWorkspace?.course, specs.course, sourceStudentProfile?.course],
     supervisors: [specs.supervisorName, supervisor?.full_name],
     towns: [specs.townOrMarket],
     counties: [specs.county],
