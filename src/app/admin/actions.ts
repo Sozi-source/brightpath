@@ -52,6 +52,30 @@ export async function updateCommission(formData: FormData) {
   revalidatePath("/admin");
 }
 
+export async function updatePlatformAccessSettings(formData: FormData) {
+  const { supabase } = await verifyAdmin();
+  const commissionPercent = Number(formData.get("commissionPercent"));
+  const productionExportFee = Number(formData.get("productionExportFee"));
+
+  if (![commissionPercent, productionExportFee].every(Number.isFinite)) {
+    throw new Error("Enter valid numeric settings.");
+  }
+  if (commissionPercent < 0 || commissionPercent > 100) {
+    throw new Error("Commission must be between 0 and 100 percent.");
+  }
+  if (productionExportFee <= 0 || productionExportFee > 1_000_000) {
+    throw new Error("The production document fee must be between KES 1 and KES 1,000,000.");
+  }
+
+  const { error } = await supabase.from("platform_settings").update({
+    commission_percent: commissionPercent,
+    production_export_kes: Math.round(productionExportFee),
+  }).eq("id", 1);
+  if (error) throw error;
+  revalidatePath("/admin/control");
+  revalidatePath("/studio");
+}
+
 export async function approveTrainer(formData: FormData) {
   const { supabase } = await verifyAdmin();
   const userId = formData.get("userId")?.toString();
@@ -65,6 +89,7 @@ export async function approveTrainer(formData: FormData) {
 
   if (error) throw error;
   revalidatePath("/admin");
+  revalidatePath("/admin/control");
 }
 
 export async function createIcmhsInstitutionalPlan() {
@@ -770,6 +795,7 @@ export async function updateClassStudioCode(formData: FormData) {
   }
 
   revalidatePath("/admin");
+  revalidatePath("/admin/control");
 }
 
 export async function deletePendingOrderAction(formData: FormData) {

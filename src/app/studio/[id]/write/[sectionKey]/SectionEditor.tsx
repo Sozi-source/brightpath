@@ -103,10 +103,10 @@ export function SectionEditor({
   const [saveStatus, setSaveStatus] = useState<"idle" | "saved" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
   const [showNotebookPanel, setShowNotebookPanel] = useState(false);
+  const [, setShowCopyWarning] = useState(false);
   const [copiedPromptId, setCopiedPromptId] = useState<string | null>(null);
   const [isPolishing, startPolishing] = useTransition();
   const [polishResult, setPolishResult] = useState<SectionPolishResult | null>(null);
-  const [showCopyWarning, setShowCopyWarning] = useState(false);
 
   useEffect(() => {
     if (isExportUnlocked === false) {
@@ -560,7 +560,7 @@ export function SectionEditor({
                         Generated Manuscript Locked ({wordsCount} words ready)
                       </span>
                       <span className="text-[11px] text-slate-500">
-                        Full raw text, section editing, and Word (.docx) export unlock after the one-time KES 350 payment.
+                        Full raw text, section editing, and Word (.docx) export unlock after the one-time production payment.
                       </span>
                     </div>
                   </div>

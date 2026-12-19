@@ -16,9 +16,10 @@ import { formatBriefTitle } from "@/lib/marketplace";
 interface UnlockExportModalProps {
   workspaceId: string;
   businessTitle: string;
+  amountKes?: number;
 }
 
-export function UnlockExportModal({ workspaceId, businessTitle }: UnlockExportModalProps) {
+export function UnlockExportModal({ workspaceId, businessTitle, amountKes = 350 }: UnlockExportModalProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [preferredMethod, setPreferredMethod] = useState<"paystack" | "till">("paystack");
@@ -37,7 +38,7 @@ export function UnlockExportModal({ workspaceId, businessTitle }: UnlockExportMo
         className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold px-3.5 py-1.5 text-xs shadow-xs transition-colors cursor-pointer"
       >
         <Lock className="h-3.5 w-3.5" />
-        <span>Unlock Word Export (KES 350)</span>
+        <span>Create Final Document (KES {amountKes.toLocaleString("en-KE")})</span>
       </button>
 
       {isOpen && (
@@ -62,13 +63,13 @@ export function UnlockExportModal({ workspaceId, businessTitle }: UnlockExportMo
             <div className="space-y-2">
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[#092B68] text-white border border-[#092B68] uppercase tracking-wider">
                 <Sparkles className="h-3 w-3" />
-                <span>Official Word Export License</span>
+                <span>One-Time Production Download</span>
               </span>
               <h2 className="text-xl font-semibold text-slate-900 tracking-tight leading-snug">
-                Unlock Official Word (.docx)
+                Create Your Final Word Document
               </h2>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Download your complete Microsoft Word (.docx) copy of{" "}
+                Pay once to create and download the complete Microsoft Word (.docx) copy of{" "}
                 <span className="font-title font-normal text-slate-700">&ldquo;{formatBriefTitle(businessTitle)}&rdquo;</span> with all your personal and institutional details in place.
               </p>
             </div>
@@ -108,10 +109,10 @@ export function UnlockExportModal({ workspaceId, businessTitle }: UnlockExportMo
             <div className="space-y-3 border-t border-slate-100 pt-4">
               <div className="flex items-baseline justify-between">
                 <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-                  One-Time Export Fee
+                  One-Time Production Fee
                 </span>
                 <span className="text-xl font-semibold tracking-tight text-slate-950 font-mono">
-                  KES 350
+                  KES {amountKes.toLocaleString("en-KE")}
                 </span>
               </div>
 
@@ -141,8 +142,8 @@ export function UnlockExportModal({ workspaceId, businessTitle }: UnlockExportMo
       <CheckoutPaymentModal
         isOpen={checkoutOpen}
         onClose={() => setCheckoutOpen(false)}
-        title={`Unlock Word Export: ${formatBriefTitle(businessTitle)}`}
-        amountKes={350}
+        title={`Create Final Document: ${formatBriefTitle(businessTitle)}`}
+        amountKes={amountKes}
         initialMethod={preferredMethod}
         workspaceId={workspaceId}
         hasAccount

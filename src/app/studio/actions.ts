@@ -667,7 +667,7 @@ export async function saveSectionText(formData: FormData) {
     Boolean(section.current_text?.trim()) &&
     wsMeta?.export_unlocked !== true
   ) {
-    throw new Error("Unlock the Word Export (KES 350) to edit generated business plan sections.");
+    throw new Error("Pay the one-time production document fee to edit generated business plan sections.");
   }
 
   // Enforce KNEC Rule 6: project chapters locked before proposal approval
@@ -877,7 +877,7 @@ export async function polishBusinessPlanSectionAction(formData: FormData) {
     throw new Error("This writing polish is for business plan sections.");
   }
   if ((workspace.business_plan_specs as Record<string, unknown> | null)?.export_unlocked !== true) {
-    throw new Error("Unlock the Word Export (KES 350) to polish and edit business plan sections.");
+    throw new Error("Pay the one-time production document fee to polish and edit business plan sections.");
   }
   if (workspace.status !== "approved" && workspace.status !== "submitted") {
     throw new Error("The business plan must be approved before drafting chapters.");
@@ -2244,7 +2244,7 @@ async function getBusinessPlanCorrectionActor(workspaceId: string) {
     role === "student" &&
     (workspace.business_plan_specs as Record<string, unknown> | null)?.export_unlocked !== true
   ) {
-    throw new Error("Unlock the Word Export (KES 350) to view and edit raw section manuscripts.");
+    throw new Error("Pay the one-time production document fee to view and edit raw section manuscripts.");
   }
   if (workspace.status === "closed") {
     throw new Error("This project is closed.");

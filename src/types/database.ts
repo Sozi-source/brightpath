@@ -7,7 +7,7 @@ export type OrderStatus = "pending" | "paid" | "failed";
 export type AiMode = "off" | "feedback_only" | "feedback_and_polish";
 export type WorkspaceType = "trade_fabrication" | "research_secondary" | "business_plan";
 export type WorkspaceMode = "sandbox" | "production";
-export type WorkspaceAccessPlan = "sandbox_free" | "production_pass" | "legacy";
+export type WorkspaceAccessPlan = "sandbox_free" | "production_export" | "production_pass" | "legacy";
 export type WorkspaceLevel = "craft" | "diploma";
 export type WorkspaceStatus = "ideation" | "proposal_pending" | "approved" | "submitted" | "closed";
 export type FinalProjectStatus = "not_submitted" | "pending_review" | "approved" | "changes_requested";
@@ -130,6 +130,10 @@ export interface ContentReport {
 export interface PlatformSettings {
   id: number;
   commission_percent: number;
+  production_export_kes?: number;
+  production_pass_7d_kes?: number;
+  production_pass_30d_kes?: number;
+  production_pass_90d_kes?: number;
   notebook_research_url?: string | null;
   notebook_fabrication_url?: string | null;
   notebook_business_url?: string | null;

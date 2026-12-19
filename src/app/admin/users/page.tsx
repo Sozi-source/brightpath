@@ -6,7 +6,6 @@ import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/layout/AppShell";
 import { ContentCard } from "@/components/layout/ContentCard";
 import { AdminResetPasswordDialog } from "@/components/admin/AdminResetPasswordDialog";
-import { updateClassStudioCode } from "../actions";
 import type { UserProfile } from "@/types/database";
 
 export default async function AdminUsersPage() {
@@ -30,17 +29,10 @@ export default async function AdminUsersPage() {
     redirect("/studio");
   }
 
-  const [{ data: allProfiles }, { data: primaryInstitution }] = await Promise.all([
-    supabase.from("profiles").select("*").order("created_at", { ascending: false }),
-    supabase
-      .from("institutions")
-      .select("id, name, code")
-      .order("created_at", { ascending: true })
-      .limit(1)
-      .maybeSingle(),
-  ]);
-
-  const classStudioCode = (primaryInstitution as { code?: string | null } | null)?.code || "ICMHS-2026";
+  const { data: allProfiles } = await supabase
+    .from("profiles")
+    .select("*")
+    .order("created_at", { ascending: false });
   const profilesList: UserProfile[] = (allProfiles as unknown as UserProfile[]) || [];
 
   return (
@@ -65,27 +57,9 @@ export default async function AdminUsersPage() {
         compact
         headerRight={
           <div className="flex flex-wrap items-center gap-2">
-            <form
-              action={updateClassStudioCode}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5"
-            >
-              <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#092B68]">
-                Class Code
-              </span>
-              <input
-                type="text"
-                name="classCode"
-                defaultValue={classStudioCode}
-                aria-label="Class Studio Access Code"
-                className="h-8 w-28 rounded-lg border border-slate-300 bg-white px-2 text-xs font-mono font-semibold text-slate-900 focus:border-[#092B68] focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="h-8 rounded-lg bg-[#092B68] hover:bg-[#07204f] px-3 text-xs font-semibold text-white transition-colors cursor-pointer"
-              >
-                Save
-              </button>
-            </form>
+            <Link href="/admin/control" className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100">
+              Manage setup
+            </Link>
             <span className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-blue-50 text-[#092B68] border border-slate-200">
               {profilesList.length} Users
             </span>

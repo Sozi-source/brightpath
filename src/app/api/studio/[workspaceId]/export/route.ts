@@ -8,6 +8,7 @@ import {
   isPlaceholderPreliminary,
 } from "@/lib/studio/businessPlanPreliminaries";
 import { createBusinessPlanDocx } from "@/lib/studio/businessPlanDocx";
+import { getWorkspaceExportFeeKes } from "@/lib/paystack";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function GET(_request: NextRequest, context: RouteContext<"/api/studio/[workspaceId]/export">) {
@@ -44,8 +45,9 @@ export async function GET(_request: NextRequest, context: RouteContext<"/api/stu
     isAdminMaster?: boolean;
   }) | null;
 
-  // Enforce Pay-to-Export Gate:
-  // Admin role is exempt. Students must unlock Word (.docx) export for KES 350.
+  const productionExportFeeKes = await getWorkspaceExportFeeKes();
+
+  // Enforce the one-time production document gate. Admins remain exempt.
   const isUnlocked = Boolean(
     profile?.role === "admin" ||
     businessSpecs?.export_unlocked === true ||
@@ -55,9 +57,9 @@ export async function GET(_request: NextRequest, context: RouteContext<"/api/stu
   if (!isUnlocked) {
     return NextResponse.json(
       {
-        error: "Export locked. Please unlock the official Word (.docx) export (KES 350) to download this business plan.",
+        error: `Export locked. Pay the one-time production document fee (KES ${productionExportFeeKes}) to download this document.`,
         locked: true,
-        price_kes: 350,
+        price_kes: productionExportFeeKes,
       },
       { status: 402 }
     );

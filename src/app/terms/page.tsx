@@ -78,9 +78,9 @@ export default function TermsOfServicePage() {
         <p>BrightPath may offer the following access modes:</p>
         <ul className="list-disc space-y-2 pl-5">
           <li><strong>Sandbox:</strong> a free practice environment for learning, prototypes, drafts, and trainer feedback. Sandbox is not a production submission or export entitlement.</li>
-          <li><strong>Production:</strong> a paid workspace for structured project development, versioning, review, and permitted Word or PDF exports.</li>
+          <li><strong>Production:</strong> a one-time paid document entitlement for final Word or permitted PDF exports from a completed workspace.</li>
         </ul>
-        <p>Production access may be sold as a fixed-term pass, such as a number of days, weeks, or months, or as another clearly described plan. The checkout page will state the duration, start date, expiry, renewal treatment, and included features. A fixed-term pass does not renew automatically unless you separately and clearly choose an auto-renewing subscription.</p>
+        <p>Students may build and revise in Sandbox at no charge. A confirmed production document payment unlocks the stated final document and permitted re-downloads for that workspace. It is not a recurring subscription.</p>
         <p>For Notes, online reading access and a download licence may be separate entitlements. A read pass permits access through the BrightPath reader for the stated period; it does not include file download unless the listing says so. A download licence permits the stated file access for personal study under these Terms.</p>
       </section>
 
@@ -88,7 +88,7 @@ export default function TermsOfServicePage() {
         <h2 className="text-base font-semibold tracking-tight text-slate-900">5. Orders and payments</h2>
         <ul className="list-disc space-y-2 pl-5">
           <li>Prices are shown in Kenyan Shillings unless the checkout page states otherwise. Applicable taxes, fees, or delivery conditions will be shown before confirmation where required.</li>
-          <li>For a time-based pass or subscription, the access period begins as stated at checkout. Expiry may limit production tools, reader access, or exports, but does not by itself delete saved content unless the applicable plan or retention notice says so.</li>
+          <li>A one-time production document payment unlocks the stated export entitlement for the workspace. Saved Sandbox content is not deleted if the student has not paid.</li>
           <li>We will not enrol you in recurring billing without a clear choice. Where recurring billing is enabled, the renewal amount, frequency, cancellation method, and next billing date will be shown before confirmation.</li>
           <li>An order is accepted when payment is confirmed and BrightPath makes the Digital Product available in your Library or provides the stated delivery method.</li>
           <li>Payments are processed by third-party payment providers. BrightPath does not store full card numbers, CVV values, or M-Pesa PINs.</li>

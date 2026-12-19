@@ -4,6 +4,7 @@ import {
   getPaystackSecretKey,
   normalizeCheckoutEmail,
   unlockWorkspaceExport,
+  getWorkspaceExportFeeKes,
   activateWorkspaceProductionPass,
   getProductionPassPlan,
 } from "@/lib/paystack";
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest) {
   const email = buyerEmail;
   const paystackKey = getPaystackSecretKey();
 
-  // CASE 1: Student Workspace KNEC Export Unlock (KES 350 standard fee)
+  // CASE 1: Student workspace one-time production document unlock
   if (workspaceId) {
     if (!user) {
       return NextResponse.json({ error: "Authentication required to unlock a workspace." }, { status: 401 });
@@ -75,7 +76,12 @@ export async function POST(request: NextRequest) {
     }
 
     if (workspaceAccess === "production_pass") {
-      const plan = getProductionPassPlan(workspacePassDays);
+      const accessSettings = await createAdminClient()
+        .from("platform_settings")
+        .select("production_pass_7d_kes, production_pass_30d_kes, production_pass_90d_kes")
+        .eq("id", 1)
+        .maybeSingle();
+      const plan = getProductionPassPlan(workspacePassDays, accessSettings.data);
       if (!plan) return NextResponse.json({ error: "Select a valid Production pass." }, { status: 400 });
 
       const { data: accessWorkspace } = await supabase
@@ -116,7 +122,7 @@ export async function POST(request: NextRequest) {
         currency: "KES",
         reference: productionReference,
         callback_url: `${siteUrl}/studio/${workspaceId}?reference=${productionReference}&production=true`,
-        metadata: { type: "workspace_production_pass", workspace_id: workspaceId, student_id: user.id, pass_days: plan.days, pass_id: plan.id },
+        metadata: { type: "workspace_production_pass", workspace_id: workspaceId, student_id: user.id, pass_days: plan.days, pass_id: plan.id, pass_amount_kes: plan.amountKes },
       };
       try {
         const res = await fetch("https://api.paystack.co/transaction/initialize", {
@@ -141,7 +147,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const amountKes = 350;
+    const amountKes = await getWorkspaceExportFeeKes();
     const reference = `BP_WS_${workspaceId.replace(/-/g, "").slice(0, 8)}_${Date.now()}`;
 
     if (!paystackKey) {
@@ -167,7 +173,7 @@ export async function POST(request: NextRequest) {
     // Call Paystack API
     const paystackPayload: Record<string, unknown> = {
       email,
-      amount: Math.round(amountKes * 100), // in kobo/cents (35,000 cents = KES 350)
+      amount: Math.round(amountKes * 100), // Paystack expects the amount in subunits
       currency: "KES",
       reference,
       callback_url: `${siteUrl}/studio/${workspaceId}?reference=${reference}&unlocked=true`,
@@ -175,6 +181,7 @@ export async function POST(request: NextRequest) {
         type: "workspace_export_unlock",
         workspace_id: workspaceId,
         student_id: user?.id ?? null,
+        amount_kes: amountKes,
       },
     };
 

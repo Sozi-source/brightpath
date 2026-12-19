@@ -6,7 +6,7 @@ import {
   activateWorkspaceProductionPass,
   getProductionPassPlan,
   unlockWorkspaceExport,
-  WORKSPACE_EXPORT_FEE_KES,
+  getWorkspaceExportFeeKes,
 } from "@/lib/paystack";
 
 export async function POST(request: NextRequest) {
@@ -50,12 +50,17 @@ export async function POST(request: NextRequest) {
     const paidSubunit = Number(event.data.amount ?? 0);
 
     if (metadataType === "workspace_export_unlock" && metadataWorkspaceId) {
+      const metadataAmountKes = Number(event.data.metadata?.amount_kes);
+      const expectedAmountKes = Number.isFinite(metadataAmountKes) && metadataAmountKes > 0
+        ? Math.round(metadataAmountKes)
+        : await getWorkspaceExportFeeKes();
       if (
         paidStatus === "success" &&
         currency === "KES" &&
-        paidSubunit >= WORKSPACE_EXPORT_FEE_KES * 100
+        expectedAmountKes > 0 &&
+        paidSubunit >= expectedAmountKes * 100
       ) {
-        await unlockWorkspaceExport(metadataWorkspaceId, event.data.reference);
+        await unlockWorkspaceExport(metadataWorkspaceId, event.data.reference, expectedAmountKes);
       } else {
         console.warn(
           `[Paystack Webhook] Workspace unlock verification failed for ${event.data.reference}`
@@ -66,11 +71,13 @@ export async function POST(request: NextRequest) {
 
     if (metadataType === "workspace_production_pass" && metadataWorkspaceId) {
       const plan = getProductionPassPlan(event.data.metadata?.pass_days as number | string | undefined);
+      const paidAmountKes = Number(event.data.metadata?.pass_amount_kes || 0);
       if (
         paidStatus === "success" &&
         currency === "KES" &&
         plan &&
-        paidSubunit >= plan.amountKes * 100
+        paidAmountKes > 0 &&
+        paidSubunit >= paidAmountKes * 100
       ) {
         const activated = await activateWorkspaceProductionPass(
           metadataWorkspaceId,

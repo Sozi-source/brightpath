@@ -10,7 +10,7 @@ export function hasActiveProductionAccess(
   accessPlan: string | null | undefined,
   accessExpiresAt: string | null | undefined
 ): boolean {
-  return accessPlan === "legacy" || Boolean(accessPlan === "production_pass" && accessExpiresAt && Date.parse(accessExpiresAt) > Date.now());
+  return accessPlan === "legacy" || accessPlan === "production_export" || Boolean(accessPlan === "production_pass" && accessExpiresAt && Date.parse(accessExpiresAt) > Date.now());
 }
 
 export function normalizeCheckoutEmail(raw: string | null | undefined): string | null {
@@ -19,6 +19,20 @@ export function normalizeCheckoutEmail(raw: string | null | undefined): string |
     return null;
   }
   return email;
+}
+
+export async function getWorkspaceExportFeeKes(): Promise<number> {
+  try {
+    const { data } = await createAdminClient()
+      .from("platform_settings")
+      .select("production_export_kes")
+      .eq("id", 1)
+      .maybeSingle();
+    const fee = Number(data?.production_export_kes);
+    return Number.isFinite(fee) && fee > 0 ? Math.round(fee) : WORKSPACE_EXPORT_FEE_KES;
+  } catch {
+    return WORKSPACE_EXPORT_FEE_KES;
+  }
 }
 
 export async function claimGuestOrdersForUser(
@@ -366,9 +380,13 @@ export async function verifyTransactionWithPaystack(reference: string): Promise<
  */
 export async function unlockWorkspaceExport(
   workspaceId: string,
-  reference?: string
+  reference?: string,
+  amountKes = WORKSPACE_EXPORT_FEE_KES
 ): Promise<{ success: boolean; error?: string }> {
   try {
+    const normalizedAmountKes = Number.isFinite(Number(amountKes)) && Number(amountKes) > 0
+      ? Math.round(Number(amountKes))
+      : WORKSPACE_EXPORT_FEE_KES;
     const adminClient = createAdminClient();
     const { data: ws, error: wsErr } = await adminClient
       .from("project_workspaces")
@@ -386,12 +404,17 @@ export async function unlockWorkspaceExport(
       export_unlocked: true,
       unlocked_at: new Date().toISOString(),
       unlock_paystack_reference: reference || currentSpecs.unlock_paystack_reference || null,
-      unlock_amount_kes: WORKSPACE_EXPORT_FEE_KES,
+      unlock_amount_kes: normalizedAmountKes,
     };
 
     const { error: updateErr } = await adminClient
       .from("project_workspaces")
-      .update({ business_plan_specs: updatedSpecs })
+      .update({
+        workspace_mode: "production",
+        access_plan: "production_export",
+        access_expires_at: null,
+        business_plan_specs: updatedSpecs,
+      })
       .eq("id", workspaceId);
 
     if (updateErr) {
@@ -559,7 +582,11 @@ export async function verifyWorkspaceUnlockWithPaystack(
     }
 
     const paidSubunit = Number(data.amount ?? 0);
-    const expectedSubunit = WORKSPACE_EXPORT_FEE_KES * 100;
+    const metadataAmountKes = Number(data.metadata?.amount_kes);
+    const expectedAmountKes = Number.isFinite(metadataAmountKes) && metadataAmountKes > 0
+      ? Math.round(metadataAmountKes)
+      : await getWorkspaceExportFeeKes();
+    const expectedSubunit = expectedAmountKes * 100;
     if (paidSubunit < expectedSubunit) {
       return {
         success: false,
@@ -573,7 +600,7 @@ export async function verifyWorkspaceUnlockWithPaystack(
       return { success: false, error: "Transaction does not match this workspace" };
     }
 
-    return await unlockWorkspaceExport(workspaceId, reference);
+    return await unlockWorkspaceExport(workspaceId, reference, expectedAmountKes);
   } catch (err) {
     return {
       success: false,

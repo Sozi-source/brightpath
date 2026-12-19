@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { queryDarajaStkPushStatus } from "@/lib/mpesaTill";
-import { activateWorkspaceProductionPass, normalizeCheckoutEmail, WORKSPACE_EXPORT_FEE_KES } from "@/lib/paystack";
+import { activateWorkspaceProductionPass, getWorkspaceExportFeeKes, normalizeCheckoutEmail } from "@/lib/paystack";
 
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
@@ -92,7 +92,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ status: "paid" });
     }
     const req = specs.till_unlock_request as
-      | { status?: string; checkout_request_id?: string }
+      | { status?: string; checkout_request_id?: string; amount_kes?: number }
       | undefined;
     if (req?.status === "rejected") {
       return NextResponse.json({ status: "failed" });
@@ -104,15 +104,19 @@ export async function GET(request: NextRequest) {
       if (query.settled) {
         const nowIso = new Date().toISOString();
         if (query.success) {
+          const productionExportFeeKes = Number(req?.amount_kes) || await getWorkspaceExportFeeKes();
           await adminClient
             .from("project_workspaces")
             .update({
+              workspace_mode: "production",
+              access_plan: "production_export",
+              access_expires_at: null,
               business_plan_specs: {
                 ...specs,
                 export_unlocked: true,
                 unlocked_at: nowIso,
                 unlock_paystack_reference: `MPESA_STK_${stkId}`,
-                unlock_amount_kes: WORKSPACE_EXPORT_FEE_KES,
+                unlock_amount_kes: productionExportFeeKes,
                 till_unlock_request: {
                   ...req,
                   status: "approved",

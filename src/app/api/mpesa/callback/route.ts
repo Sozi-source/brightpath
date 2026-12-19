@@ -7,7 +7,7 @@ import {
   queryDarajaStkPushStatus,
   verifyDarajaCallbackToken,
 } from "@/lib/mpesaTill";
-import { activateWorkspaceProductionPass, WORKSPACE_EXPORT_FEE_KES } from "@/lib/paystack";
+import { activateWorkspaceProductionPass, getWorkspaceExportFeeKes } from "@/lib/paystack";
 
 interface CallbackMetadataItem {
   Name?: string;
@@ -170,7 +170,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ResultCode: 0, ResultDesc: "Accepted" });
   }
 
-  if (paidAmount >= WORKSPACE_EXPORT_FEE_KES) {
+  const productionExportFeeKes = await getWorkspaceExportFeeKes();
+  if (paidAmount >= productionExportFeeKes) {
     const { data: workspaces } = await adminClient
       .from("project_workspaces")
       .select("id, business_plan_specs")
@@ -191,7 +192,7 @@ export async function POST(request: NextRequest) {
             export_unlocked: true,
             unlocked_at: (specs.unlocked_at as string) || nowIso,
             unlock_paystack_reference: ref,
-            unlock_amount_kes: WORKSPACE_EXPORT_FEE_KES,
+            unlock_amount_kes: productionExportFeeKes,
             till_unlock_request: {
               ...existingReq,
               code: receiptCode || checkoutRequestId,
@@ -200,6 +201,10 @@ export async function POST(request: NextRequest) {
             },
           },
         })
+        .eq("id", ws.id);
+      await adminClient
+        .from("project_workspaces")
+        .update({ workspace_mode: "production", access_plan: "production_export", access_expires_at: null })
         .eq("id", ws.id);
     }
   }

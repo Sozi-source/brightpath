@@ -5,10 +5,6 @@ import { createClient } from "@/lib/supabase/server";
 import { getServerDbClient } from "@/lib/supabase/admin";
 import { getWorkspaceSections, type SectionDefinition } from "@/lib/studio/templates";
 import { getSectionReviewThreads } from "@/lib/studio/sectionReviewData";
-import {
-  submitProposalForApproval,
-  submitChaptersForReview,
-} from "@/app/studio/actions";
 import { AppShell, type SidebarWorkspaceItem } from "@/components/layout/AppShell";
 import { ContentCard } from "@/components/layout/ContentCard";
 import { StructuredDescription } from "@/components/ui/StructuredDescription";
@@ -22,7 +18,6 @@ import {
   CheckCircle2,
   Clock,
   Lock,
-  Send,
   ShieldAlert,
   ChevronRight,
   ArrowLeft,
@@ -33,9 +28,8 @@ import {
 import type { ProjectWorkspace, WorkspaceSection, SupervisorReview } from "@/types/database";
 import { resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
 import { UnlockExportModal } from "./UnlockExportModal";
-import { ProductionUpgradeModal } from "./ProductionUpgradeModal";
 import { StudioDownloadModal } from "./StudioDownloadModal";
-import { hasActiveProductionAccess, verifyWorkspaceProductionPassWithPaystack, verifyWorkspaceUnlockWithPaystack } from "@/lib/paystack";
+import { verifyWorkspaceProductionPassWithPaystack, verifyWorkspaceUnlockWithPaystack, WORKSPACE_EXPORT_FEE_KES } from "@/lib/paystack";
 import { isBusinessPlanProviderConfigured } from "@/lib/studio/businessPlanGeneration";
 import { formatBriefTitle } from "@/lib/marketplace";
 
@@ -72,6 +66,15 @@ export default async function WorkspaceOverviewPage({
   }
 
   const db = getServerDbClient(supabase);
+
+  const { data: productionExportSettings } = await db
+    .from("platform_settings")
+    .select("production_export_kes")
+    .eq("id", 1)
+    .maybeSingle();
+  const productionExportFeeKes = Number.isFinite(Number(productionExportSettings?.production_export_kes)) && Number(productionExportSettings?.production_export_kes) > 0
+    ? Math.round(Number(productionExportSettings?.production_export_kes))
+    : WORKSPACE_EXPORT_FEE_KES;
 
   // Fetch student's profile
   const { data: profile } = await db
@@ -184,7 +187,6 @@ export default async function WorkspaceOverviewPage({
     profile?.role === "admin" ||
     wsMeta?.export_unlocked === true
   );
-  const hasProductionPass = hasActiveProductionAccess(workspace.access_plan, workspace.access_expires_at);
   const tillUnlockRequest = wsMeta?.till_unlock_request;
   const hasGroq = isBusinessPlanProviderConfigured("groq");
   const hasGemini = isBusinessPlanProviderConfigured("gemini");
@@ -202,17 +204,11 @@ export default async function WorkspaceOverviewPage({
   const { data: marketplaceListing } = (isBusiness || isResearch || isTrade) && (workspace.student_id === user.id || profile?.role === "admin")
     ? await db.from("projects").select("id, status, price_kes").eq("file_path", `workspace-export:${workspaceId}`).maybeSingle()
     : { data: null };
-  const isTopicReady = Boolean(workspace.title && workspace.title.trim().length >= 5);
   const isApproved = workspace.status === "approved" || workspace.status === "submitted";
   const isSubmitted = workspace.status === "submitted";
   const isPending = workspace.status === "proposal_pending";
   const hasChangesRequested = latestReview?.status === "changes_requested" && !isPending && !isSubmitted;
 
-  // Check if student has drafted any content in Chapter 1+ to allow submitting for review
-  const hasDraftedChapterContent = templateDefs.some((def) => {
-    const s = sectionsMap.get(def.key);
-    return s && s.current_text && s.current_text.trim().length >= 20;
-  });
   const firstIncompleteChapterKey =
     chapterGroups.find((group) =>
       group.defs.some((def) => {
@@ -343,10 +339,6 @@ export default async function WorkspaceOverviewPage({
 
               {/* Consolidated Action Toolbar */}
               <div className="flex flex-wrap items-center gap-2">
-                {workspace.student_id === user.id && !hasProductionPass && (
-                  <ProductionUpgradeModal workspaceId={workspaceId} />
-                )}
-
                 {hasPlanContent && isUnlocked && (
                   <>
                     <span className="hidden sm:inline-flex items-center gap-1 rounded-md bg-emerald-700 border border-emerald-700 px-2 py-1 text-[11px] font-semibold text-white">
@@ -386,6 +378,7 @@ export default async function WorkspaceOverviewPage({
                     <UnlockExportModal
                       workspaceId={workspaceId}
                       businessTitle={cleanBusinessTitle}
+                      amountKes={productionExportFeeKes}
                     />
                   </>
                 )}

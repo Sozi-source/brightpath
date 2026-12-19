@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { normalizeCheckoutEmail } from "@/lib/paystack";
+import { getWorkspaceExportFeeKes, normalizeCheckoutEmail } from "@/lib/paystack";
 import { getProductionPassPlan } from "@/lib/paystack";
 import {
   buildDarajaCallbackUrl,
@@ -76,7 +76,12 @@ export async function POST(request: NextRequest) {
     }
 
     if (workspaceAccess === "production_pass") {
-      const plan = getProductionPassPlan(workspacePassDays);
+      const { data: accessSettings } = await adminClient
+        .from("platform_settings")
+        .select("production_pass_7d_kes, production_pass_30d_kes, production_pass_90d_kes")
+        .eq("id", 1)
+        .maybeSingle();
+      const plan = getProductionPassPlan(workspacePassDays, accessSettings);
       if (!plan) return NextResponse.json({ error: "Select a valid Production pass." }, { status: 400 });
       const currentExpiry = (workspace as { access_expires_at?: string | null }).access_expires_at;
       if (currentExpiry && new Date(currentExpiry).getTime() > Date.now()) {
@@ -131,9 +136,10 @@ export async function POST(request: NextRequest) {
     }
 
     try {
+      const productionExportFeeKes = await getWorkspaceExportFeeKes();
       const stk = await initiateDarajaTillStkPush({
         phone254,
-        amountKes: 350,
+        amountKes: productionExportFeeKes,
         accountReference: `WS_${workspaceId.replace(/-/g, "").slice(0, 8)}`,
         description: "Studio Export",
         callbackUrl,
@@ -147,7 +153,7 @@ export async function POST(request: NextRequest) {
             till_unlock_request: {
               code: stk.checkoutRequestId,
               phone: phone254,
-              amount_kes: 350,
+              amount_kes: productionExportFeeKes,
               status: "pending",
               submitted_at: new Date().toISOString(),
               checkout_request_id: stk.checkoutRequestId,
@@ -160,7 +166,7 @@ export async function POST(request: NextRequest) {
         success: true,
         checkoutRequestId: stk.checkoutRequestId,
         customerMessage: stk.customerMessage,
-        amountKes: 350,
+        amountKes: productionExportFeeKes,
       });
     } catch (err) {
       return NextResponse.json(

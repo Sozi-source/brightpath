@@ -7,6 +7,7 @@ import {
   normalizeKenyanPhone,
   normalizeMpesaReceiptCode,
 } from "@/lib/mpesaTill";
+import { getWorkspaceExportFeeKes } from "@/lib/paystack";
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
@@ -93,7 +94,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // CASE 1: Studio Word Export Unlock (KES 350)
+  // CASE 1: Studio one-time production document unlock
   if (workspaceId) {
     const { data: workspace, error: wsErr } = await adminClient
       .from("project_workspaces")
@@ -116,12 +117,13 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    const productionExportFeeKes = await getWorkspaceExportFeeKes();
     const updatedSpecs = {
       ...currentSpecs,
       till_unlock_request: {
         code: mpesaCode,
         phone: phone254,
-        amount_kes: 350,
+        amount_kes: productionExportFeeKes,
         status: "pending",
         submitted_at: new Date().toISOString(),
       },
@@ -143,7 +145,7 @@ export async function POST(request: NextRequest) {
       success: true,
       pendingVerification: true,
       reference: formatTillOrderReference(mpesaCode),
-      amountKes: 350,
+      amountKes: productionExportFeeKes,
       message: "M-Pesa Till payment submitted for verification.",
     });
   }

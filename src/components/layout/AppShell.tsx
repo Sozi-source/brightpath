@@ -120,6 +120,8 @@ export function AppShell({
   ];
 
   const adminModules = [
+    { label: "Admin Control", href: "/admin/control", icon: Settings, iconColor: "text-indigo-600" },
+    { label: "Admin Overview", href: "/admin", icon: LayoutGrid, iconColor: "text-slate-500" },
     { label: "Business Plans", href: "/admin#business-plans", icon: Layers, iconColor: "text-slate-500" },
     { label: "Institutional Plans", href: "/admin/institutional", icon: Briefcase, iconColor: "text-slate-500" },
     { label: "User Directory", href: "/admin/users", icon: Users, iconColor: "text-slate-500" },
@@ -211,13 +213,13 @@ export function AppShell({
                   </Link>
                   {isRoleAdmin && (
                     <Link
-                      href="/admin"
+                      href="/admin/control"
                       className="p-2.5 rounded-lg bg-white border border-slate-200 hover:border-[#092B68] hover:bg-slate-50 flex flex-col items-center text-center gap-1.5 transition-colors"
                     >
                       <div className="p-2 bg-white border-2 border-[#092B68] rounded-lg">
                         <BrandIcon name="supervisor" size="xs" />
                       </div>
-                      <span className="text-xs font-semibold text-slate-800">Admin Console</span>
+                      <span className="text-xs font-semibold text-slate-800">Admin Control</span>
                     </Link>
                   )}
                   {isRoleSupervisor && <Link
@@ -421,11 +423,11 @@ export function AppShell({
                   {isRoleAdmin && (
                     <>
                       <Link
-                        href="/admin"
+                        href="/admin/control"
                         onClick={() => setSidebarOpen(false)}
-                        aria-current={pathname === "/admin" ? "page" : undefined}
+                        aria-current={pathname.startsWith("/admin/control") ? "page" : undefined}
                         className={`flex items-center justify-between rounded-lg px-2.5 py-2 text-[13px] transition-all ${
-                          pathname === "/admin"
+                          pathname.startsWith("/admin/control")
                             ? "bg-indigo-600 text-white font-semibold shadow-xs"
                             : "font-medium text-slate-700 hover:bg-slate-100/80 hover:text-slate-900"
                         }`}
@@ -433,14 +435,14 @@ export function AppShell({
                         <div className="flex min-w-0 items-center gap-2.5">
                           <Settings
                             className={`h-4 w-4 shrink-0 ${
-                              pathname === "/admin" ? "text-white" : "text-slate-500"
+                              pathname.startsWith("/admin/control") ? "text-white" : "text-slate-500"
                             }`}
                           />
-                          <span className="truncate">Admin Console</span>
+                          <span className="truncate">Admin Control</span>
                         </div>
                         <ChevronRight
                           className={`h-3.5 w-3.5 shrink-0 ${
-                            pathname === "/admin" ? "text-blue-200" : "text-slate-400"
+                            pathname.startsWith("/admin/control") ? "text-blue-200" : "text-slate-400"
                           }`}
                         />
                       </Link>
