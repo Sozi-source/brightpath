@@ -388,13 +388,6 @@ export default async function WorkspaceOverviewPage({
                   </>
                 )}
 
-                {hasPlanContent && !isUnlocked && !isProjectComplete && (isBusiness || isResearch || isTrade) && (
-                  <span className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-600">
-                    <Lock className="h-3.5 w-3.5 text-amber-600" />
-                    <span>Complete {incompleteProjectSections} more sections to unlock Word</span>
-                  </span>
-                )}
-
                 {hasPlanContent && !isUnlocked && isProjectComplete && (isBusiness || isResearch || isTrade) && (
                   <>
                     {tillUnlockRequest?.status === "pending" && tillUnlockRequest.code && (
