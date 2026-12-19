@@ -209,6 +209,7 @@ function buildGeneratedPreview(
     level: snapshot.level === "craft" ? "Certificate" : snapshot.level || "Diploma",
     documentKind: kind,
     sections,
+    previewOnly: true,
   };
 
   return addPreviewNotice(createBusinessPlanHtml(document), PREVIEW_OUTLINES[kind]);

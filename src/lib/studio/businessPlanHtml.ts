@@ -19,6 +19,7 @@ export interface BusinessPlanDocumentDetails {
   submissionDate?: string | null;
   coverVariant?: number;
   sections: BusinessPlanDocxSection[];
+  previewOnly?: boolean;
 }
 
 const chapterNames: Record<string, string> = {
@@ -72,7 +73,7 @@ function sectionGroup(title: string): string {
   if (/^(?:ch3\b|3\.)/i.test(key) || /^\s*3\./.test(effectiveTitle)) return "ch3";
   if (/^(?:ch4\b|4\.)/i.test(key) || /^\s*4\./.test(effectiveTitle)) return "ch4";
   if (/^(?:ch5\b|5\.)/i.test(key) || /^\s*5\./.test(effectiveTitle)) return "ch5";
-  if (/executive|synopsis/i.test(key) || /executive|synopsis/i.test(effectiveTitle)) return "executive";
+  if (/executive|synopsis|abstract/i.test(key) || /executive|synopsis|abstract/i.test(effectiveTitle)) return "executive";
   if (/dedication/i.test(key) || /dedication/i.test(effectiveTitle)) return "dedication";
   if (/declaration|approval/i.test(key) || /declaration|approval/i.test(effectiveTitle)) return "declaration";
   if (/acknowledg/i.test(key) || /acknowledg/i.test(effectiveTitle)) return "acknowledgements";
@@ -373,6 +374,6 @@ ${renderSections(front, "prelim-page")}
 <section class="toc prelim-page page-start"><h1 class="front-heading">Table of Contents</h1><ul>${toc}</ul></section>
 <section class="section prelim-page page-start"><h1 class="front-heading">Abbreviations and Acronyms</h1>${acronymMarkup}</section>
 ${renderSections(executive, "prelim-page")}
-${renderSections(body, "main-page")}
+${params.previewOnly ? "" : renderSections(body, "main-page")}
 </body></html>`;
 }
