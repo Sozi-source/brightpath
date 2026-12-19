@@ -6,6 +6,7 @@ import { getMaterialTypeLabel, formatBriefTitle } from "@/lib/marketplace";
 import { BuyButton } from "@/components/BuyButton";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { AmazonPrice } from "@/components/ui/AmazonPrice";
+import { getCanvasPalette } from "@/lib/canvasTheme";
 
 const MATERIAL_THEMES: Record<
   string,
@@ -67,6 +68,7 @@ export function MarketplaceProjectCard({
   viewerId,
   viewerHasAccount,
   rating,
+  colorIndex = 0,
   className = "w-full min-w-0",
 }: {
   project: Project;
@@ -86,9 +88,15 @@ export function MarketplaceProjectCard({
       (project.category || "").toLowerCase().includes("business") ||
       project.file_path.startsWith("workspace-export:"));
 
-  const theme = isBusinessPlan
+  const canvasPalette = getCanvasPalette(project.title || project.id, colorIndex);
+  const materialTheme = isBusinessPlan
     ? MATERIAL_THEMES.business_plan
     : MATERIAL_THEMES[project.material_type] || DEFAULT_THEME;
+  const theme = {
+    ...materialTheme,
+    badge: `border-white/30 ${canvasPalette.badgeBg}`,
+    hoverBorder: canvasPalette.hoverBorder,
+  };
 
   const badgeLabel = isBusinessPlan
     ? "Business Plan"
@@ -117,8 +125,9 @@ export function MarketplaceProjectCard({
 
   return (
     <article
-      className={`group flex flex-col rounded-xl border border-slate-200 border-t-2 ${theme.accent} bg-white shadow-xs ${theme.hoverBorder} hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 overflow-hidden ${className}`}
+      className={`group flex flex-col rounded-xl border border-slate-200 bg-white shadow-xs ${theme.hoverBorder} hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 overflow-hidden ${className}`}
     >
+      <div className="h-1.5 w-full" style={{ backgroundColor: canvasPalette.accentHex }} />
       <div className="p-3.5">
         {/* Zone 1: Header (Category Pill + Rating or Format) */}
         <div>
