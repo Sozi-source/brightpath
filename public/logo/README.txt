@@ -1,15 +1,18 @@
-TVETHub logo package
+BrightPath logo package
 
-Files:
-- TVETHub_Master_Scalable.svg: master vector; scales to any size.
-- TVETHub_320px.svg, 640px.svg, 1200px.svg, 1920px.svg: same vector artwork with convenient intrinsic dimensions.
-- PNG previews at 320px and 1200px for quick viewing.
+Selected lockup: brightpath-logo-master.png
+Source artwork: Navy and Gold Learning Portal Logo.png
 
-The SVG artwork uses outlined vector shapes (including lettering), so fonts are not required. Background is transparent.
+Lockup sizes:
+- brightpath-logo-master.png: 1774x887 master raster
+- brightpath-logo-1200.png: 1200x600
+- brightpath-logo-640.png: 640x320
+- brightpath-logo-320.png: 320x160
 
-Recommended use:
-- Website/header: master SVG or 1200px SVG.
-- Documents/printing: master SVG.
-- Small placements: 320px SVG; check tagline legibility at the final displayed size.
+App icon sizes:
+- brightpath-icon-512.png: primary app icon
+- brightpath-icon-192.png: Apple/PWA icon
+- brightpath-icon-32.png: browser favicon
 
-Brand colours: navy #092B68; orange #F5A000.
+The lockup uses the navy and gold BrightPath Learning Portal artwork. The icon is
+cropped from the lockup's book-and-path mark for clear small-screen rendering.

@@ -44,7 +44,11 @@ export const metadata: Metadata = {
     canonical: "/",
   },
   icons: {
-    icon: "/logo/TVETHub_320px.svg",
+    icon: [
+      { url: "/logo/brightpath-icon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/logo/brightpath-icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: "/logo/brightpath-icon-192.png",
   },
   openGraph: {
     type: "website",
