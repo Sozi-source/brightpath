@@ -353,10 +353,6 @@ export default async function WorkspaceOverviewPage({
                 )}
                 {hasPlanContent && isUnlocked && (
                   <>
-                    <span className="hidden sm:inline-flex items-center gap-1 rounded-md bg-emerald-700 border border-emerald-700 px-2 py-1 text-[11px] font-semibold text-white">
-                      <CheckCircle2 className="h-3 w-3 text-white" />
-                      <span>Word Export Unlocked</span>
-                    </span>
                     {(isResearch || isTrade) ? (
                       <StudioDownloadModal
                         workspaceId={workspaceId}
