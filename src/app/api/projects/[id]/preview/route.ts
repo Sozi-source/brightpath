@@ -164,6 +164,21 @@ function addPreviewNotice(html: string, outline: string[]): string {
 .sample-preview-outline ul { list-style: none; margin: 0; padding: 0; font-family: Arial, sans-serif; }
 .sample-preview-outline li { border-bottom: 1px solid #cbd5e1; color: #0f172a; font-size: 11pt; padding: 9pt 0; }
 body { -webkit-user-select: none; user-select: none; }
+body { background: #e8eef5; padding: 16px; }
+body > .title-page,
+body > .sample-preview-outline,
+body > .section { box-sizing: border-box; width: min(100%, 794px); min-height: 1000px; margin: 0 auto 16px; padding: 72px 64px; background: #fff; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12); }
+body > .section { page-break-before: always; break-before: page; }
+body > .section .section-content { font-size: 12pt; line-height: 1.6; }
+body > .section .section-content table { max-width: 100%; font-size: 10pt; }
+@media (max-width: 640px) {
+  body { padding: 8px; }
+  body > .title-page,
+  body > .sample-preview-outline,
+  body > .section { min-height: 760px; margin-bottom: 10px; padding: 36px 22px; }
+  body > .section .section-content { font-size: 11pt; line-height: 1.5; }
+  body > .section .section-content table { font-size: 8.5pt; }
+}
 @media print { body { display: none !important; } }
 `;
   const notice = `<div class="sample-preview-notice"><strong>Sample preview.</strong> Student, institution and location details are placeholders.</div>`;
