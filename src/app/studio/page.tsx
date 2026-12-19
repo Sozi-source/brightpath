@@ -155,17 +155,9 @@ export default async function StudioDashboardPage() {
                     className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 hover:bg-slate-50/70"
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
-                          {ws.typeLabel}
-                        </span>
-                        <span className="bp-project-title truncate text-[13px]">
-                          {ws.title}
-                        </span>
-                      </div>
-                      <div className="mt-0.5 font-mono text-[11px] text-slate-500">
-                        {ws.completedSections}/{ws.totalSections} sections ({ws.progressPct}%)
-                      </div>
+                      <span className="bp-project-title truncate text-[13px] font-medium text-slate-900">
+                        {ws.title}
+                      </span>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <Link
