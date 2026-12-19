@@ -60,7 +60,7 @@ export function ResearchNewClient({
       try {
         await createAndBuildResearchWorkspace(fd);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not build research project.");
+        setError(err instanceof Error ? err.message : "Could not create research topic.");
       }
     });
   };
@@ -105,10 +105,10 @@ export function ResearchNewClient({
               </div>
               <div>
                 <h1 className="text-lg font-semibold text-slate-900 tracking-tight">
-                  Research Project Builder
+                  Research Topic Setup
                 </h1>
                 <p className="text-xs text-slate-500">
-                  TVET &amp; KMTC secondary-data research using verified Kenya survey indicators.
+                  Prepare a topic for supervisor approval before research begins.
                 </p>
               </div>
             </div>
@@ -132,14 +132,14 @@ export function ResearchNewClient({
             </label>
 
             <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
-              Build Scope
+              Planned Scope
               <select
                 value={kind}
                 onChange={(e) => setKind(e.target.value as "full" | "proposal")}
                 className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900"
               >
-                <option value="full">Full Project Report (Chapters 1-5)</option>
-                <option value="proposal">Proposal Only (Chapters 1-3)</option>
+                <option value="full">Full project after approval</option>
+                <option value="proposal">Proposal after approval</option>
               </select>
             </label>
 
@@ -255,7 +255,7 @@ export function ResearchNewClient({
               ) : (
                 <>
                   <Sparkles className="h-4 w-4" />
-                  <span>Build Research Project</span>
+                  <span>Submit Topic for Approval</span>
                 </>
               )}
             </button>

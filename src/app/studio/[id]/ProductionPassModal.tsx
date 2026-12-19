@@ -31,10 +31,10 @@ export function ProductionPassModal({
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 text-xs font-semibold text-indigo-800 shadow-xs hover:bg-indigo-100"
+        className="inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-indigo-200 bg-indigo-50 px-2 text-xs font-semibold text-indigo-800 shadow-xs hover:bg-indigo-100 lg:w-auto lg:px-3.5"
       >
         <Clock3 className="h-3.5 w-3.5" />
-        <span>{hasActivePass ? "Extend Production Access" : "Upgrade to Production"}</span>
+        <span>{hasActivePass ? "Extend Plan" : "Upgrade Plan"}</span>
       </button>
 
       {isOpen && (

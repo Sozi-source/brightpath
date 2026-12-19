@@ -74,6 +74,9 @@ export default async function ProblemFinderPage({ params }: ProblemFinderPagePro
   if (workspace.workspace_type === "business_plan") {
     redirect(`/studio/${workspaceId}`);
   }
+  if (workspace.status === "approved" || workspace.status === "submitted") {
+    redirect(`/studio/${workspaceId}`);
+  }
 
   const typeLabel =
     workspace.workspace_type === "trade_fabrication"

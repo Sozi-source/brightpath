@@ -11,6 +11,7 @@ import {
 } from "@/lib/studio/businessPlanGeneration";
 import { resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
 import { getBusinessModelConflictFindings } from "@/lib/studio/businessPlanProfiles";
+import { polishApprovedTopic } from "@/lib/studio/topicPolisher";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SectionReviewKind, SectionReviewStatus } from "@/types/database";
 import { revalidatePath } from "next/cache";
@@ -41,7 +42,7 @@ async function verifySupervisorOrAdmin(workspaceId: string) {
 
   const { data: workspace } = await db
     .from("project_workspaces")
-    .select("id, supervisor_id, status, final_project_status")
+    .select("id, supervisor_id, status, final_project_status, workspace_type, level, course, title, problem_area, business_plan_specs")
     .eq("id", workspaceId)
     .single();
 
@@ -266,6 +267,22 @@ export async function approveProposal(formData: FormData) {
     .update({
       status: "approved",
       approved_at: new Date().toISOString(),
+      ...(workspace.workspace_type !== "business_plan"
+        ? {
+            business_plan_specs: {
+              ...(workspace.business_plan_specs && typeof workspace.business_plan_specs === "object" && !Array.isArray(workspace.business_plan_specs)
+                ? workspace.business_plan_specs
+                : {}),
+              topicPolish: polishApprovedTopic({
+                workspaceType: workspace.workspace_type,
+                level: workspace.level,
+                course: workspace.course,
+                title: workspace.title,
+                problemArea: workspace.problem_area,
+              }),
+            },
+          }
+        : {}),
     })
     .eq("id", workspaceId);
 

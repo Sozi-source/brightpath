@@ -349,6 +349,9 @@ export async function updateWorkspaceTopic(formData: FormData) {
   if (existingWs.final_project_status === "pending_review" || existingWs.final_project_status === "approved") {
     throw new Error("Project topic details are locked during or after final review.");
   }
+  if (existingWs.status === "approved" || existingWs.status === "submitted") {
+    throw new Error("This topic has been approved. Continue with the approved Topic Brief and research workflow.");
+  }
 
   const nextStatus =
     existingWs.status === "ideation" ? "proposal_pending" : existingWs.status;
@@ -2496,7 +2499,15 @@ export async function createAndBuildResearchWorkspace(formData: FormData) {
       course: blueprint.course,
       title: finalTitle,
       problem_area: blueprint.problemContext,
-      business_plan_specs: isAdminMaster ? { isAdminMaster: true } : null,
+      business_plan_specs: {
+        ...(isAdminMaster ? { isAdminMaster: true } : {}),
+        researchSetup: {
+          topicId,
+          kind,
+          dedicationText: dedicationText || null,
+          acknowledgementsText: acknowledgementsText || null,
+        },
+      },
       status: isAdminMaster ? "approved" : "proposal_pending",
     })
     .select("id")
@@ -2507,11 +2518,8 @@ export async function createAndBuildResearchWorkspace(formData: FormData) {
   }
 
   if (!isAdminMaster) {
-    const quota = await consumeSandboxBuildQuota(workspace.id, user.id, "research");
-    if (!quota.allowed) {
-      await db.from("project_workspaces").delete().eq("id", workspace.id).eq("student_id", user.id);
-      throw new Error(`Sandbox preview limit reached: ${quota.quota} research preview per student. Activate a Production Pass to continue building.`);
-    }
+    revalidatePath("/studio");
+    redirect(`/studio/${workspace.id}/problem`);
   }
 
   const specs = buildResearchSpecsFromBlueprint(blueprint, {
@@ -2584,7 +2592,7 @@ export async function buildCompleteResearchProjectAction(formData: FormData) {
   const db = getServerDbClient(supabase);
   const [{ data: profile }, { data: workspace }] = await Promise.all([
     db.from("profiles").select("role, full_name, admission_number, institution_id, institutions(name)").eq("id", user.id).maybeSingle(),
-    db.from("project_workspaces").select("id, student_id, workspace_type, workspace_mode, access_plan, access_expires_at, level, course, title, problem_area, final_project_status, business_plan_specs").eq("id", workspaceId).maybeSingle(),
+    db.from("project_workspaces").select("id, student_id, workspace_type, workspace_mode, access_plan, access_expires_at, level, course, title, problem_area, status, final_project_status, business_plan_specs").eq("id", workspaceId).maybeSingle(),
   ]);
 
   const isAdmin = profile?.role === "admin";
@@ -2593,6 +2601,9 @@ export async function buildCompleteResearchProjectAction(formData: FormData) {
   }
   if (workspace.workspace_type !== "research_secondary") {
     return { error: "Research builder is only available for secondary-data research workspaces." };
+  }
+  if (!isAdmin && workspace.status !== "approved" && workspace.status !== "submitted") {
+    return { error: "Your topic must be approved before research can be built." };
   }
   if (!isAdmin && !hasPaidWorkspaceAccess(workspace)) {
     const quota = await consumeSandboxBuildQuota(workspaceId, user.id, "research");
