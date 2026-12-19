@@ -29,11 +29,12 @@ import {
 } from "@/lib/studio/aiEngine";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import type { WorkspaceType, WorkspaceLevel, WorkspaceMode } from "@/types/database";
+import type { WorkspaceType, WorkspaceLevel } from "@/types/database";
 import { resolveBusinessPlanModel } from "@/lib/studio/businessPlanTypes";
 import type { BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
 import { hasStudioAccess } from "@/lib/studio/access";
 import { hasPaidWorkspaceAccess } from "@/lib/paystack";
+import { consumeSandboxBuildQuota } from "@/lib/studio/buildQuota";
 import { NUTRITION_VENTURES } from "@/lib/studio/catalog/nutritionVentures";
 import {
   correctConsultancyLocationClaims,
@@ -144,10 +145,6 @@ export async function createWorkspace(formData: FormData) {
   const db = getServerDbClient(supabase);
 
   const workspaceType = formData.get("workspaceType")?.toString() as WorkspaceType;
-  const requestedWorkspaceMode = formData.get("workspaceMode")?.toString() as WorkspaceMode;
-  const workspaceMode: WorkspaceMode = ["sandbox", "production"].includes(requestedWorkspaceMode)
-    ? requestedWorkspaceMode
-    : "sandbox";
   const level = formData.get("level")?.toString() as WorkspaceLevel;
   const course = formData.get("course")?.toString().trim();
   const admissionNumber = formData.get("admissionNumber")?.toString().trim();
@@ -257,8 +254,10 @@ export async function createWorkspace(formData: FormData) {
       supervisor_id: supervisorId,
       institution_id: institutionId,
       workspace_type: workspaceType,
-      workspace_mode: workspaceMode,
-      access_plan: workspaceMode === "sandbox" ? "sandbox_free" : "production_pass",
+      // New workspaces always begin in Sandbox. Production access is granted only
+      // by a verified payment callback, never by a client-supplied form value.
+      workspace_mode: "sandbox",
+      access_plan: "sandbox_free",
       level,
       course,
       title: finalTitle,
@@ -1324,6 +1323,12 @@ export async function buildBusinessPlanChapterAction(formData: FormData): Promis
   if (workspace.status !== "approved" && workspace.status !== "submitted") {
     throw new Error("Your business plan topic must be approved before drafting chapters.");
   }
+  if (!isAdminUser && !hasPaidWorkspaceAccess(workspace)) {
+    const quota = await consumeSandboxBuildQuota(workspaceId, user.id, "chapter");
+    if (!quota.allowed) {
+      throw new Error(`Sandbox limit reached: ${quota.quota} chapter builds per day. Activate a Production Pass to keep building today.`);
+    }
+  }
   const chapterMeta = workspace.business_plan_specs as { isUploadedDraft?: boolean; isAdminMaster?: boolean } | null;
   const isUploadedOrAdmin = isAdminUser || chapterMeta?.isUploadedDraft === true;
   if (
@@ -1614,7 +1619,7 @@ async function runCompleteBusinessPlanBuild(
     db
       .from("project_workspaces")
       .select(
-        "id, student_id, supervisor_id, institution_id, workspace_type, level, course, status, final_project_status, business_plan_specs"
+        "id, student_id, supervisor_id, institution_id, workspace_type, workspace_mode, access_plan, access_expires_at, level, course, status, final_project_status, business_plan_specs"
       )
       .eq("id", workspaceId)
       .single(),
@@ -1659,6 +1664,30 @@ async function runCompleteBusinessPlanBuild(
   }) | null;
   const isUploadedDraft = Boolean(priorSpecsRaw?.isUploadedDraft || specs.isUploadedDraft);
   const isAdminMaster = Boolean(isAdminUser || priorSpecsRaw?.isAdminMaster || specs.isAdminMaster);
+
+  if (!isAdminMaster && !isUploadedDraft && !isInstitutionalPlan) {
+    const researchNotes = specs.independentResearchNotes?.trim() || "";
+    const sourceLines = (specs.independentSources || "")
+      .split(/\r?\n|,/)
+      .map((value) => value.trim())
+      .filter(Boolean);
+    if (researchNotes.length < 240 || sourceLines.length < 1) {
+      return {
+        success: false,
+        error: "Add at least 240 characters of independent local research and one source URL before building.",
+      };
+    }
+  }
+
+  if (!isAdminUser && !hasPaidWorkspaceAccess(ws)) {
+    const quota = await consumeSandboxBuildQuota(workspaceId, user.id, "full");
+    if (!quota.allowed) {
+      return {
+        success: false,
+        error: `Sandbox preview limit reached: ${quota.quota} business-plan preview per student. Activate a Production Pass to continue building.`,
+      };
+    }
+  }
 
   if (isAdminMaster && !isInstitutionalPlan) {
     specs.candidateName = "{{CANDIDATE_NAME}}";
@@ -2477,6 +2506,14 @@ export async function createAndBuildResearchWorkspace(formData: FormData) {
     throw new Error(wsErr?.message || "Failed to create research workspace.");
   }
 
+  if (!isAdminMaster) {
+    const quota = await consumeSandboxBuildQuota(workspace.id, user.id, "research");
+    if (!quota.allowed) {
+      await db.from("project_workspaces").delete().eq("id", workspace.id).eq("student_id", user.id);
+      throw new Error(`Sandbox preview limit reached: ${quota.quota} research preview per student. Activate a Production Pass to continue building.`);
+    }
+  }
+
   const specs = buildResearchSpecsFromBlueprint(blueprint, {
     level,
     seed: `${workspace.id}|${blueprint.id}`,
@@ -2547,7 +2584,7 @@ export async function buildCompleteResearchProjectAction(formData: FormData) {
   const db = getServerDbClient(supabase);
   const [{ data: profile }, { data: workspace }] = await Promise.all([
     db.from("profiles").select("role, full_name, admission_number, institution_id, institutions(name)").eq("id", user.id).maybeSingle(),
-    db.from("project_workspaces").select("id, student_id, workspace_type, level, course, title, problem_area, final_project_status, business_plan_specs").eq("id", workspaceId).maybeSingle(),
+    db.from("project_workspaces").select("id, student_id, workspace_type, workspace_mode, access_plan, access_expires_at, level, course, title, problem_area, final_project_status, business_plan_specs").eq("id", workspaceId).maybeSingle(),
   ]);
 
   const isAdmin = profile?.role === "admin";
@@ -2556,6 +2593,12 @@ export async function buildCompleteResearchProjectAction(formData: FormData) {
   }
   if (workspace.workspace_type !== "research_secondary") {
     return { error: "Research builder is only available for secondary-data research workspaces." };
+  }
+  if (!isAdmin && !hasPaidWorkspaceAccess(workspace)) {
+    const quota = await consumeSandboxBuildQuota(workspaceId, user.id, "research");
+    if (!quota.allowed) {
+      return { error: `Sandbox preview limit reached: ${quota.quota} research preview per student. Activate a Production Pass to continue building.` };
+    }
   }
 
   const wsMeta = workspace.business_plan_specs as {

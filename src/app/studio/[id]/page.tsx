@@ -29,7 +29,10 @@ import type { ProjectWorkspace, WorkspaceSection, SupervisorReview } from "@/typ
 import { resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
 import { UnlockExportModal } from "./UnlockExportModal";
 import { StudioDownloadModal } from "./StudioDownloadModal";
+import { ProductionPassModal } from "./ProductionPassModal";
 import { verifyWorkspaceProductionPassWithPaystack, verifyWorkspaceUnlockWithPaystack, WORKSPACE_EXPORT_FEE_KES, hasPaidWorkspaceAccess, isProductionPassExpired, downgradeExpiredWorkspaceAccess } from "@/lib/paystack";
+import { getProductionPassPlans } from "@/lib/productionPassPlans";
+import { SANDBOX_BUILD_LIMITS } from "@/lib/studio/buildQuota";
 import { isBusinessPlanProviderConfigured } from "@/lib/studio/businessPlanGeneration";
 import { formatBriefTitle } from "@/lib/marketplace";
 
@@ -69,12 +72,13 @@ export default async function WorkspaceOverviewPage({
 
   const { data: productionExportSettings } = await db
     .from("platform_settings")
-    .select("production_export_kes")
+    .select("production_export_kes, production_pass_7d_kes, production_pass_30d_kes, production_pass_90d_kes")
     .eq("id", 1)
     .maybeSingle();
   const productionExportFeeKes = Number.isFinite(Number(productionExportSettings?.production_export_kes)) && Number(productionExportSettings?.production_export_kes) > 0
     ? Math.round(Number(productionExportSettings?.production_export_kes))
     : WORKSPACE_EXPORT_FEE_KES;
+  const productionPassPlans = getProductionPassPlans(productionExportSettings);
 
   // Fetch student's profile
   const { data: profile } = await db
@@ -194,6 +198,7 @@ export default async function WorkspaceOverviewPage({
     profile?.role === "admin" ||
     hasPaidWorkspaceAccess(workspace)
   );
+  const canOfferProductionPass = profile?.role !== "admin" && !["production_export", "legacy"].includes(workspace.access_plan || "");
   const tillUnlockRequest = wsMeta?.till_unlock_request;
   const hasGroq = isBusinessPlanProviderConfigured("groq");
   const hasGemini = isBusinessPlanProviderConfigured("gemini");
@@ -342,6 +347,11 @@ export default async function WorkspaceOverviewPage({
                 <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
                   {completedDefinedSections}/{totalDefinedSections} sections ({overallProgressPct}%)
                 </span>
+                {!isUnlocked && profile?.role !== "admin" && (
+                  <span className="hidden lg:inline-flex items-center rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                    Sandbox: {SANDBOX_BUILD_LIMITS.full} business · {SANDBOX_BUILD_LIMITS.chapter} chapters/day · {SANDBOX_BUILD_LIMITS.research} research
+                  </span>
+                )}
               </div>
 
               {/* Consolidated Action Toolbar */}
@@ -393,6 +403,15 @@ export default async function WorkspaceOverviewPage({
                       amountKes={productionExportFeeKes}
                     />
                   </>
+                )}
+
+                {canOfferProductionPass && (isBusiness || isResearch || isTrade) && (
+                  <ProductionPassModal
+                    workspaceId={workspaceId}
+                    businessTitle={cleanBusinessTitle}
+                    plans={productionPassPlans}
+                    hasActivePass={workspace.access_plan === "production_pass" && workspace.workspace_mode === "production"}
+                  />
                 )}
 
                 {isBusiness && (workspace.student_id === user.id || profile?.role === "admin") ? (
@@ -604,12 +623,12 @@ export default async function WorkspaceOverviewPage({
                               <Link
                                 href={`/studio/${workspaceId}/write/${encodeURIComponent(def.key)}`}
                                 className={`inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
-                                  isBusiness && !isUnlocked && s?.current_text
+                                  !isUnlocked && s?.current_text
                                     ? "bg-[#F5A000] hover:bg-amber-400 text-[#092B68]"
                                     : "bg-[#092B68] hover:bg-[#07204f] text-white"
                                 }`}
                               >
-                                {isBusiness && !isUnlocked && s?.current_text ? (
+                                {!isUnlocked && s?.current_text ? (
                                   <>
                                     <Lock className="h-3 w-3" />
                                     <span>Preview</span>

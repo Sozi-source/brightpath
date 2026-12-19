@@ -561,6 +561,8 @@ export async function draftBusinessPlanSections(
     targetCustomers: specs.targetCustomersDescription,
     statedMarketSize: specs.totalMarketPopulation,
     projectedMarketSharePercentage: specs.projectedMarketSharePercentage,
+    independentResearchNotes: specs.independentResearchNotes,
+    independentSources: specs.independentSources,
     competitors: specs.competitors,
     equipmentCandidateEntries: specs.machinery,
     materialsCandidateEntries: specs.rawMaterials,
@@ -654,6 +656,8 @@ ADAPTIVE SCOPE: The selected model is ${resolveBusinessPlanModel(specs)}, but th
 
 CANDIDATE-SUPPLIED DETAILS (treat these as assumptions, not independently verified facts):
 ${JSON.stringify(candidateEvidence)}
+
+INDEPENDENT RESEARCH RULE: Use the candidate's independentResearchNotes and independentSources as the primary uniqueness anchors. Preserve concrete local observations, names, prices, constraints, and source-linked assumptions when they are supplied. Do not replace them with generic preset language. If the notes conflict with a template assumption, keep the candidate's notes and mark the unresolved point [Confirm locally].
 
 RESEARCH SUMMARY:
 ${research.summary}

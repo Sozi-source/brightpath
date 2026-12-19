@@ -283,7 +283,7 @@ export function ProjectAreaCatalog({
                   </span>
                   <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-700">Free</span>
                 </div>
-                <p className="mt-2 text-xs leading-5 text-slate-600">Practice, draft, and receive guidance before committing.</p>
+                <p className="mt-2 text-xs leading-5 text-slate-600">Configure and preview before unlocking the assessed document.</p>
               </button>
               <button
                 type="button"
@@ -301,12 +301,12 @@ export function ProjectAreaCatalog({
                   </span>
                   <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-700">Paid pass</span>
                 </div>
-                <p className="mt-2 text-xs leading-5 text-slate-600">Build the assessed deliverable with versioning, review, and export access.</p>
+                <p className="mt-2 text-xs leading-5 text-slate-600">Unlock full text, revisions, review, and Word export.</p>
               </button>
             </div>
             <div className="mt-3 flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
               <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-600" />
-              <span>{workspaceMode === "sandbox" ? "Sandbox is free and available to everyone." : "Production is available to everyone through a clearly priced paid pass."}</span>
+              <span>Every new workspace starts in Sandbox. Upgrade inside the workspace when ready.</span>
             </div>
           </section>
 

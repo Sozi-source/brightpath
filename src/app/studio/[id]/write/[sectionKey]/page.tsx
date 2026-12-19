@@ -66,6 +66,8 @@ export default async function WriteSectionPage({ params }: WriteSectionPageProps
       student_id,
       supervisor_id,
       final_project_status,
+      access_plan,
+      access_expires_at,
       business_plan_specs
     `)
     .eq("id", workspaceId)
@@ -167,8 +169,7 @@ export default async function WriteSectionPage({ params }: WriteSectionPageProps
     workspaceType: workspace.workspace_type,
   });
 
-  const isBusiness = workspace.workspace_type === "business_plan";
-  const isExportUnlocked = !isBusiness || Boolean(
+  const isExportUnlocked = Boolean(
     profile?.role === "admin" ||
     (profile?.role === "supervisor" && workspace.supervisor_id === user.id) ||
     hasPaidWorkspaceAccess(workspace as unknown as { access_plan?: string | null; access_expires_at?: string | null; business_plan_specs?: unknown })

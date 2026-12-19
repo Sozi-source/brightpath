@@ -101,6 +101,10 @@ export interface BusinessPlanSpecs {
     sources: Array<{ title: string; url: string }>;
     searchedAt: string;
   };
+  /** Student-owned evidence supplied before AI polishing. */
+  independentResearchNotes?: string;
+  /** One or more student-supplied URLs or source references, one per line. */
+  independentSources?: string;
 
   // 1. Enterprise Identity
   businessName: string;
