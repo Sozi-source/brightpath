@@ -137,7 +137,7 @@ export default async function AdminUserDetailPage({
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back to Directory</span>
+            <span>Back</span>
           </Link>
         }
       />
@@ -168,8 +168,7 @@ export default async function AdminUserDetailPage({
         {/* Left: Profile Information & Activity */}
         <div className="space-y-5">
           <ContentCard
-            title="Profile Details"
-            subtitle="Academic & account metadata"
+            title="Profile"
             icon={UserCheck}
             compact
           >
@@ -250,7 +249,6 @@ export default async function AdminUserDetailPage({
 
           <ContentCard
             title={`Workspaces (${workspaces.length})`}
-            subtitle="Business plans started in Project Studio"
             icon={BookOpen}
             compact
           >
@@ -290,7 +288,6 @@ export default async function AdminUserDetailPage({
         <div className="space-y-5">
           <ContentCard
             title="Access & Role"
-            subtitle="Studio permissions and portal role"
             icon={Shield}
             compact
           >
@@ -303,8 +300,8 @@ export default async function AdminUserDetailPage({
                     </p>
                     <p className="text-[11px] text-slate-500">
                       {studioAllowed
-                        ? "Enrolled in Studio Class"
-                        : "Marketplace-only buyer"}
+                        ? "Studio Class"
+                        : "Store only"}
                     </p>
                   </div>
                   <form action={toggleStudentStudioAccess}>
@@ -319,7 +316,7 @@ export default async function AdminUserDetailPage({
                       className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                         studioAllowed
                           ? "border border-slate-300 bg-white text-rose-700 hover:border-rose-700 hover:bg-rose-700 hover:text-white"
-                          : "bg-[#087f8c] text-white hover:bg-teal-800 shadow-2xs"
+                          : "bg-[#092B68] text-white hover:bg-[#07204f] shadow-2xs"
                       }`}
                     >
                       {studioAllowed ? "Revoke Access" : "Grant Studio"}
@@ -341,9 +338,6 @@ export default async function AdminUserDetailPage({
                     >
                       Account Role
                     </label>
-                    <p className="text-[11px] text-slate-500">
-                      Assign student or admin privileges
-                    </p>
                   </div>
                   <div className="flex items-center gap-2">
                     <select
@@ -357,7 +351,7 @@ export default async function AdminUserDetailPage({
                     </select>
                     <button
                       type="submit"
-                      className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+                      className="rounded-lg bg-[#092B68] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#07204f] cursor-pointer whitespace-nowrap"
                     >
                       Save
                     </button>
@@ -368,8 +362,7 @@ export default async function AdminUserDetailPage({
           </ContentCard>
 
           <ContentCard
-            title="Password Reset"
-            subtitle="Set temporary password or issue recovery link"
+            title="Password"
             icon={KeyRound}
             compact
           >
@@ -379,7 +372,6 @@ export default async function AdminUserDetailPage({
           {!isSelf && !isAdmin && (
             <ContentCard
               title="Account Lifecycle"
-              subtitle="Archive or permanently remove student"
               icon={Archive}
               compact
             >
@@ -390,11 +382,6 @@ export default async function AdminUserDetailPage({
                       {target.archived_at
                         ? "Restore Archived Account"
                         : "Archive Student"}
-                    </p>
-                    <p className="text-[11px] text-slate-600">
-                      {target.archived_at
-                        ? "Mark this student account as active again."
-                        : "Flag account as archived without deleting records."}
                     </p>
                   </div>
                   <form action={toggleArchiveStudentAction}>
@@ -417,10 +404,7 @@ export default async function AdminUserDetailPage({
                 <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 border-l-4 border-l-rose-700 bg-white p-3">
                   <div>
                     <p className="text-xs font-semibold text-slate-900">
-                      Delete Student Permanently
-                    </p>
-                    <p className="text-[11px] text-slate-600">
-                      Removes auth login and profile record permanently.
+                      Delete Student
                     </p>
                   </div>
                   <form action={deleteStudentAction}>

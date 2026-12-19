@@ -166,16 +166,16 @@ export function ProjectsCatalogClient({
   return (
     <section className="min-w-0 w-full overflow-x-hidden">
       {/* Enterprise Catalog Header */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-slate-900">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
             Resource Store
           </h1>
-          <p className="text-xs text-slate-600">
-            Verified business plans, research projects, notes, and past papers.
+          <p className="mt-1 text-sm text-slate-500">
+            Verified plans, projects, and notes.
           </p>
         </div>
-        <span className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs font-medium text-slate-700 tabular-nums">
+        <span className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-mono text-xs font-medium text-slate-700 tabular-nums">
           {visibleProjects.length} {visibleProjects.length === 1 ? "resource" : "resources"}
         </span>
       </div>
@@ -185,7 +185,7 @@ export function ProjectsCatalogClient({
           event.preventDefault();
           applyFilters({ q: queryInput, page: 1 });
         }}
-        className="mb-3 flex flex-col gap-2 bp-card p-3 sm:flex-row"
+        className="mb-5 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row"
       >
         <label htmlFor="marketplace-search" className="sr-only">
           Search learning materials
@@ -217,7 +217,7 @@ export function ProjectsCatalogClient({
           <option value="price_low">Price: low to high</option>
           <option value="price_high">Price: high to low</option>
         </select>
-        <button type="submit" className="h-10 bp-btn-primary px-5 text-sm cursor-pointer whitespace-nowrap">
+        <button type="submit" className="h-10 rounded-lg bg-[#092B68] px-5 text-sm font-semibold text-white hover:bg-[#07204f] cursor-pointer whitespace-nowrap">
           Search
         </button>
         {isPublisher && (
@@ -232,7 +232,7 @@ export function ProjectsCatalogClient({
       </form>
 
       {/* Quick-Filter Category Pills */}
-      <div className="mb-5 flex items-center gap-1.5 overflow-x-auto pb-1">
+      <div className="mb-8 flex items-center gap-2 overflow-x-auto pb-1">
         {browseCategories
           .filter((cat) => cat.label === "All materials" || cat.count > 0)
           .map((cat) => {
@@ -245,7 +245,7 @@ export function ProjectsCatalogClient({
                 aria-pressed={isActive}
                 className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                   isActive
-                    ? "bg-[#092B68] text-white shadow-2xs"
+                    ? "bg-[#092B68] text-white"
                     : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300"
                 }`}
               >
@@ -264,7 +264,7 @@ export function ProjectsCatalogClient({
 
       {showShelves ? (
         visibleProjects.length ? (
-          <div className="space-y-8">
+          <div className="space-y-10">
             {browseCategories
               .filter((category) => category.value)
               .map((category) => {
@@ -274,13 +274,13 @@ export function ProjectsCatalogClient({
                 if (!shelfProjects.length) return null;
                 return (
                   <section key={category.value} aria-labelledby={`shelf-${category.value}`} className="min-w-0 w-full">
-                    <div className="mb-3.5 flex items-center justify-between border-b border-slate-200 pb-2">
+                    <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
                       <div>
                         <h2 id={`shelf-${category.value}`} className="text-base font-semibold tracking-tight text-slate-900">
                           {category.label}
                         </h2>
                         <p className="text-[11px] text-slate-500">
-                          {shelfProjects.length} curriculum materials available
+                          {shelfProjects.length} available
                         </p>
                       </div>
                       <button
@@ -291,7 +291,7 @@ export function ProjectsCatalogClient({
                         See all <span aria-hidden="true">→</span>
                       </button>
                     </div>
-                    <div className="grid w-full min-w-0 grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 sm:gap-4 xl:gap-5">
+                    <div className="grid w-full min-w-0 grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
                       {shelfProjects.map((project, index) => (
                         <MarketplaceProjectCard
                           key={project.id}
@@ -311,13 +311,12 @@ export function ProjectsCatalogClient({
         ) : (
           <div className="bp-card border-dashed px-4 py-16 text-center">
             <Layers className="mx-auto mb-3 h-9 w-9 text-slate-400" />
-            <h3 className="text-sm font-semibold text-slate-900">Marketplace is ready</h3>
-            <p className="mt-1 text-xs text-slate-600">Published learning materials will appear here.</p>
+            <h3 className="text-sm font-semibold tracking-tight text-slate-900">No materials yet</h3>
           </div>
         )
       ) : (
         <>
-          <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold tracking-tight text-slate-900">
                 {selectedType ? selectedTypeLabel : selectedCategory || "Search results"}
@@ -327,13 +326,13 @@ export function ProjectsCatalogClient({
             <button
               type="button"
               onClick={() => applyFilters({ q: "", category: "", type: "", sort: "newest", page: 1 })}
-              className="cursor-pointer text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition-colors"
+              className="cursor-pointer text-xs font-semibold text-[#092B68] hover:underline transition-colors"
             >
               Browse all
             </button>
           </div>
           {visibleProjects.length ? (
-            <div className="grid w-full min-w-0 grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 sm:gap-4 xl:gap-5">
+            <div className="grid w-full min-w-0 grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {pageProjects.map((project, index) => (
                 <MarketplaceProjectCard
                   key={project.id}
@@ -350,9 +349,6 @@ export function ProjectsCatalogClient({
             <div className="bp-card border-dashed px-4 py-16 text-center">
               <Layers className="mx-auto mb-3 h-9 w-9 text-slate-400" />
               <h3 className="text-sm font-semibold text-slate-900">No matching materials</h3>
-              <p className="mt-1 text-xs text-slate-600">
-                Try another search or browse a different category.
-              </p>
               <button
                 type="button"
                 onClick={() => applyFilters({ q: "", category: "", type: "", sort: "newest", page: 1 })}
@@ -363,7 +359,7 @@ export function ProjectsCatalogClient({
             </div>
           )}
           {resultCount > PAGE_SIZE && (
-            <nav aria-label="Marketplace pages" className="mt-5 flex items-center justify-between bp-card p-3">
+            <nav aria-label="Marketplace pages" className="mt-6 flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
               <span className="text-xs text-slate-600">
                 Page {pageNumber} of {pageCount}
               </span>

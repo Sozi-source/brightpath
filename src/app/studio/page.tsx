@@ -110,33 +110,33 @@ export default async function StudioDashboardPage() {
     >
       {canUseStudio ? (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-lg bg-[#092B68] text-white">
-                <BookOpen className="h-4 w-4" />
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-xs">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-[#092B68]">
+                <BookOpen className="h-5 w-5" />
               </div>
               <div>
-                <div className="text-xs font-semibold text-slate-900">
-                  TVET &amp; KMTC Secondary-Data Research Projects
+                <div className="text-base font-semibold tracking-tight text-slate-900">
+                  Research Projects
                 </div>
-                <div className="text-[11px] text-slate-500">
-                  Separate builder for proposals and 5-chapter research reports.
+                <div className="text-xs text-slate-500">
+                  Proposals and 5-chapter reports
                 </div>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Link
                 href="/studio/upload"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
               >
                 <UploadCloud className="h-3.5 w-3.5 text-blue-700" />
-                <span>Upload Draft</span>
+                <span>Upload</span>
               </Link>
               <Link
                 href="/studio/research/new"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#092B68] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#07204f] transition-colors"
               >
-                <span>New Research Project</span>
+                <span>New Project</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -146,14 +146,14 @@ export default async function StudioDashboardPage() {
             <div className="bp-card overflow-hidden">
               <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-                  My Drafts & Projects ({sidebarWorkspaces.length})
+                  My Projects ({sidebarWorkspaces.length})
                 </h2>
               </div>
               <div className="divide-y divide-slate-100">
                 {sidebarWorkspaces.map((ws) => (
                   <div
                     key={ws.id}
-                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 hover:bg-slate-50/70"
+                    className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 hover:bg-slate-50/70"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">

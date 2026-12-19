@@ -206,8 +206,8 @@ export default async function SupervisorWorkspacePage({ params }: SupervisorWork
           <div className="border-b border-slate-200 px-4 py-4">
             <Link href="/supervisor" className="text-[11px] font-semibold text-indigo-700 hover:underline">← Supervisor queue</Link>
             <div className="mt-3 flex items-center gap-2 text-slate-800">
-              <span className="rounded-lg bg-[#092B68] p-2 text-white"><ListTree className="h-4 w-4" /></span>
-              <div><h2 className="text-sm font-semibold tracking-tight">Review outline</h2><p className="text-[10px] text-slate-500">Chapters and sections</p></div>
+              <span className="rounded-xl bg-blue-50 p-2 text-[#092B68]"><ListTree className="h-4 w-4" /></span>
+              <div><h2 className="text-sm font-semibold tracking-tight">Review outline</h2><p className="text-[10px] text-slate-500">Chapters</p></div>
             </div>
             <p className="bp-project-title mt-3 line-clamp-2 text-xs leading-snug" title={workspace.title || undefined}>{briefTitle}</p>
           </div>
@@ -265,10 +265,10 @@ export default async function SupervisorWorkspacePage({ params }: SupervisorWork
       />
 
       {hasPlanContent && (
-        <section aria-label="Download business plan" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+        <section aria-label="Download business plan" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
           <h2 className="text-sm font-semibold tracking-tight text-slate-900">Download business plan</h2>
           <div className="flex flex-wrap gap-2">
-            <Link href={`/api/studio/${workspaceId}/export?format=docx`} className="inline-flex items-center rounded-lg border border-indigo-600 bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700">Download Word (.docx)</Link>
+            <Link href={`/api/studio/${workspaceId}/export?format=docx`} className="inline-flex items-center rounded-lg border border-[#092B68] bg-[#092B68] px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-[#07204f]">Download Word (.docx)</Link>
           </div>
         </section>
       )}
@@ -278,8 +278,7 @@ export default async function SupervisorWorkspacePage({ params }: SupervisorWork
 
         <div id="supervisor-moderation" className="scroll-mt-20">
         <ContentCard
-          title="Supervisor Review & Moderation"
-          subtitle={`${rubric.scorecardName} • Review completed manuscript and record decision`}
+          title="Supervisor Review"
           icon={ShieldCheck}
           headerRight={
             <span className={`rounded-md border px-2 py-1 text-[11px] font-semibold ${
@@ -305,21 +304,21 @@ export default async function SupervisorWorkspacePage({ params }: SupervisorWork
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 border-l-4 border-l-emerald-700 bg-white p-4">
               <div>
                 <p className="text-sm font-semibold text-emerald-900">{isInstitutional ? "Institutional Plan Approved" : "Project Approved &amp; Published Live to Marketplace"}</p>
-                <p className="mt-1 text-xs text-slate-600">{isInstitutional ? "Approved for internal ICMHS management use. Marketplace publication is blocked." : "This business plan meets all TVET & KMTC standards and is published live in the marketplace catalog."}</p>
+                <p className="mt-1 text-xs text-slate-600">{isInstitutional ? "Approved for internal use." : "Published in the marketplace."}</p>
               </div>
               {isInstitutional ? (
-                <Link href={`/api/studio/${workspaceId}/export?format=docx`} className="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 shadow-xs transition-colors">
+                <Link href={`/api/studio/${workspaceId}/export?format=docx`} className="rounded-lg bg-[#092B68] px-4 py-2 text-sm font-semibold text-white hover:bg-[#07204f] shadow-xs transition-colors">
                   Download Word
                 </Link>
               ) : (
-                <Link href="/projects" className="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 shadow-xs transition-colors">
+                <Link href="/projects" className="rounded-lg bg-[#092B68] px-4 py-2 text-sm font-semibold text-white hover:bg-[#07204f] shadow-xs transition-colors">
                   View in Marketplace
                 </Link>
               )}
             </div>
           ) : isReviewPending || (isFinalProjectReady && (profile.role === "admin" || workspace.supervisor_id === user.id)) ? (
             <div className="space-y-3">
-              <p className="text-xs text-slate-700">All {templateDefs.length} required sections meet their minimums. Review the manuscript below and record your moderation decision.</p>
+              <p className="text-xs text-slate-700">All {templateDefs.length} sections complete. Record your decision.</p>
               <div className="grid gap-3 md:grid-cols-2">
                 <SupervisorDecisionForm
                   action={approveCompletedProjectForMarketplace}
@@ -353,12 +352,12 @@ export default async function SupervisorWorkspacePage({ params }: SupervisorWork
           ) : workspace.final_project_status === "changes_requested" ? (
             <div className="rounded-lg border border-slate-200 border-l-4 border-l-rose-700 bg-white p-4 text-xs text-slate-800 space-y-1">
               <p className="font-semibold text-rose-800">Revisions Requested</p>
-              <p className="text-slate-700">{reviews[0]?.comment || "Candidate has been notified to revise the manuscript."}</p>
+              <p className="text-slate-700">{reviews[0]?.comment || "Candidate notified."}</p>
             </div>
           ) : (
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700">
               <p className="font-semibold text-slate-800">Drafting in Progress</p>
-              <p className="mt-1 text-slate-600">Candidate has completed {templateDefs.length - finalProjectIncomplete.length} of {templateDefs.length} required sections. Full approval unlocks when every section meets its minimum.</p>
+              <p className="mt-1 text-slate-600">Candidate has completed {templateDefs.length - finalProjectIncomplete.length} of {templateDefs.length} sections.</p>
             </div>
           )}
         </ContentCard>
@@ -368,9 +367,8 @@ export default async function SupervisorWorkspacePage({ params }: SupervisorWork
           <div className="mb-3 flex items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold tracking-tight text-slate-900">Project Manuscript</h2>
-              <p className="mt-0.5 text-xs text-slate-600">Browse chapters and sections</p>
             </div>
-            <span className="rounded-md border border-[#092B68] bg-[#092B68] px-2.5 py-1.5 font-mono text-[11px] font-semibold text-white">{totalWords.toLocaleString()} words</span>
+            <span className="rounded-lg border border-slate-200 bg-blue-50 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#092B68]">{totalWords.toLocaleString()} words</span>
           </div>
           <ManuscriptReader
             workspaceId={workspaceId}
@@ -393,7 +391,6 @@ export default async function SupervisorWorkspacePage({ params }: SupervisorWork
         {reviews.length > 0 && (
           <ContentCard
             title="Moderation History"
-            subtitle="Chronological log of supervisor reviews"
             icon={History}
           >
             <div className="space-y-3">

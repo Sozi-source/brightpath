@@ -51,17 +51,16 @@ export default async function AdminTrainersPage() {
 
       <ContentCard
         title="Trainer approvals"
-        subtitle="Review access requests before enabling trainer tools"
         icon={ShieldCheck}
         compact
         headerRight={
-          <span className="rounded-full border border-[#b45309] bg-[#b45309] px-2.5 py-0.5 text-[11px] font-semibold text-white">
+          <span className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800">
             {pendingTrainerProfiles?.length || 0} Pending
           </span>
         }
       >
         {!pendingTrainerProfiles?.length ? (
-          <p className="text-xs text-slate-500">No trainer applications are waiting for review.</p>
+          <p className="py-6 text-center text-sm text-slate-500">No pending requests.</p>
         ) : (
           <div className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
             {pendingTrainerProfiles.map((trainer) => {
@@ -71,7 +70,7 @@ export default async function AdminTrainersPage() {
               return (
                 <div
                   key={trainer.user_id}
-                  className="flex flex-col gap-3 px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div>
                     <p className="text-sm font-semibold text-slate-900">
@@ -83,9 +82,9 @@ export default async function AdminTrainersPage() {
                     <input type="hidden" name="userId" value={trainer.user_id} />
                     <button
                       type="submit"
-                      className="inline-flex items-center justify-center rounded-lg bg-[#092B68] px-3 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#07204f] transition-colors cursor-pointer"
+                      className="inline-flex items-center justify-center rounded-lg bg-[#092B68] px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-[#07204f] transition-colors cursor-pointer"
                     >
-                      Approve trainer
+                      Approve
                     </button>
                   </form>
                 </div>

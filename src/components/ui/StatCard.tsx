@@ -12,12 +12,12 @@ interface StatCardProps {
 }
 
 const colorVariants: Record<StatCardColor, { iconBg: string; iconColor: string; accent: string }> = {
-  indigo: { iconBg: "bg-indigo-700", iconColor: "text-white", accent: "bg-indigo-700" },
-  emerald: { iconBg: "bg-emerald-700", iconColor: "text-white", accent: "bg-emerald-700" },
-  rose: { iconBg: "bg-rose-700", iconColor: "text-white", accent: "bg-rose-700" },
-  amber: { iconBg: "bg-amber-700", iconColor: "text-white", accent: "bg-[#F5A000]" },
-  blue: { iconBg: "bg-[#092B68]", iconColor: "text-white", accent: "bg-[#092B68]" },
-  purple: { iconBg: "bg-purple-700", iconColor: "text-white", accent: "bg-purple-700" },
+  indigo: { iconBg: "bg-indigo-50", iconColor: "text-indigo-700", accent: "bg-indigo-700" },
+  emerald: { iconBg: "bg-emerald-50", iconColor: "text-emerald-700", accent: "bg-emerald-700" },
+  rose: { iconBg: "bg-rose-50", iconColor: "text-rose-700", accent: "bg-rose-700" },
+  amber: { iconBg: "bg-amber-50", iconColor: "text-amber-700", accent: "bg-[#F5A000]" },
+  blue: { iconBg: "bg-blue-50", iconColor: "text-[#092B68]", accent: "bg-[#092B68]" },
+  purple: { iconBg: "bg-purple-50", iconColor: "text-purple-700", accent: "bg-purple-700" },
 };
 
 const valueColor: Record<StatCardColor, string> = {
@@ -32,7 +32,7 @@ const valueColor: Record<StatCardColor, string> = {
 export function StatCard({ label, value, icon: Icon, color = "indigo", className = "", subtext }: StatCardProps) {
   const styles = colorVariants[color] || colorVariants.indigo;
   return (
-    <article className={`bp-card bp-card-interactive relative flex min-w-0 items-center justify-between gap-3 overflow-hidden p-4 sm:p-5 2xl:gap-4 2xl:p-6 ${className}`}>
+    <article className={`bp-card bp-card-interactive relative flex min-w-0 items-center justify-between gap-3 overflow-hidden p-5 sm:p-6 ${className}`}>
       <div className={`absolute inset-x-0 top-0 h-1 ${styles.accent}`} />
       <div className="min-w-0 pt-1">
         <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{label}</div>

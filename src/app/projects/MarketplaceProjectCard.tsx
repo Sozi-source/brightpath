@@ -117,17 +117,14 @@ export function MarketplaceProjectCard({
 
   return (
     <article
-      className={`group flex flex-col justify-between rounded-xl border border-slate-200 bg-white shadow-xs ${theme.hoverBorder} hover:shadow-md transition-all duration-200 overflow-hidden ${className}`}
+      className={`group flex flex-col justify-between rounded-xl border border-slate-200 bg-white shadow-xs hover:border-[#005ca8]/40 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 overflow-hidden ${className}`}
     >
-      {/* Semantic Category Top Strip */}
-      <div className={`h-0.5 w-full ${theme.bar}`} />
-
-      <div className="flex flex-1 flex-col justify-between p-3.5 sm:p-4 xl:p-5">
+      <div className="flex flex-1 flex-col justify-between p-5">
         {/* Zone 1: Header (Category Pill + Rating or Format) */}
         <div>
-          <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="flex items-center justify-between gap-2 mb-4">
             <span
-              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold tracking-tight truncate ${theme.badge}`}
+              className={`inline-flex items-center rounded-lg bg-blue-50 px-2.5 py-1 text-[11px] font-semibold tracking-tight text-[#092B68] truncate`}
             >
               {badgeLabel}
             </span>
@@ -150,7 +147,7 @@ export function MarketplaceProjectCard({
             className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087f8c] rounded"
           >
             {project.cover_path && (
-              <div className="relative mb-3 h-32 w-full overflow-hidden rounded-lg border border-slate-100 bg-slate-100">
+              <div className="relative mb-4 h-32 w-full overflow-hidden rounded-xl border border-slate-100 bg-slate-100">
                 <Image
                   src={`/api/projects/${project.id}/cover`}
                   alt={`${cardTitle} cover`}
@@ -163,19 +160,19 @@ export function MarketplaceProjectCard({
             )}
             <h3
               title={project.title}
-              className={`bp-project-title text-[13px] sm:text-[13.5px] leading-snug ${theme.hoverTitle} line-clamp-2 transition-colors min-h-[36px]`}
+              className={`bp-project-title text-sm font-semibold tracking-tight leading-snug ${theme.hoverTitle} line-clamp-2 transition-colors min-h-[36px]`}
             >
               {cardTitle}
             </h3>
-            <p className="mt-1.5 text-xs font-medium text-slate-600 truncate">
+            <p className="mt-1.5 text-xs text-slate-500 truncate">
               {subtitleLabel}
-              {reviewCount > 0 ? ` · ${formatLabel}` : " · Instant Download"}
+              {reviewCount > 0 ? ` · ${formatLabel}` : ""}
             </p>
           </Link>
         </div>
 
         {/* Zone 3: Footer (Symmetrical Pricing + Equal-Width Action Buttons) */}
-        <div className="mt-4 pt-3 border-t border-slate-100 flex flex-col gap-2.5">
+        <div className="mt-5 pt-4 border-t border-slate-100 flex flex-col gap-3">
           <div className="flex min-h-[26px] flex-wrap items-center justify-between gap-1.5">
             <AmazonPrice
               amount={project.price_kes}

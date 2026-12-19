@@ -188,22 +188,16 @@ export function ResetPasswordForm({
 
   return (
     <div className="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-      <div className="flex h-1.5 w-full">
-        <div className="h-full w-3/5 bg-[#092B68]" />
-        <div className="h-full w-2/5 bg-[#F5A000]" />
-      </div>
-
-      <div className="space-y-4 p-5 sm:p-6">
+      <div className="space-y-5 p-6 sm:p-8">
         <div className="text-center">
-          <div className="mx-auto inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-[#092B68]">
-            <KeyRound className="h-3.5 w-3.5" />
-            <span>Account Recovery</span>
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-[#092B68]">
+            <KeyRound className="h-5 w-5" />
           </div>
-          <h1 className="mt-2.5 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
+          <h1 className="mt-3 text-2xl font-semibold tracking-tight text-slate-900">
             Reset password
           </h1>
-          <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">
-            {userEmail ? `Updating credentials for ${userEmail}` : "Choose a new password for your account."}
+          <p className="mt-1 text-xs text-slate-600 sm:text-sm">
+            {userEmail ?? ""}
           </p>
         </div>
 
@@ -237,7 +231,7 @@ export function ResetPasswordForm({
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
               <span>
-                {linkError || "Recovery link is missing, invalid, or expired. Ask an administrator for a new link."}
+                {linkError || "Recovery link is invalid or expired."}
               </span>
             </div>
             <Link
@@ -248,7 +242,7 @@ export function ResetPasswordForm({
             </Link>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} noValidate className="space-y-3">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             {submitError && (
               <div
                 role="alert"
@@ -263,9 +257,7 @@ export function ResetPasswordForm({
               <label htmlFor={passwordId} className="block text-xs font-semibold text-slate-700">
                 New Password <span aria-hidden="true" className="text-rose-600">*</span>
               </label>
-              <p id={passwordHintId} className="text-[11px] text-slate-500">
-                Minimum 6 characters
-              </p>
+              <span id={passwordHintId} className="sr-only">Minimum 6 characters</span>
               <div className="relative flex items-center">
                 <input
                   ref={passwordRef}
@@ -297,7 +289,7 @@ export function ResetPasswordForm({
                       setPasswordError(validatePassword(newPassword));
                     }
                   }}
-                  className="bp-validated-input w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 pr-10 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-[#092B68] focus:outline-none focus:ring-2 focus:ring-[#092B68]/15"
+                  className="bp-validated-input w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 pr-10 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-[#092B68] focus:outline-none focus:ring-2 focus:ring-[#092B68]/15"
                 />
                 <button
                   type="button"
@@ -346,7 +338,7 @@ export function ResetPasswordForm({
                     setConfirmError(validateConfirm(confirmPassword, newPassword));
                   }
                 }}
-                className="bp-validated-input w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-[#092B68] focus:outline-none focus:ring-2 focus:ring-[#092B68]/15"
+                className="bp-validated-input w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-[#092B68] focus:outline-none focus:ring-2 focus:ring-[#092B68]/15"
               />
               {confirmError && (
                 <p id={confirmErrorId} className="flex items-center gap-1 text-[11px] font-medium text-rose-700">
@@ -359,7 +351,7 @@ export function ResetPasswordForm({
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#092B68] py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-[#07204f] disabled:opacity-60"
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#092B68] py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#07204f] disabled:opacity-60"
             >
               {submitting ? (
                 <>

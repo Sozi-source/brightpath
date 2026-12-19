@@ -117,7 +117,7 @@ export default async function ProblemFinderPage({ params }: ProblemFinderPagePro
           <div className="flex items-center gap-2">
             <Link
               href={`/studio/${workspaceId}`}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 shadow-xs hover:bg-slate-50 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition-colors"
             >
               <ChevronLeft className="h-4 w-4" />
               <span>Overview</span>
@@ -125,7 +125,7 @@ export default async function ProblemFinderPage({ params }: ProblemFinderPagePro
             {workspace.workspace_type === "business_plan" && (
               <Link
                 href={`/studio/${workspaceId}`}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold bg-[#092B68] hover:bg-[#07204f] text-white transition-colors"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>Build Business Plan</span>

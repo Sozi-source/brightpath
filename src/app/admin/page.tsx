@@ -12,6 +12,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { ContentCard } from "@/components/layout/ContentCard";
+import { StatCard } from "@/components/ui/StatCard";
 import {
   GraduationCap,
   Layers,
@@ -101,64 +102,16 @@ export default async function AdminPage() {
       profile={profile}
       activeContextTitle="System Administration"
     >
-      {/* Fixed Administrative Command HUD */}
-      <div aria-hidden="true" className="h-[58px]" />
-      <div className="fixed inset-x-0 top-16 z-30 border-b border-slate-200/80 bg-white/95 px-4 py-2.5 shadow-2xs backdrop-blur-md md:left-60 sm:px-6 lg:px-8 xl:px-10">
-        <div className="w-full flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 sm:gap-3">
-          <div className="flex items-center gap-2">
-            <h1 className="text-sm sm:text-base font-semibold tracking-tight text-slate-900">
-              Administration
-            </h1>
-            <span className="text-[9.5px] font-mono px-2 py-0.5 rounded-md bg-[#092B68] text-white font-semibold">
-              Console
-            </span>
-          </div>
-
-          {/* 4 Compact Sticky Live KPI Chips */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
-            <div className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-2xs">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#0f766e] text-white">
-                <GraduationCap className="h-3.5 w-3.5" />
-              </span>
-              <div className="min-w-0">
-                <div className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-600">Students</div>
-                <div className="text-xs sm:text-[13px] font-semibold text-slate-900 tabular-nums leading-tight">{studentCount}</div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-2xs">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#092B68] text-white">
-                <Layers className="h-3.5 w-3.5" />
-              </span>
-              <div className="min-w-0">
-                <div className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-600">Business Plans</div>
-                <div className="text-xs sm:text-[13px] font-semibold text-slate-900 tabular-nums leading-tight">{projectsList.length}</div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-2xs">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#F5A000] text-[#092B68]">
-                <AlertCircle className="h-3.5 w-3.5" />
-              </span>
-              <div className="min-w-0">
-                <div className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-600">Pending Review</div>
-                <div className="text-xs sm:text-[13px] font-semibold text-slate-900 tabular-nums leading-tight">{pendingProjects.length}</div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 shadow-2xs">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-emerald-700 text-white">
-                <Coins className="h-3.5 w-3.5" />
-              </span>
-              <div className="min-w-0">
-                <div className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-600">Total Sales</div>
-                <div className="text-xs sm:text-[13px] font-semibold text-emerald-700 tabular-nums leading-tight">
-                  KES {totalVolumeKES.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Students" value={studentCount} icon={GraduationCap} color="emerald" />
+        <StatCard label="Business Plans" value={projectsList.length} icon={Layers} color="blue" />
+        <StatCard label="Pending Review" value={pendingProjects.length} icon={AlertCircle} color="amber" />
+        <StatCard
+          label="Total Sales"
+          value={`KES ${totalVolumeKES.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`}
+          icon={Coins}
+          color="indigo"
+        />
       </div>
 
       {/* Business Plans Section */}

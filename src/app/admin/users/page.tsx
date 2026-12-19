@@ -61,34 +61,33 @@ export default async function AdminUsersPage() {
 
       <ContentCard
         title="User Directory"
-        subtitle="Manage Studio class access vs. Store-only buyers"
         icon={Users}
         compact
         headerRight={
           <div className="flex flex-wrap items-center gap-2">
             <form
               action={updateClassStudioCode}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5"
             >
               <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#092B68]">
-                Class Studio Code:
+                Class Code
               </span>
               <input
                 type="text"
                 name="classCode"
                 defaultValue={classStudioCode}
                 aria-label="Class Studio Access Code"
-                className="h-6 w-28 rounded border border-slate-300 bg-white px-2 text-xs font-mono font-semibold text-slate-900 focus:border-[#092B68] focus:outline-none"
+                className="h-8 w-28 rounded-lg border border-slate-300 bg-white px-2 text-xs font-mono font-semibold text-slate-900 focus:border-[#092B68] focus:outline-none"
               />
               <button
                 type="submit"
-                className="h-6 rounded bg-[#092B68] hover:bg-[#07204f] px-2.5 text-[10.5px] font-semibold text-white transition-colors cursor-pointer"
+                className="h-8 rounded-lg bg-[#092B68] hover:bg-[#07204f] px-3 text-xs font-semibold text-white transition-colors cursor-pointer"
               >
-                Save Code
+                Save
               </button>
             </form>
-            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-              {profilesList.length} Total Users
+            <span className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-blue-50 text-[#092B68] border border-slate-200">
+              {profilesList.length} Users
             </span>
           </div>
         }
@@ -97,12 +96,12 @@ export default async function AdminUsersPage() {
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50">
               <tr>
-                <th className="py-2 px-3">Name</th>
-                <th className="py-2 px-3">Role</th>
-                <th className="py-2 px-3">Studio Access</th>
-                <th className="py-2 px-3">Course / Institution</th>
-                <th className="py-2 px-3">Joined</th>
-                <th className="py-2 px-3 text-right">Actions</th>
+                <th className="py-3 px-4">Name</th>
+                <th className="py-3 px-4">Role</th>
+                <th className="py-3 px-4">Access</th>
+                <th className="py-3 px-4">Course</th>
+                <th className="py-3 px-4">Joined</th>
+                <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -116,7 +115,7 @@ export default async function AdminUsersPage() {
                       p.archived_at ? "opacity-65 bg-slate-50/40" : ""
                     }`}
                   >
-                    <td className="py-2.5 px-3 font-semibold text-slate-900 whitespace-nowrap">
+                    <td className="py-3.5 px-4 font-semibold text-slate-900 whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
                         <Link
                           href={`/admin/users/${p.id}`}
@@ -131,7 +130,7 @@ export default async function AdminUsersPage() {
                         )}
                       </div>
                     </td>
-                    <td className="py-2.5 px-3 whitespace-nowrap">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       <span
                         className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold ${
                           p.role === "admin"
@@ -144,7 +143,7 @@ export default async function AdminUsersPage() {
                         {p.role}
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 whitespace-nowrap">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       <span
                         className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold ${
                           studioAllowed
@@ -155,13 +154,13 @@ export default async function AdminUsersPage() {
                         {studioAllowed ? "Studio Class" : "Store Only"}
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 text-slate-600">
+                    <td className="py-3.5 px-4 text-slate-600">
                       {p.institution || p.course || "-"}
                     </td>
-                    <td className="py-2.5 px-3 text-slate-500 font-mono text-[11px] whitespace-nowrap">
+                    <td className="py-3.5 px-4 text-slate-500 font-mono text-[11px] whitespace-nowrap">
                       {p.created_at ? new Date(p.created_at).toLocaleDateString() : "-"}
                     </td>
-                    <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
                       <div className="inline-flex items-center justify-end gap-1.5">
                         <AdminResetPasswordDialog
                           userId={p.id}
@@ -169,7 +168,7 @@ export default async function AdminUsersPage() {
                         />
                         <Link
                           href={`/admin/users/${p.id}`}
-                          className="inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#092B68] hover:bg-slate-50 transition-colors whitespace-nowrap"
+                          className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#092B68] hover:bg-slate-50 transition-colors whitespace-nowrap"
                         >
                           Manage
                         </Link>

@@ -23,20 +23,11 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
       </div>
 
       <div className="w-full max-w-md bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        {/* Two-Tone TVETHub Accent Stripe */}
-        <div className="h-1.5 w-full flex">
-          <div className="h-full w-3/5 bg-[#092B68]" />
-          <div className="h-full w-2/5 bg-[#F5A000]" />
-        </div>
-
         <div className="p-7 sm:p-8 space-y-6">
           <div className="text-center space-y-1">
             <h1 className="text-xl font-semibold text-slate-900 tracking-tight">
-              Create student account
+              Create account
             </h1>
-            <p className="text-xs text-slate-500">
-              Start learning with your student account
-            </p>
           </div>
 
           {error && (
@@ -71,8 +62,7 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
                 name="fullName"
                 type="text"
                 required
-                placeholder="Official name as per college records"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 transition-all"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 transition-all"
               />
             </div>
 
@@ -89,7 +79,7 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
                 type="email"
                 autoComplete="email"
                 required
-                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 transition-all"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 transition-all"
               />
             </div>
 
@@ -98,7 +88,7 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
                 htmlFor="password"
                 className="block text-xs font-semibold text-slate-700 mb-1"
               >
-                Password (minimum 6 characters)
+                Password
               </label>
               <input
                 id="password"
@@ -108,7 +98,7 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
                 required
                 minLength={6}
                 placeholder="••••••••"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 transition-all"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 transition-all"
               />
             </div>
 
@@ -117,14 +107,13 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
                 htmlFor="classCode"
                 className="block text-xs font-semibold text-slate-700 mb-1"
               >
-                Class Studio Code <span className="font-normal text-slate-400">(Optional — Taught Students Only)</span>
+                Class code <span className="font-normal text-slate-400">(optional)</span>
               </label>
               <input
                 id="classCode"
                 name="classCode"
                 type="text"
-                placeholder="Leave blank for ready-made projects"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-mono text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 transition-all"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-mono text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 transition-all"
               />
             </div>
 
@@ -159,7 +148,7 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
         {/* Security Footer */}
         <div className="bg-slate-50 px-6 py-3 border-t border-slate-100 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
           <ShieldCheck className="h-3.5 w-3.5 text-[#092B68]" />
-          <span>Encrypted Session • TVET Examination Standards Compliant</span>
+          <span>Secure sign-up</span>
         </div>
       </div>
     </main>

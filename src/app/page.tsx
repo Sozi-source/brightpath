@@ -12,7 +12,6 @@ import {
   ArrowUpRight,
   BookMarked,
   Building2,
-  Check,
   CheckCircle2,
   ClipboardCheck,
   FileCheck2,
@@ -35,7 +34,7 @@ const pathways = [
     icon: GraduationCap,
     eyebrow: "For students",
     title: "Build with confidence",
-    description: "Follow a clear chapter plan, track progress, and export work you can defend.",
+    description: "Chapter plans, progress tracking, clean exports.",
     href: "/studio",
     action: "Open Project Studio",
   },
@@ -43,7 +42,7 @@ const pathways = [
     icon: ClipboardCheck,
     eyebrow: "For supervisors",
     title: "Moderate with clarity",
-    description: "Review drafts section by section, leave focused feedback, and approve faster.",
+    description: "Section-by-section review and faster approval.",
     href: "/supervisor",
     action: "Open Supervisor Portal",
   },
@@ -51,7 +50,7 @@ const pathways = [
     icon: Building2,
     eyebrow: "For institutions",
     title: "Govern quality",
-    description: "Give departments one shared standard for resources, review, and readiness.",
+    description: "One shared standard across departments.",
     href: "/signup",
     action: "Explore the platform",
   },
@@ -78,175 +77,77 @@ const featuredResources = [
   },
 ];
 
+const heroServices = [
+  { icon: BookMarked, title: "Notes", detail: "Study guides", href: "/projects?q=notes" },
+  { icon: FileCheck2, title: "Past papers", detail: "Revision sets", href: "/projects?type=past_paper" },
+  { icon: GraduationCap, title: "Research projects", detail: "Guided chapters", href: "/projects?type=research_project" },
+  { icon: Building2, title: "Business plans", detail: "Ready templates", href: "/projects?type=business_plan" },
+  { icon: FolderKanban, title: "Technical projects", detail: "Craft and diploma", href: "/projects?type=technical_project" },
+  { icon: FileText, title: "Project Studio", detail: "Write and export", href: "/studio" },
+  { icon: ClipboardCheck, title: "Supervisor review", detail: "Feedback in one place", href: "/supervisor" },
+  { icon: LibraryBig, title: "Digital library", detail: "Your downloads", href: "/library" },
+];
+
 function HeroSection({ resourceCount }: { resourceCount: number }) {
   return (
     <>
-      <section className="border-b border-slate-200 bg-[#f4f7fb] px-3 py-3 sm:px-6 sm:py-5 lg:px-8">
-        <div className="relative mx-auto max-w-[1440px] overflow-hidden rounded-xl border border-slate-200 bg-gradient-to-br from-[#092B68] via-[#0c357a] to-[#104294] shadow-[0_18px_48px_rgba(9,43,104,.18)]">
-          <div className="flex h-1 w-full">
-            <div className="w-3/5 bg-[#092B68]" />
-            <div className="w-2/5 bg-[#F5A000]" />
-          </div>
-          <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full border border-white/10" />
-          <div aria-hidden className="pointer-events-none absolute -bottom-28 right-1/3 h-72 w-72 rounded-full bg-white/[0.03]" />
+      <section className="border-b border-slate-200 bg-white px-3 sm:px-6 lg:px-8">
+        <div className="relative mx-auto max-w-[1200px]">
+          <div className="px-2 py-10 text-center sm:py-14">
+            <h1 className="mx-auto max-w-3xl text-3xl font-semibold leading-tight tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
+              Digital content for <span className="text-[#092B68]">TVET learners.</span>
+            </h1>
+            <p className="mx-auto mt-4 max-w-xl text-base text-slate-600">
+              Notes, past papers, projects and business plans, all in one place.
+            </p>
 
-          <div className="relative z-10 grid grid-cols-1 items-center gap-8 px-5 py-10 sm:px-8 sm:py-12 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12 lg:px-12 lg:py-14">
-            <div className="max-w-xl">
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold text-[#F5A000] backdrop-blur-sm">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                <span>Learn with confidence</span>
+            <form
+              action="/projects"
+              className="mx-auto mt-8 flex w-full max-w-2xl flex-col gap-2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xs sm:flex-row"
+            >
+              <label htmlFor="home-search" className="sr-only">
+                Search learning resources
+              </label>
+              <div className="relative min-w-0 flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                <input
+                  id="home-search"
+                  name="q"
+                  placeholder="Search resources..."
+                  className="h-11 w-full rounded-lg border-0 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 outline-none placeholder:text-slate-500 focus:bg-white"
+                />
               </div>
-
-              <h1 className="!text-white mt-4 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl lg:text-4xl">
-                Your learning journey, made <span className="text-[#F5A000]">simple.</span>
-              </h1>
-              <p className="mt-3 max-w-lg text-xs leading-relaxed text-slate-200 sm:text-sm">
-                Find verified notes, past papers, research projects, and business plans in one structured workspace.
-              </p>
-
-              <form
-                action="/projects"
-                className="mt-6 flex w-full flex-col gap-2 rounded-xl border border-white/15 bg-white p-1.5 shadow-lg sm:flex-row"
+              <button
+                type="submit"
+                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-[#092B68] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#07204f] cursor-pointer"
               >
-                <label htmlFor="home-search" className="sr-only">
-                  Search learning resources
-                </label>
-                <div className="relative min-w-0 flex-1">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#092B68]" />
-                  <input
-                    id="home-search"
-                    name="q"
-                    placeholder="Search notes, past papers, projects..."
-                    className="h-10 w-full rounded-lg border-0 bg-slate-50 pl-9 pr-3 text-xs sm:text-sm text-slate-900 outline-none placeholder:text-slate-500 focus:bg-white"
-                  />
-                </div>
-                <select
-                  name="type"
-                  aria-label="Resource type"
-                  className="h-10 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 outline-none focus:border-[#092B68]"
-                >
-                  <option value="">All resources</option>
-                  <option value="business_plan">Business plans</option>
-                  <option value="research_project">Research projects</option>
-                  <option value="technical_project">Technical projects</option>
-                  <option value="past_paper">Past papers</option>
-                </select>
-                <button
-                  type="submit"
-                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-[#092B68] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#07204f] cursor-pointer"
-                >
-                  <span>Search</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              </form>
+                <span>Search</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </form>
 
-              <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
-                <Link
-                  href="/studio"
-                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#092B68] shadow-xs transition-colors hover:bg-slate-100"
-                >
-                  <span>Open learning workspace</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-                <Link
-                  href="/projects"
-                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/25 bg-white/10 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/20"
-                >
-                  <ShoppingBag className="h-3.5 w-3.5" />
-                  <span>Browse resources</span>
-                </Link>
-              </div>
-
-              <div className="mt-5 flex flex-wrap gap-1.5 text-[11px] font-medium text-white/85">
-                <span className="rounded-md border border-white/15 bg-white/10 px-2.5 py-1">Notes</span>
-                <span className="rounded-md border border-white/15 bg-white/10 px-2.5 py-1">Past papers</span>
-                <span className="rounded-md border border-white/15 bg-white/10 px-2.5 py-1">Research projects</span>
-                <span className="rounded-md border border-white/15 bg-white/10 px-2.5 py-1">Business plans</span>
-              </div>
-            </div>
-
-            <aside aria-hidden className="hidden lg:block space-y-3">
-              <div className="rounded-xl border border-white/15 bg-white p-4 shadow-[0_20px_50px_rgba(0,0,0,.22)]">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="rounded-lg bg-slate-100 p-2 text-[#092B68]">
-                      <FileText className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold text-slate-900">Project Studio</p>
-                      <p className="text-[11px] text-slate-500">Guided 5-chapter workflow</p>
-                    </div>
-                  </div>
-                  <span className="rounded-md bg-emerald-700 border border-emerald-700 px-2 py-0.5 text-[10.5px] font-semibold text-white">
-                    In progress
-                  </span>
-                </div>
-                <div className="mt-3.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                  <div className="h-full w-3/5 rounded-full bg-[#092B68]" />
-                </div>
-                <ul className="mt-3.5 space-y-1.5 text-xs">
-                  <li className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-slate-700">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                    <span>Executive summary</span>
-                  </li>
-                  <li className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-slate-700">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                    <span>Market &amp; trend analysis</span>
-                  </li>
-                  <li className="flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-2 font-semibold text-[#092B68] border border-slate-200">
-                    <Sparkles className="h-3.5 w-3.5 text-[#F5A000]" />
-                    <span>Financial &amp; data tables</span>
-                  </li>
-                  <li className="flex items-center gap-2 rounded-lg px-3 py-2 text-slate-400">
-                    <FileCheck2 className="h-3.5 w-3.5" />
-                    <span>Export Word (.docx)</span>
-                  </li>
-                </ul>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex items-center gap-2.5 rounded-xl border border-white/15 bg-white/10 p-3 text-white backdrop-blur-xs">
-                  <ClipboardCheck className="h-4 w-4 shrink-0 text-[#F5A000]" />
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold">Supervisor review</p>
-                    <p className="truncate text-[10.5px] text-slate-200">Feedback in one place</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2.5 rounded-xl border border-white/15 bg-white/10 p-3 text-white backdrop-blur-xs">
-                  <BookMarked className="h-4 w-4 shrink-0 text-[#F5A000]" />
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold">Digital library</p>
-                    <p className="truncate text-[10.5px] text-slate-200">Lifetime downloads</p>
-                  </div>
-                </div>
-              </div>
-            </aside>
+            <ul className="mt-10 grid grid-cols-2 gap-3 text-left sm:grid-cols-3 lg:grid-cols-4">
+              {heroServices.map(({ icon: Icon, title, detail, href }) => (
+                <li key={title}>
+                  <Link
+                    href={href}
+                    className="group flex h-full items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 transition-all hover:-translate-y-0.5 hover:border-[#005ca8]/40 hover:shadow-md"
+                  >
+                    <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-blue-50 text-[#092B68]">
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold tracking-tight text-slate-900">{title}</span>
+                      <span className="block truncate text-xs text-slate-500">{detail}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
 
-      <div className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-center gap-x-6 gap-y-2 px-4 py-3 text-[11px] sm:text-xs font-semibold text-slate-700 sm:px-6 lg:px-8">
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#092B68]" />
-            TVET &amp; KMTC aligned
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <ClipboardCheck className="h-3.5 w-3.5 text-[#092B68]" />
-            Supervisor review
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Check className="h-3.5 w-3.5 text-[#092B68]" />
-            Free to start
-          </span>
-          {resourceCount > 0 && (
-            <span className="inline-flex items-center gap-1.5">
-              <BookMarked className="h-3.5 w-3.5 text-[#092B68]" />
-              {resourceCount.toLocaleString("en-KE")} published resources
-            </span>
-          )}
-        </div>
-      </div>
     </>
   );
 }
@@ -311,9 +212,9 @@ function AuthenticatedHome({
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Published resources</p>
                   <p className="mt-2 font-mono text-3xl font-semibold tracking-tight text-[#092B68]">{resourceCount.toLocaleString("en-KE")}</p>
-                  <p className="mt-1 text-xs text-slate-600">Ready for your next study session</p>
+                  <p className="mt-1 text-xs text-slate-600">Ready to explore</p>
                 </div>
-                <div className="rounded-xl bg-[#092B68] p-3 text-white shadow-xs"><BookMarked className="h-6 w-6" /></div>
+                <div className="rounded-xl bg-blue-50 p-3 text-[#092B68]"><BookMarked className="h-6 w-6" /></div>
               </div>
               <Link href="/projects" className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#092B68] hover:underline">
                 Explore catalogue <ArrowRight className="h-3.5 w-3.5" />
@@ -324,10 +225,10 @@ function AuthenticatedHome({
 
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {quickActions.map(({ label, href, icon: Icon, tone, detail }) => (
-            <Link key={label} href={href} className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md">
-              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone}`}><Icon className="h-5 w-5" /></span>
+            <Link key={label} href={href} className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-[#005ca8]/40 hover:shadow-md">
+              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#092B68]`}><Icon className="h-5 w-5" /></span>
               <span className="min-w-0 flex-1">
-                <span className="block text-xs font-semibold text-slate-900">{label}</span>
+                <span className="block text-sm font-semibold tracking-tight text-slate-900">{label}</span>
                 <span className="mt-0.5 block truncate text-[11px] text-slate-500">{detail}</span>
               </span>
               <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-indigo-600" />
@@ -338,10 +239,10 @@ function AuthenticatedHome({
         <section className="grid gap-5 lg:grid-cols-[1fr_1.15fr]">
           <ContentCard title="Your Activity" icon={FolderKanban} headerRight={<Link href={canAccessStudio ? "/studio" : "/library"} className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700">View all <ArrowRight className="h-3.5 w-3.5" /></Link>}>
             <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#092B68] text-white"><ArrowDownToLine className="h-5 w-5" /></span>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#092B68]"><ArrowDownToLine className="h-5 w-5" /></span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-slate-900">{canAccessStudio ? "Continue your project" : "Explore your library"}</p>
-                <p className="mt-0.5 text-xs text-slate-500">Your latest workspace activity appears here.</p>
+                <p className="mt-0.5 text-xs text-slate-500">Latest activity appears here.</p>
               </div>
               <Link href={canAccessStudio ? "/studio" : "/library"} className="rounded-lg bg-indigo-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-indigo-700">Open</Link>
             </div>
@@ -351,7 +252,7 @@ function AuthenticatedHome({
             <div className="grid gap-2 sm:grid-cols-3">
               {["Research Project Guide", "Business Plan Template", "Revision Papers"].map((title, index) => (
                 <Link key={title} href="/projects" className="rounded-lg border border-slate-200 bg-white p-3 transition hover:border-[#092B68] hover:bg-slate-50">
-                  <span className={`inline-flex rounded-md p-2 ${index === 1 ? "bg-[#b45309] text-white" : "bg-[#092B68] text-white"}`}><FileText className="h-4 w-4" /></span>
+                  <span className="inline-flex rounded-lg bg-blue-50 p-2 text-[#092B68]"><FileText className="h-4 w-4" /></span>
                   <p className="mt-2 text-xs font-semibold text-slate-900">{title}</p>
                   <p className="mt-1 text-[11px] text-slate-500">Open resource</p>
                 </Link>
@@ -362,8 +263,8 @@ function AuthenticatedHome({
 
         <section className="flex flex-col items-start justify-between gap-4 overflow-hidden rounded-xl border border-slate-200 border-l-4 border-l-[#092B68] bg-white p-5 shadow-xs sm:flex-row sm:items-center sm:p-6">
           <div className="flex items-start gap-3">
-            <span className="rounded-lg bg-[#092B68] p-2.5 text-white shadow-xs"><Headphones className="h-5 w-5" /></span>
-            <div><h2 className="text-base font-semibold tracking-tight text-slate-900">Need assistance?</h2><p className="mt-0.5 text-xs text-slate-600">Support is available when you need it.</p></div>
+            <span className="rounded-lg bg-blue-50 p-2.5 text-[#092B68]"><Headphones className="h-5 w-5" /></span>
+            <div><h2 className="text-base font-semibold tracking-tight text-slate-900">Need assistance?</h2><p className="mt-0.5 text-xs text-slate-600">Support is here.</p></div>
           </div>
           <Link href="/terms" className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700">Contact Support <ArrowRight className="h-3.5 w-3.5" /></Link>
         </section>
@@ -527,48 +428,9 @@ export default async function HomePage() {
       <main>
         <HeroSection resourceCount={resourceCount} />
 
-        {/* Section 2: Symmetrical 4-card metrics strip */}
-        <section className="border-b border-slate-200 bg-white">
-          <div className="mx-auto grid max-w-[1440px] grid-cols-2 px-4 sm:grid-cols-4 sm:px-6 lg:px-8">
-            <div className="p-4">
-              <p className="text-xl sm:text-2xl font-semibold tracking-tight text-[#092B68]">35+</p>
-              <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                Verified templates
-              </p>
-            </div>
-            <div className="p-4">
-              <p className="text-xl sm:text-2xl font-semibold tracking-tight text-[#092B68]">25–30</p>
-              <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                Page standard
-              </p>
-            </div>
-            <div className="p-4">
-              <p className="text-xl sm:text-2xl font-semibold tracking-tight text-amber-600">3×</p>
-              <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                Clearer pathways
-              </p>
-            </div>
-            <div className="p-4">
-              <p className="text-xl sm:text-2xl font-semibold tracking-tight text-[#092B68]">.docx</p>
-              <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                Ready to export
-              </p>
-            </div>
-          </div>
-        </section>
-
         {/* Section 3: Symmetrical 3-step workflow */}
         <section className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-          <div className="max-w-xl">
-            <p className="bp-eyebrow">One clear workflow</p>
-            <h2 className="bp-title mt-1.5 text-xl sm:text-2xl">
-              Move from uncertainty to progress.
-            </h2>
-            <p className="bp-body mt-2 text-xs sm:text-sm text-slate-600">
-              Every step is structured around the work TVET learners and supervisors already need to do.
-            </p>
-          </div>
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-3">
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-[#092B68]">
                 <BookMarked className="h-4.5 w-4.5" />
@@ -577,7 +439,7 @@ export default async function HomePage() {
                 01 · Discover
               </p>
               <h3 className="mt-1.5 text-base font-semibold text-slate-900">Choose a direction</h3>
-              <p className="mt-1.5 text-xs sm:text-[13px] leading-relaxed text-slate-600">
+              <p className="mt-1.5 line-clamp-2 text-sm leading-snug text-slate-600">
                 Search research projects, business plans, notes, and past papers by the work you need.
               </p>
             </div>
@@ -589,7 +451,7 @@ export default async function HomePage() {
                 02 · Build
               </p>
               <h3 className="mt-1.5 text-base font-semibold text-slate-900">Follow the structure</h3>
-              <p className="mt-1.5 text-xs sm:text-[13px] leading-relaxed text-slate-600">
+              <p className="mt-1.5 line-clamp-2 text-sm leading-snug text-slate-600">
                 Draft chapter by chapter with clear prompts, word targets, and visible progress.
               </p>
             </div>
@@ -601,7 +463,7 @@ export default async function HomePage() {
                 03 · Submit
               </p>
               <h3 className="mt-1.5 text-base font-semibold text-slate-900">Export with confidence</h3>
-              <p className="mt-1.5 text-xs sm:text-[13px] leading-relaxed text-slate-600">
+              <p className="mt-1.5 line-clamp-2 text-sm leading-snug text-slate-600">
                 Prepare a clean Word document, share it for moderation, and keep feedback in one place.
               </p>
             </div>
@@ -611,29 +473,15 @@ export default async function HomePage() {
         {/* Section 4: Symmetrical 3-role pathways */}
         <section className="border-y border-slate-200 bg-white">
           <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-              <div>
-                <p className="bp-eyebrow">Built for the ecosystem</p>
-                <h2 className="bp-title mt-1.5 text-xl sm:text-2xl">A better path for every role.</h2>
-              </div>
-              <Link
-                href="/signup"
-                className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#092B68] hover:underline"
-              >
-                <span>See how it works</span>
-                <ArrowUpRight className="h-4 w-4" />
-              </Link>
-            </div>
-
-            <div className="mt-6 grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-3">
               {pathways.map(({ icon: Icon, ...pathway }) => (
                 <Link
                   key={pathway.title}
                   href={pathway.href}
-                  className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-[#f8fafc] p-5 transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white hover:shadow-md"
+                  className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#005ca8]/40 hover:shadow-md"
                 >
                   <div>
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-[#092B68]">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-[#092B68]">
                       <Icon className="h-4.5 w-4.5" />
                     </div>
                     <p className="mt-4 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
@@ -642,7 +490,7 @@ export default async function HomePage() {
                     <h3 className="mt-1.5 text-base sm:text-lg font-semibold tracking-tight text-slate-900">
                       {pathway.title}
                     </h3>
-                    <p className="mt-1.5 text-xs sm:text-[13px] leading-relaxed text-slate-600">
+                    <p className="mt-1.5 line-clamp-2 text-sm leading-snug text-slate-600">
                       {pathway.description}
                     </p>
                   </div>
@@ -658,28 +506,12 @@ export default async function HomePage() {
 
         {/* Section 5: Symmetrical curated resources */}
         <section className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-            <div>
-              <p className="bp-eyebrow">Curated resources</p>
-              <h2 className="mt-1.5 text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
-                Start with something useful.
-              </h2>
-            </div>
-            <Link
-              href="/projects"
-              className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#092B68] hover:underline"
-            >
-              <span>Browse all resources</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-3">
             {featuredResources.map((resource) => (
               <Link
                 key={resource.title}
                 href="/projects"
-                className="group rounded-xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md"
+                className="group rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#005ca8]/40 hover:shadow-md"
               >
                 <div className={`flex h-20 items-end rounded-lg p-3 ${resource.tint}`}>
                   <FileText className="h-5 w-5 opacity-80" />
@@ -687,7 +519,7 @@ export default async function HomePage() {
                 <p className="mt-3.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                   {resource.type}
                 </p>
-                <h3 className="mt-1 text-sm sm:text-[15px] font-semibold text-slate-900">
+                <h3 className="mt-1 text-base font-semibold tracking-tight text-slate-900">
                   {resource.title}
                 </h3>
                 <div className="mt-2.5 flex items-center justify-between gap-3">
@@ -696,30 +528,6 @@ export default async function HomePage() {
                 </div>
               </Link>
             ))}
-          </div>
-        </section>
-
-        {/* Section 6: Unified CTA banner */}
-        <section className="border-y border-slate-200 bg-gradient-to-r from-[#092B68] to-[#133b82] text-white">
-          <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-5 px-4 py-9 sm:px-6 sm:py-11 lg:flex-row lg:items-center lg:px-8">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[.16em] text-[#F5A000]">
-                Ready when you are
-              </p>
-              <h2 className="!text-white mt-1.5 text-xl sm:text-2xl font-semibold tracking-tight">
-                Turn your next idea into progress.
-              </h2>
-              <p className="mt-1.5 text-xs sm:text-sm text-slate-200">
-                Start free. Build clearly. Submit with confidence.
-              </p>
-            </div>
-            <Link
-              href="/studio"
-              className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#092B68] transition-colors hover:bg-slate-100"
-            >
-              <span>Launch Project Studio</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
           </div>
         </section>
       </main>

@@ -45,15 +45,15 @@ export default async function NewWorkspacePage() {
     >
       {canUseStudio ? (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-2xs">
-            <span className="text-xs font-semibold text-slate-800">
-              Already have a draft? Upload it to map and refine into a KNEC template.
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <span className="text-sm font-semibold tracking-tight text-slate-900">
+              Have a draft already?
             </span>
             <Link
               href="/studio/upload"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
             >
-              <UploadCloud className="h-3.5 w-3.5 text-blue-700" />
+              <UploadCloud className="h-4 w-4 text-[#092B68]" />
               <span>Upload Draft</span>
             </Link>
           </div>

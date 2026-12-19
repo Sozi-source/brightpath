@@ -282,9 +282,7 @@ export default async function WorkspaceOverviewPage({
 
         {/* 1. Unified Compact Workspace Bar & Concept Card (Replaces 4 stacked banners) */}
         <section className="bp-card overflow-hidden">
-          <div className="h-1 w-full bg-gradient-to-r from-[#087f8c] via-[#0e9ba5] to-[#d9a441]" />
-
-          <div className="p-4 sm:p-5 space-y-3.5">
+          <div className="p-5 sm:p-6 space-y-4">
             {/* Top Toolbar: Back Link + Status Pill + Primary Action Buttons */}
             <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-100 pb-3">
               <div className="flex flex-wrap items-center gap-2">
@@ -346,9 +344,9 @@ export default async function WorkspaceOverviewPage({
                     ) : (
                       <Link
                         href={`/api/studio/${workspaceId}/export?format=docx`}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 transition-colors"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition-colors"
                       >
-                        <Download className="h-3.5 w-3.5 text-[#087f8c]" />
+                        <Download className="h-4 w-4 text-[#092B68]" />
                         <span>Download Word (.docx)</span>
                       </Link>
                     )}
@@ -384,7 +382,7 @@ export default async function WorkspaceOverviewPage({
                     triggerButton={
                       <button
                         type="button"
-                        className="inline-flex items-center gap-1.5 bp-btn-primary px-3.5 py-1.5 text-xs shadow-2xs cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#092B68] hover:bg-[#07204f] px-3.5 py-2 text-sm font-semibold text-white transition-colors cursor-pointer"
                       >
                         <Sparkles className="h-3.5 w-3.5" />
                         <span>{hasPlanContent ? "Configure & Rebuild" : "Build Business Plan"}</span>
@@ -419,7 +417,7 @@ export default async function WorkspaceOverviewPage({
                     )}
                     <Link
                       href={`/studio/${workspaceId}/problem`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
                     >
                       <span>{workspace.title ? "Edit Topic" : "Formulate Topic"}</span>
                       <ChevronRight className="h-3 w-3 text-slate-400" />
@@ -443,7 +441,7 @@ export default async function WorkspaceOverviewPage({
             {/* Project Title (Two-Line Format) & Collapsible Concept Profile */}
             <div className="space-y-2">
               <div className="space-y-0.5">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#087f8c]">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#092B68]">
                   {isBusiness
                     ? "BUSINESS PLAN"
                     : workspace.workspace_type === "trade_fabrication"
@@ -459,7 +457,7 @@ export default async function WorkspaceOverviewPage({
                 <details className="group rounded-lg border border-slate-200/80 bg-slate-50/70 px-3 py-2 text-xs">
                   <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-slate-700">
                     <span>{isBusiness ? "Enterprise Profile & Concept Summary" : "Problem Focus & Objectives"}</span>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#087f8c]">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#092B68]">
                       <span className="group-open:hidden">Show details</span>
                       <span className="hidden group-open:inline">Hide details</span>
                       <ChevronRight className="h-3.5 w-3.5 transition-transform group-open:rotate-90" />
@@ -490,7 +488,6 @@ export default async function WorkspaceOverviewPage({
         {/* 3. Chapters & Sections (Immediately Visible) */}
         <ContentCard
           title="Chapters & Sections"
-          subtitle="Select any section to review, edit, or refine its manuscript content."
           headerRight={
             workspace.final_project_status === "approved" ? (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-emerald-700 text-white border border-emerald-700">
@@ -525,7 +522,7 @@ export default async function WorkspaceOverviewPage({
                   <details
                     key={group.chapterKey}
                     open={group.chapterKey === firstIncompleteChapterKey || (isResearch && group.chapterKey === "ch1")}
-                    className="group rounded-xl border border-slate-200 bg-white overflow-hidden"
+                    className="group rounded-xl border border-slate-200 bg-white overflow-hidden shadow-xs"
                   >
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-slate-50/70 px-4 py-3 hover:bg-slate-50 transition-colors">
                       <span className="text-xs font-semibold text-slate-900">{group.chapterTitle}</span>
@@ -548,7 +545,7 @@ export default async function WorkspaceOverviewPage({
                         return (
                           <div
                             key={def.key}
-                            className="px-4 py-2.5 hover:bg-slate-50/70 transition-colors flex items-center justify-between gap-4"
+                            className="px-5 py-3 hover:bg-slate-50/70 transition-colors flex items-center justify-between gap-4"
                           >
                             <div className="space-y-0.5 min-w-0">
                               <div className="flex items-center gap-2">
@@ -582,7 +579,7 @@ export default async function WorkspaceOverviewPage({
                                 className={`inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
                                   isBusiness && !isUnlocked && s?.current_text
                                     ? "bg-[#F5A000] hover:bg-amber-400 text-[#092B68]"
-                                    : "bg-[#0f766e] hover:bg-teal-800 text-white"
+                                    : "bg-[#092B68] hover:bg-[#07204f] text-white"
                                 }`}
                               >
                                 {isBusiness && !isUnlocked && s?.current_text ? (

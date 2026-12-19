@@ -170,7 +170,7 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
         </nav>
         <Link
           href="/projects"
-          className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:text-indigo-800 transition-colors shrink-0"
+          className="inline-flex items-center gap-1 font-semibold text-[#092B68] hover:text-[#07204f] transition-colors shrink-0"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>All materials</span>
@@ -180,8 +180,7 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <main className="space-y-5">
           <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-            <div className="h-1 bg-gradient-to-r from-[#087f8c] via-teal-500 to-amber-400" />
-            <div className="grid gap-5 p-5 md:grid-cols-[210px_1fr]">
+            <div className="grid gap-6 p-6 md:grid-cols-[210px_1fr]">
               {/* Left Column: Aspect [3/4] Cover + Material Dossier Box to fill gap */}
               <div className="flex flex-col gap-3">
                 <div className={`relative aspect-[3/4] overflow-hidden rounded-lg border border-slate-200 bg-gradient-to-br ${productPalette.bgGradient} shrink-0`}>
@@ -271,10 +270,10 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
               </div>
               <div className="flex min-w-0 flex-col font-sans">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded border border-[#092B68] bg-[#092B68] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white">{getMaterialTypeLabel(product.material_type)}</span>
+                  <span className="rounded-md bg-blue-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#092B68]">{getMaterialTypeLabel(product.material_type)}</span>
                   {product.category && <span className="rounded border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold text-[#565959]">{product.category}</span>}
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#007600] ml-auto">
-                    <CheckCircle2 className="h-3 w-3" /> In Stock · Instant Download
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 ml-auto">
+                    <CheckCircle2 className="h-3 w-3" /> Instant download
                   </span>
                 </div>
                 <h1 className="bp-project-title mt-3 text-xl sm:text-2xl leading-snug" title={product.title}>{briefTitle}</h1>
@@ -287,7 +286,7 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
                   <span className="inline-flex items-center gap-1 text-[#565959]"><FileText className="h-3.5 w-3.5 text-slate-400" />{extension}</span>
                 </div>
                 <div className="mt-5 border-t border-slate-100 pt-4">
-                  <h2 className="text-xs font-semibold uppercase tracking-wider text-[#565959]">Brief description</h2>
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">About</h2>
                   <StructuredDescription
                     text={product.description}
                     fallback="A verified digital resource for TVET learners."
@@ -307,12 +306,12 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
                   {canDownload ? <div className="flex flex-wrap gap-2">
                     {product.file_path.startsWith("workspace-export:") ? (
                       isAdmin ? (
-                        <a href={`/api/download?projectId=${product.id}&format=docx`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#092B68] px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Download Word (.docx)</a>
+                        <a href={`/api/download?projectId=${product.id}&format=docx`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#092B68] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Download Word (.docx)</a>
                       ) : (
-                        <Link href={`/library?personalize=${product.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#092B68] px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Personalize & Download Word (.docx)</Link>
+                        <Link href={`/library?personalize=${product.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#092B68] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Personalize & Download Word (.docx)</Link>
                       )
                     ) : (
-                      <a href={`/api/download?projectId=${product.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#092B68] px-3.5 py-2.5 text-xs font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Download</a>
+                      <a href={`/api/download?projectId=${product.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#092B68] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Download</a>
                     )}
                   </div> : <div className="flex flex-wrap items-center gap-2">
                     <AddToCartButton
@@ -338,21 +337,21 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
           </section>
 
           <section id="preview" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3"><div className="flex items-center gap-2"><span className="rounded-lg bg-[#1d4ed8] p-2 text-white"><Eye className="h-4 w-4" /></span><div><h2 className="text-sm font-semibold text-slate-900">Sample preview</h2><p className="text-xs text-slate-600">Publisher supplied excerpt</p></div></div>{product.preview_path && <a href={`/api/projects/${product.id}/preview`} target="_blank" rel="noreferrer" className="text-xs font-semibold text-indigo-700 hover:text-indigo-900">Open preview</a>}</div>
-            {product.preview_path ? <iframe title={`${product.title} sample preview`} src={`/api/projects/${product.id}/preview#toolbar=0&navpanes=0`} className="h-[520px] w-full bg-slate-50" /> : <div className="flex min-h-44 flex-col items-center justify-center gap-2 bg-slate-50/50 px-5 text-center"><FileText className="h-7 w-7 text-slate-400" /><p className="text-xs text-slate-600">A sample preview isn’t available for this material.</p></div>}
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#092B68]"><Eye className="h-5 w-5" /></span><h2 className="text-sm font-semibold tracking-tight text-slate-900">Preview</h2></div>{product.preview_path && <a href={`/api/projects/${product.id}/preview`} target="_blank" rel="noreferrer" className="text-xs font-semibold text-indigo-700 hover:text-indigo-900">Open preview</a>}</div>
+            {product.preview_path ? <iframe title={`${product.title} sample preview`} src={`/api/projects/${product.id}/preview#toolbar=0&navpanes=0`} className="h-[520px] w-full bg-slate-50" /> : <div className="flex min-h-44 flex-col items-center justify-center gap-2 bg-slate-50/50 px-5 text-center"><FileText className="h-7 w-7 text-slate-400" /><p className="text-xs text-slate-600">No preview available.</p></div>}
           </section>
 
           <section id="reviews" className="rounded-xl border border-slate-200 bg-white shadow-xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3"><div><h2 className="text-sm font-semibold text-slate-900">Buyer reviews</h2><p className="text-xs text-slate-600">Verified purchases only</p></div><span className="inline-flex items-center gap-1 text-sm font-semibold text-slate-800"><Star className="h-4 w-4 fill-amber-400 text-amber-500" />{reviewCount ? average.toFixed(1) : "—"}<span className="text-xs font-normal text-slate-600">({reviewCount})</span></span></div>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3"><h2 className="text-sm font-semibold tracking-tight text-slate-900">Reviews</h2><span className="inline-flex items-center gap-1 text-sm font-semibold text-slate-800"><Star className="h-4 w-4 fill-amber-400 text-amber-500" />{reviewCount ? average.toFixed(1) : "—"}<span className="text-xs font-normal text-slate-600">({reviewCount})</span></span></div>
             {reviews?.length ? <div className="divide-y divide-slate-100">{reviews.map((review, index) => <article key={`${review.created_at}-${index}`} className="px-4 py-3"><div className="flex items-center justify-between gap-3"><span className="text-xs font-semibold text-slate-900">Verified buyer</span><time className="text-[11px] text-slate-600">{new Date(review.created_at).toLocaleDateString()}</time></div><div className="mt-1 flex gap-0.5" aria-label={`${review.rating} out of 5 stars`}>{Array.from({ length: 5 }, (_, star) => <Star key={star} className={`h-3.5 w-3.5 ${star < review.rating ? "fill-amber-400 text-amber-500" : "text-slate-300"}`} />)}</div><p className="mt-2 whitespace-pre-line text-xs leading-5 text-slate-700">{review.comment}</p></article>)}</div> : <p className="px-4 py-8 text-center text-xs text-slate-600">No written reviews yet.</p>}
           </section>
         </main>
 
         <aside className="space-y-4 xl:sticky xl:top-20 h-fit">
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="mb-3 flex items-center gap-2">
-              <span className="rounded-lg bg-[#092B68] p-2 text-white"><BookOpen className="h-4 w-4" /></span>
-              <h2 className="text-sm font-semibold text-slate-900">What’s included</h2>
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="mb-3 flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#092B68]"><BookOpen className="h-5 w-5" /></span>
+              <h2 className="text-sm font-semibold tracking-tight text-slate-900">Included</h2>
             </div>
             <dl className="divide-y divide-slate-100 text-xs">
               <div className="flex justify-between gap-3 py-2"><dt className="text-slate-600">Resource</dt><dd className="text-right font-medium text-slate-900">{getMaterialTypeLabel(product.material_type)}</dd></div>
@@ -360,22 +359,16 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
               <div className="flex justify-between gap-3 py-2"><dt className="text-slate-600">Format</dt><dd className="text-right font-medium text-slate-900">{extension}</dd></div>
               <div className="flex justify-between gap-3 py-2"><dt className="text-slate-600">Access</dt><dd className="text-right font-medium text-slate-900">Lifetime download</dd></div>
             </dl>
-            <Link href="/projects" className="mt-4 inline-flex text-xs font-semibold text-indigo-700 hover:text-indigo-900">← Continue browsing</Link>
+            <Link href="/projects" className="mt-4 inline-flex text-xs font-semibold text-[#092B68] hover:text-[#07204f]">← Continue browsing</Link>
           </div>
 
           {relatedProducts && relatedProducts.length > 0 && (
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="rounded-lg bg-[#0f766e] p-2 text-white">
-                    <FileText className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <h2 className="text-sm font-semibold text-slate-900">Related Materials</h2>
-                    <p className="text-[11px] text-slate-500">From the marketplace</p>
-                  </div>
-                </div>
-                <span className="text-[10px] font-mono font-medium text-slate-400">TVET Hub</span>
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="mb-3 flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#092B68]">
+                  <FileText className="h-5 w-5" />
+                </span>
+                <h2 className="text-sm font-semibold tracking-tight text-slate-900">Related</h2>
               </div>
 
               <div className="divide-y divide-slate-100">
@@ -394,7 +387,7 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
                         TH
                       </div>
                       <div className="min-w-0 flex-1">
-                        <h3 className="bp-project-title text-xs group-hover:text-[#087f8c] line-clamp-1 transition-colors" title={item.title}>
+                        <h3 className="bp-project-title text-xs group-hover:text-[#092B68] line-clamp-1 transition-colors" title={item.title}>
                           {relTitle}
                         </h3>
                         <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">

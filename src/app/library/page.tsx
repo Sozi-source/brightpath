@@ -121,20 +121,20 @@ export default async function LibraryPage({
         actions={
           <Link
             href="/projects"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-white text-indigo-900 border border-slate-300 shadow-xs hover:bg-slate-50 transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-800 border border-slate-200 shadow-xs hover:bg-slate-50 transition-colors"
           >
-            <Layers className="h-4 w-4 text-indigo-600" />
+            <Layers className="h-4 w-4 text-[#092B68]" />
             <span>Marketplace</span>
           </Link>
         }
       />
 
       {pendingTillOrders.length > 0 && (
-        <div className="mb-6 rounded-xl border border-slate-200 border-l-4 border-l-emerald-700 bg-white p-4 space-y-2 shadow-2xs">
-          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-900">
-            <Clock className="h-4 w-4 text-emerald-700 shrink-0" />
+        <div className="mb-6 rounded-xl border border-slate-200 bg-white p-5 space-y-3 shadow-xs">
+          <div className="flex items-center gap-2 text-sm font-semibold tracking-tight text-slate-900">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-[#092B68]"><Clock className="h-4 w-4 shrink-0" /></span>
             <span>
-              Pending M-Pesa Till Verification ({pendingTillOrders.length})
+              Pending M-Pesa ({pendingTillOrders.length})
             </span>
           </div>
           <div className="space-y-1">
@@ -162,21 +162,18 @@ export default async function LibraryPage({
       )}
 
       {purchasedOrders.length === 0 ? (
-        <div className="text-center py-16 bp-card border-dashed">
-          <Layers className="h-10 w-10 mx-auto text-slate-400 mb-3" />
-          <h2 className="text-base font-semibold text-slate-900">No purchased projects yet</h2>
-          <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-            Acquired projects will appear here for download.
-          </p>
+        <div className="text-center py-16 rounded-xl border border-dashed border-slate-200 bg-white shadow-xs">
+          <span className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-[#092B68]"><Layers className="h-5 w-5" /></span>
+          <h2 className="text-base font-semibold tracking-tight text-slate-900">No purchases yet</h2>
           <Link
             href="/projects"
-            className="mt-5 inline-flex items-center gap-2 bp-btn-primary px-5 py-2 text-xs shadow-xs"
+            className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#092B68] hover:bg-[#07204f] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors"
           >
             Explore Projects
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {purchasedOrders.map((order) => {
             const project = order.projects;
             if (!project) return null;
@@ -184,16 +181,16 @@ export default async function LibraryPage({
             return (
               <div
                 key={order.id}
-                className="bp-card bp-card-interactive p-6 flex flex-col justify-between"
+                className="rounded-xl border border-slate-200 bg-white shadow-xs p-6 flex flex-col justify-between transition hover:-translate-y-0.5 hover:border-[#005ca8]/40"
               >
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-white bg-[#092B68] border border-[#092B68] px-2.5 py-0.5 rounded">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[#092B68] bg-blue-50 px-2.5 py-1 rounded-md">
                       {project.category || "Project Package"}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-white bg-emerald-700 border border-emerald-700 px-2 py-0.5 rounded">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-md">
                       <ShieldCheck className="h-3.5 w-3.5" />
-                      Paid & Verified
+                      Paid
                     </span>
                   </div>
 
@@ -219,7 +216,7 @@ export default async function LibraryPage({
                     Review
                     <input name="comment" maxLength={1000} defaultValue={project.project_reviews?.[0]?.comment || ""} placeholder="Optional" className="h-8 min-w-0 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800" />
                   </label>
-                  <button className="h-8 rounded-md border border-[#092B68] bg-white px-3 text-xs font-semibold text-[#092B68] hover:bg-[#092B68] hover:text-white transition-colors cursor-pointer">Save</button>
+                  <button className="h-8 rounded-lg bg-[#092B68] px-3 text-xs font-semibold text-white hover:bg-[#07204f] transition-colors cursor-pointer">Save</button>
                 </form>
 
                 <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
@@ -229,7 +226,7 @@ export default async function LibraryPage({
                   {!project.file_path?.startsWith("workspace-export:") && (
                     <a
                       href={`/api/download?projectId=${project.id}`}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-teal-700"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#092B68] px-3.5 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#07204f]"
                     >
                       <Download className="h-3.5 w-3.5" />
                       <span>Download</span>

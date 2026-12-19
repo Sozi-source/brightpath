@@ -72,11 +72,10 @@ export default async function AdminInstitutionalPage() {
 
       <ContentCard
         title="Institutional Plans"
-        subtitle="ICMHS feasibility workspaces"
         icon={ShieldCheck}
         compact
         headerRight={
-          <span className="text-[11px] font-semibold rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[#092B68]">
+          <span className="text-[11px] font-semibold rounded-lg border border-slate-200 bg-blue-50 px-2.5 py-1 text-[#092B68]">
             Admin only
           </span>
         }
