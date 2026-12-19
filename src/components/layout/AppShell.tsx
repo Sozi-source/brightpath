@@ -708,7 +708,22 @@ export function AppShell({
         <main className={fullScreenWorkspace
           ? "h-[calc(100vh-4rem)] min-w-0 flex-1 overflow-y-auto pb-16 md:pb-0"
           : "min-w-0 w-full flex-1 px-3 py-3 pb-20 sm:px-5 sm:py-5 md:ml-60 md:pb-6 lg:px-7 lg:py-6 xl:px-8 2xl:px-10 space-y-3.5 sm:space-y-5"}>
-          {children}
+          <div className="flex min-h-full flex-col">
+            <div className="min-w-0 flex-1">{children}</div>
+            <footer className="mt-8 border-t border-slate-200/90 py-4 text-[11px] text-slate-500">
+              <div className="flex flex-col items-center justify-between gap-2 sm:flex-row">
+                <span>&copy; {new Date().getFullYear()} BrightPath by Clarix Innovators</span>
+                <nav aria-label="Legal links" className="flex items-center gap-4 font-semibold text-slate-600">
+                  <Link href="/privacy" className="transition-colors hover:text-indigo-700">
+                    Privacy
+                  </Link>
+                  <Link href="/terms" className="transition-colors hover:text-indigo-700">
+                    Terms
+                  </Link>
+                </nav>
+              </div>
+            </footer>
+          </div>
         </main>
       </div>
 
