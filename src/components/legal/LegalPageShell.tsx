@@ -26,7 +26,7 @@ export function LegalPageShell({
 }: LegalPageShellProps) {
   return (
     <div className="min-h-screen flex flex-col bg-[#f4f7fb] text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
+      <header className="fixed inset-x-0 top-0 z-50 border-b border-slate-200 bg-white shadow-xs">
         <div className="flex h-1.5 w-full" aria-hidden="true">
           <div className="w-[60%] bg-blue-600" />
           <div className="w-[40%] bg-amber-400" />
@@ -55,22 +55,24 @@ export function LegalPageShell({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1500px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        <div className="mb-4">
+      <div className="fixed inset-x-0 top-[70px] z-40 h-11 border-b border-slate-200/80 bg-[#f4f7fb]/95 backdrop-blur-sm">
+        <div className="mx-auto flex h-full max-w-[1500px] items-center px-4 sm:px-6 lg:px-8">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900"
+            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-white hover:text-slate-900"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Home</span>
           </Link>
         </div>
+      </div>
 
+      <main className="mx-auto w-full max-w-[1500px] flex-1 px-4 pb-6 pt-[126px] sm:px-6 lg:px-8 lg:pb-8">
         <div className="relative">
           {toc.length > 0 && (
             <aside
               aria-label="Legal contents"
-              className="fixed left-4 top-28 z-20 hidden max-h-[calc(100vh-9rem)] w-[260px] overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:block"
+              className="fixed left-4 top-[126px] z-20 hidden max-h-[calc(100vh-9.5rem)] w-[260px] overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:block"
             >
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-3">
                 Contents
