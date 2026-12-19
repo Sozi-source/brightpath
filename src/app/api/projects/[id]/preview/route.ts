@@ -26,7 +26,7 @@ const PREVIEW_VALUES: Record<string, string> = {
   "[Name]": "Project Supervisor",
 };
 
-const PREVIEW_COURSE = "Example TVET Course";
+const PREVIEW_COURSE = "Example TVET Programme";
 const PREVIEW_DEPARTMENT = "Example Academic Department";
 
 type SnapshotSection = { title?: string | null; content?: string | null };
@@ -233,7 +233,9 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     if (project.trainer_id !== user.id && profile?.role !== "admin") return NextResponse.json({ error: "Preview unavailable." }, { status: 404 });
   }
 
-  if (project.preview_path && !project.preview_path.startsWith("workspace-export:")) {
+  // Workspace exports must pass through the redaction renderer even when a stored
+  // PDF preview exists; streaming that PDF can expose the source institution/course.
+  if (project.preview_path && !project.preview_path.startsWith("workspace-export:") && !isWorkspaceExport) {
     // Stream inline through the app instead of exposing a storage URL the browser could save.
     const { data, error } = await createAdminClient().storage.from("project-files").download(project.preview_path);
     if (error || !data) return NextResponse.json({ error: "Preview unavailable." }, { status: 404 });
