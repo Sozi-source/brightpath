@@ -111,7 +111,7 @@ export function MarketplaceProjectCard({
       ? project.category
       : ""
     : isResearchProject
-    ? "Research Project"
+    ? ""
     : project.category || "Study Resource";
 
   const cardTitle = formatBriefTitle(project.title);
@@ -203,8 +203,9 @@ export function MarketplaceProjectCard({
               title={cardTitle}
               priceKes={Number(project.price_kes || 0)}
               materialType={project.material_type}
+              compact
               disabled={viewerId === project.trainer_id}
-              className="w-full min-w-0 px-2 py-1.5 text-[11px] h-8 gap-1"
+              className="h-8 w-full min-w-0 px-2 py-1.5 text-[11px]"
             />
             <BuyButton
               projectId={project.id}

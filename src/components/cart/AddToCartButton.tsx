@@ -10,6 +10,7 @@ interface AddToCartButtonProps {
   materialType?: string | null;
   disabled?: boolean;
   className?: string;
+  compact?: boolean;
 }
 
 export function AddToCartButton({
@@ -19,6 +20,7 @@ export function AddToCartButton({
   materialType,
   disabled = false,
   className = "",
+  compact = false,
 }: AddToCartButtonProps) {
   const { addItem, isInCart, setIsOpen } = useCart();
   const added = isInCart(projectId);
@@ -28,6 +30,8 @@ export function AddToCartButton({
   return (
     <button
       type="button"
+      aria-label={added ? "Open cart" : "Add to cart"}
+      title={added ? "Open cart" : "Add to cart"}
       onClick={() => {
         if (added) {
           setIsOpen(true);
@@ -44,12 +48,12 @@ export function AddToCartButton({
       {added ? (
         <>
           <Check className="h-3.5 w-3.5 text-[#092B68]" />
-          <span>In Cart</span>
+          {!compact && <span>In Cart</span>}
         </>
       ) : (
         <>
           <ShoppingCart className="h-3.5 w-3.5" />
-          <span>Add to Cart</span>
+          {!compact && <span>Add to Cart</span>}
         </>
       )}
     </button>
