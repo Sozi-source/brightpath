@@ -58,7 +58,7 @@ export function DeleteDraftButton({
       type="button"
       onClick={handleDelete}
       disabled={isPending}
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-700 bg-white hover:bg-rose-700 hover:text-white border border-slate-300 hover:border-rose-700 transition-colors cursor-pointer disabled:opacity-50"
+      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-rose-700 transition-colors hover:border-rose-700 hover:bg-rose-700 hover:text-white cursor-pointer disabled:opacity-50"
       title="Delete project"
     >
       <Trash2 className="h-3.5 w-3.5" />

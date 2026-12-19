@@ -35,10 +35,10 @@ export function UnlockExportModal({ workspaceId, businessTitle, amountKes = 350 
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold px-3.5 py-1.5 text-xs shadow-xs transition-colors cursor-pointer"
+        className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-amber-500 px-3.5 text-xs font-semibold text-slate-950 shadow-xs transition-colors hover:bg-amber-600 cursor-pointer"
       >
         <Lock className="h-3.5 w-3.5" />
-        <span>Create Final Document (KES {amountKes.toLocaleString("en-KE")})</span>
+        <span>Unlock Word Document · KES {amountKes.toLocaleString("en-KE")}</span>
       </button>
 
       {isOpen && (
@@ -66,7 +66,7 @@ export function UnlockExportModal({ workspaceId, businessTitle, amountKes = 350 
                 <span>One-Time Production Download</span>
               </span>
               <h2 className="text-xl font-semibold text-slate-900 tracking-tight leading-snug">
-                Create Your Final Word Document
+                Unlock Your Final Word Document
               </h2>
               <p className="text-xs text-slate-600 leading-relaxed">
                 Pay once to create and download the complete Microsoft Word (.docx) copy of{" "}
@@ -142,7 +142,7 @@ export function UnlockExportModal({ workspaceId, businessTitle, amountKes = 350 
       <CheckoutPaymentModal
         isOpen={checkoutOpen}
         onClose={() => setCheckoutOpen(false)}
-        title={`Create Final Document: ${formatBriefTitle(businessTitle)}`}
+        title={`Unlock Word Document: ${formatBriefTitle(businessTitle)}`}
         amountKes={amountKes}
         initialMethod={preferredMethod}
         workspaceId={workspaceId}

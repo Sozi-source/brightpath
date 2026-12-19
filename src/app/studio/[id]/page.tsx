@@ -302,7 +302,7 @@ export default async function WorkspaceOverviewPage({
         <section className="bp-card overflow-hidden">
           <div className="p-5 sm:p-6 space-y-4">
             {/* Top Toolbar: Back Link + Status Pill + Primary Action Buttons */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-100 pb-3">
+            <div className="flex flex-col gap-3 border-b border-slate-100 pb-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex flex-wrap items-center gap-2">
                 <Link
                   href="/studio"
@@ -355,9 +355,9 @@ export default async function WorkspaceOverviewPage({
               </div>
 
               {/* Consolidated Action Toolbar */}
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:justify-end">
                 {hasPlanContent && (
-                  <Link href={`/studio/${workspaceId}/research`} className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 shadow-xs hover:bg-indigo-100">
+                  <Link href={`/studio/${workspaceId}/research`} className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 text-xs font-semibold text-indigo-700 shadow-xs hover:bg-indigo-100">
                     Research Desk
                   </Link>
                 )}
@@ -380,7 +380,7 @@ export default async function WorkspaceOverviewPage({
                     ) : (
                       <Link
                         href={`/api/studio/${workspaceId}/export?format=docx`}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition-colors"
+                        className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition-colors"
                       >
                         <Download className="h-4 w-4 text-[#092B68]" />
                         <span>Download Word (.docx)</span>
@@ -389,7 +389,14 @@ export default async function WorkspaceOverviewPage({
                   </>
                 )}
 
-                {hasPlanContent && !isUnlocked && (isBusiness || isResearch || isTrade) && (
+                {hasPlanContent && !isUnlocked && !isProjectComplete && (isBusiness || isResearch || isTrade) && (
+                  <span className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-600">
+                    <Lock className="h-3.5 w-3.5 text-amber-600" />
+                    <span>Complete {incompleteProjectSections} more sections to unlock Word</span>
+                  </span>
+                )}
+
+                {hasPlanContent && !isUnlocked && isProjectComplete && (isBusiness || isResearch || isTrade) && (
                   <>
                     {tillUnlockRequest?.status === "pending" && tillUnlockRequest.code && (
                       <span className="inline-flex items-center gap-1 rounded-md border border-emerald-700 bg-emerald-700 px-2.5 py-1 text-[11px] font-semibold text-white">
@@ -428,7 +435,7 @@ export default async function WorkspaceOverviewPage({
                     triggerButton={
                       <button
                         type="button"
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#092B68] hover:bg-[#07204f] px-3.5 py-2 text-sm font-semibold text-white transition-colors cursor-pointer"
+                        className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#092B68] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#07204f] cursor-pointer"
                       >
                         <Sparkles className="h-3.5 w-3.5" />
                         <span>{hasPlanContent ? "Configure & Rebuild" : "Build Business Plan"}</span>

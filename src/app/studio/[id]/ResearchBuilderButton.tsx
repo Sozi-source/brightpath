@@ -67,7 +67,7 @@ export function ResearchBuilderButton({
         onChange={(e) => setTopicId(e.target.value)}
         disabled={previewLocked}
         aria-label="Research Topic Blueprint"
-        className="h-8 max-w-[260px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+        className="h-9 max-w-[260px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
       >
         {RESEARCH_TOPIC_CATALOGUE.map((t) => (
           <option key={t.id} value={t.id}>
@@ -80,7 +80,7 @@ export function ResearchBuilderButton({
         type="button"
         disabled={isPending || previewLocked}
         onClick={() => runBuild("proposal")}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-50 cursor-pointer"
+        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
       >
         {isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <BookOpen className="h-3.5 w-3.5 text-indigo-600" />}
         <span>Build Proposal</span>
@@ -90,7 +90,7 @@ export function ResearchBuilderButton({
         type="button"
         disabled={isPending || previewLocked}
         onClick={() => runBuild("full")}
-        className="inline-flex items-center gap-1.5 bp-btn-primary px-3.5 py-1.5 text-xs shadow-2xs disabled:opacity-50 cursor-pointer"
+        className="inline-flex h-9 items-center gap-1.5 bp-btn-primary px-3.5 text-xs shadow-2xs disabled:opacity-50 cursor-pointer"
       >
         {isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
         <span>{hasExistingContent ? "Rebuild Full Project" : "Build Full Project"}</span>
