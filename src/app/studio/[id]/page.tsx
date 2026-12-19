@@ -9,7 +9,6 @@ import { AppShell, type SidebarWorkspaceItem } from "@/components/layout/AppShel
 import { ContentCard } from "@/components/layout/ContentCard";
 import { StructuredDescription } from "@/components/ui/StructuredDescription";
 import { hasStudioAccess } from "@/lib/studio/access";
-import { DeleteDraftButton } from "../DeleteDraftButton";
 import { BusinessPlanBuilderModal } from "./BusinessPlanBuilderModal";
 import { ResearchBuilderButton } from "./ResearchBuilderButton";
 import { RebuildUploadedDraftButton } from "./RebuildUploadedDraftButton";
@@ -355,7 +354,7 @@ export default async function WorkspaceOverviewPage({
 
               {/* Consolidated Action Toolbar */}
               <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:justify-end">
-                {hasPlanContent && (
+                {hasPlanContent && isBusiness && (
                   <Link href={`/studio/${workspaceId}/research`} className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 text-xs font-semibold text-indigo-700 shadow-xs hover:bg-indigo-100">
                     Research Desk
                   </Link>
@@ -404,7 +403,7 @@ export default async function WorkspaceOverviewPage({
                   </>
                 )}
 
-                {canOfferProductionPass && (isBusiness || isResearch || isTrade) && (
+                {hasPlanContent && canOfferProductionPass && (isBusiness || isResearch || isTrade) && (
                   <ProductionPassModal
                     workspaceId={workspaceId}
                     businessTitle={cleanBusinessTitle}
@@ -473,14 +472,6 @@ export default async function WorkspaceOverviewPage({
 
 
 
-                {workspace.student_id === user.id && (
-                  <DeleteDraftButton
-                    workspaceId={workspaceId}
-                    title={cleanBusinessTitle}
-                    redirectAfter
-                    compact
-                  />
-                )}
               </div>
             </div>
 
