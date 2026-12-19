@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -32,8 +33,11 @@ export interface CheckoutPaymentModalProps {
 }
 
 export function CheckoutPaymentModal(props: CheckoutPaymentModalProps) {
-  if (!props.isOpen) return null;
-  return <CheckoutPaymentModalBody key={props.initialMethod || "paystack"} {...props} />;
+  if (!props.isOpen || typeof document === "undefined") return null;
+  return createPortal(
+    <CheckoutPaymentModalBody key={props.initialMethod || "paystack"} {...props} />,
+    document.body,
+  );
 }
 
 function CheckoutPaymentModalBody({
