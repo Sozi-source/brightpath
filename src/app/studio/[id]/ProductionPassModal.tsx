@@ -34,7 +34,7 @@ export function ProductionPassModal({
         className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 text-xs font-semibold text-indigo-800 shadow-xs hover:bg-indigo-100"
       >
         <Clock3 className="h-3.5 w-3.5" />
-        <span>{hasActivePass ? "Extend Production Pass" : "Production Pass"}</span>
+        <span>{hasActivePass ? "Extend Production Access" : "Upgrade to Production"}</span>
       </button>
 
       {isOpen && (
@@ -51,9 +51,9 @@ export function ProductionPassModal({
             <div className="h-1 flex w-full"><div className="w-[60%] bg-blue-700" /><div className="w-[40%] bg-amber-500" /></div>
             <div className="flex items-start justify-between gap-3 border-b border-slate-200 p-5">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo-700">Workspace access</p>
-                <h2 className="mt-1 text-lg font-semibold tracking-tight text-slate-900">Production Pass</h2>
-                <p className="mt-1 text-xs text-slate-600">Build, edit, and export during the selected period.</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo-700">Paid workspace access</p>
+                <h2 className="mt-1 text-lg font-semibold tracking-tight text-slate-900">Upgrade to Production</h2>
+                <p className="mt-1 text-xs text-slate-600">More builds, editing, and Word export while active.</p>
               </div>
               <button type="button" onClick={() => setIsOpen(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close">
                 <X className="h-4 w-4" />
@@ -94,7 +94,7 @@ export function ProductionPassModal({
                 className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700"
               >
                 <CreditCard className="h-4 w-4" />
-                Continue with {selectedPlan.label} — KES {selectedPlan.amountKes.toLocaleString("en-KE")}
+                Upgrade with {selectedPlan.label} - KES {selectedPlan.amountKes.toLocaleString("en-KE")}
               </button>
               <p className="text-[11px] text-slate-500">Workspace: {formatBriefTitle(businessTitle)}</p>
             </div>
@@ -105,7 +105,7 @@ export function ProductionPassModal({
       <CheckoutPaymentModal
         isOpen={checkoutOpen}
         onClose={() => setCheckoutOpen(false)}
-        title={`Production Pass: ${formatBriefTitle(businessTitle)}`}
+        title={`Production Access: ${formatBriefTitle(businessTitle)}`}
         amountKes={selectedPlan.amountKes}
         workspaceId={workspaceId}
         workspaceAccess="production_pass"

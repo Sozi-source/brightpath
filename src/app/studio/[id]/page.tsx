@@ -32,7 +32,6 @@ import { StudioDownloadModal } from "./StudioDownloadModal";
 import { ProductionPassModal } from "./ProductionPassModal";
 import { verifyWorkspaceProductionPassWithPaystack, verifyWorkspaceUnlockWithPaystack, WORKSPACE_EXPORT_FEE_KES, hasPaidWorkspaceAccess, isProductionPassExpired, downgradeExpiredWorkspaceAccess } from "@/lib/paystack";
 import { getProductionPassPlans } from "@/lib/productionPassPlans";
-import { SANDBOX_BUILD_LIMITS } from "@/lib/studio/buildQuota";
 import { isBusinessPlanProviderConfigured } from "@/lib/studio/businessPlanGeneration";
 import { formatBriefTitle } from "@/lib/marketplace";
 
@@ -348,8 +347,8 @@ export default async function WorkspaceOverviewPage({
                   {completedDefinedSections}/{totalDefinedSections} sections ({overallProgressPct}%)
                 </span>
                 {!isUnlocked && profile?.role !== "admin" && (
-                  <span className="hidden lg:inline-flex items-center rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
-                    Sandbox: {SANDBOX_BUILD_LIMITS.full} business · {SANDBOX_BUILD_LIMITS.chapter} chapters/day · {SANDBOX_BUILD_LIMITS.research} research
+                  <span className="inline-flex items-center rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                    Sandbox preview - Upgrade to Production for more features
                   </span>
                 )}
               </div>

@@ -299,7 +299,7 @@ export function ProjectAreaCatalog({
                     <span className="rounded-lg bg-amber-100 p-2 text-amber-700"><Briefcase className="h-4 w-4" /></span>
                     Production
                   </span>
-                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-700">Paid pass</span>
+                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-700">Paid upgrade</span>
                 </div>
                 <p className="mt-2 text-xs leading-5 text-slate-600">Unlock full text, revisions, review, and Word export.</p>
               </button>
