@@ -173,7 +173,7 @@ export default function TermsOfServicePage() {
           Study materials are provided &ldquo;as is&rdquo; for educational assistance. TVET Hub
           does not guarantee specific examination grades or assessment outcomes, and is{" "}
           <strong>
-            not affiliated with or endorsed by any TVET college, KMTC, or examining body
+            not affiliated with or endorsed by any TVET college or examining body
           </strong>.
         </p>
         <p>

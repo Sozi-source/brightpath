@@ -241,7 +241,7 @@ export default async function WorkspaceOverviewPage({
       user={user}
       profile={profile}
       institutionName={institutionName}
-      activeContextTitle={workspace.course || "TVET & KMTC Project Studio"}
+      activeContextTitle={workspace.course || "TVET Project Studio"}
       studioWorkspaces={sidebarWorkspaces}
     >
       <div className="space-y-4">

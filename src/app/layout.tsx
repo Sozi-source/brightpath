@@ -33,10 +33,8 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   keywords: [
     "TVET business plan",
-    "KMTC diploma project",
     "Kenya TVET projects",
     "TVET Hub",
-    "KMTC research project",
     "TVET craft certificate business plan",
     "Nutrition and Dietetics business plan",
     "TVET past papers Kenya",

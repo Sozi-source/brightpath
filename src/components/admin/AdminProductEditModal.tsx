@@ -299,7 +299,7 @@ export function AdminProductEditModal({
                         </p>
                       </div>
                       <div className="relative z-10 border-t border-white/20 pt-1 flex items-center justify-between text-[7.5px] !text-teal-100 font-mono px-0.5 font-semibold">
-                        <span>TVET &amp; KMTC</span>
+                        <span>TVET</span>
                         <span>VERIFIED</span>
                       </div>
                     </div>
@@ -342,7 +342,7 @@ export function AdminProductEditModal({
                       • Recommended size: <strong>900 × 1200 px</strong> (3:4 portrait aspect ratio).
                     </p>
                     <p>
-                      • If no custom image is uploaded, the system renders the official TVET &amp; KMTC manuscript dossier presentation automatically.
+                      • If no custom image is uploaded, the system renders the official TVET manuscript dossier presentation automatically.
                     </p>
                   </div>
                 </div>

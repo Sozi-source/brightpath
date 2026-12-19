@@ -105,7 +105,7 @@ export default async function StudioDashboardPage() {
       user={user}
       profile={profile}
       institutionName={institutionName}
-      activeContextTitle={profile?.course || "TVET & KMTC Project Studio"}
+      activeContextTitle={profile?.course || "TVET Project Studio"}
       studioWorkspaces={canUseStudio ? sidebarWorkspaces : undefined}
     >
       {canUseStudio ? (

@@ -9,55 +9,55 @@ import { AmazonPrice } from "@/components/ui/AmazonPrice";
 
 const MATERIAL_THEMES: Record<
   string,
-  { bar: string; badge: string; hoverBorder: string; hoverTitle: string }
+  { accent: string; badge: string; hoverBorder: string; hoverTitle: string }
 > = {
   business_plan: {
-    bar: "bg-[#092B68]",
-    badge: "bg-[#092B68] text-white border-[#092B68]",
-    hoverBorder: "hover:border-[#092B68]/50",
+    accent: "border-t-amber-400",
+    badge: "border-amber-200 bg-amber-50 text-amber-800",
+    hoverBorder: "hover:border-amber-300",
     hoverTitle: "group-hover:text-[#092B68]",
   },
   lecture_notes: {
-    bar: "bg-slate-700",
-    badge: "bg-slate-700 text-white border-slate-700",
-    hoverBorder: "hover:border-slate-400",
+    accent: "border-t-sky-500",
+    badge: "border-sky-200 bg-sky-50 text-sky-800",
+    hoverBorder: "hover:border-sky-300",
     hoverTitle: "group-hover:text-[#092B68]",
   },
   past_paper: {
-    bar: "bg-[#F5A000]",
-    badge: "bg-[#b45309] text-white border-[#b45309]",
-    hoverBorder: "hover:border-[#b45309]/50",
+    accent: "border-t-amber-400",
+    badge: "border-amber-200 bg-amber-50 text-amber-800",
+    hoverBorder: "hover:border-amber-300",
     hoverTitle: "group-hover:text-[#092B68]",
   },
   study_guide: {
-    bar: "bg-[#0f766e]",
-    badge: "bg-[#0f766e] text-white border-[#0f766e]",
-    hoverBorder: "hover:border-[#0f766e]/50",
+    accent: "border-t-emerald-500",
+    badge: "border-emerald-200 bg-emerald-50 text-emerald-800",
+    hoverBorder: "hover:border-emerald-300",
     hoverTitle: "group-hover:text-[#092B68]",
   },
   reference_book: {
-    bar: "bg-[#0f766e]",
-    badge: "bg-[#0f766e] text-white border-[#0f766e]",
-    hoverBorder: "hover:border-[#0f766e]/50",
+    accent: "border-t-emerald-500",
+    badge: "border-emerald-200 bg-emerald-50 text-emerald-800",
+    hoverBorder: "hover:border-emerald-300",
     hoverTitle: "group-hover:text-[#092B68]",
   },
   technical_project: {
-    bar: "bg-[#1d4ed8]",
-    badge: "bg-[#1d4ed8] text-white border-[#1d4ed8]",
-    hoverBorder: "hover:border-[#1d4ed8]/50",
+    accent: "border-t-blue-600",
+    badge: "border-blue-200 bg-blue-50 text-blue-800",
+    hoverBorder: "hover:border-blue-300",
     hoverTitle: "group-hover:text-[#092B68]",
   },
   research_project: {
-    bar: "bg-[#1d4ed8]",
-    badge: "bg-[#1d4ed8] text-white border-[#1d4ed8]",
-    hoverBorder: "hover:border-[#1d4ed8]/50",
+    accent: "border-t-rose-500",
+    badge: "border-rose-200 bg-rose-50 text-rose-800",
+    hoverBorder: "hover:border-rose-300",
     hoverTitle: "group-hover:text-[#092B68]",
   },
 };
 
 const DEFAULT_THEME = {
-  bar: "bg-slate-700",
-  badge: "bg-slate-700 text-white border-slate-700",
+  accent: "border-t-slate-500",
+  badge: "border-slate-200 bg-slate-50 text-slate-700",
   hoverBorder: "hover:border-slate-400",
   hoverTitle: "group-hover:text-slate-900",
 };
@@ -117,14 +117,14 @@ export function MarketplaceProjectCard({
 
   return (
     <article
-      className={`group flex flex-col justify-between rounded-xl border border-slate-200 bg-white shadow-xs hover:border-[#005ca8]/40 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 overflow-hidden ${className}`}
+      className={`group flex flex-col justify-between rounded-xl border border-slate-200 border-t-2 ${theme.accent} bg-white shadow-xs ${theme.hoverBorder} hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 overflow-hidden ${className}`}
     >
       <div className="flex flex-1 flex-col justify-between p-5">
         {/* Zone 1: Header (Category Pill + Rating or Format) */}
         <div>
           <div className="flex items-center justify-between gap-2 mb-4">
             <span
-              className={`inline-flex items-center rounded-lg bg-blue-50 px-2.5 py-1 text-[11px] font-semibold tracking-tight text-[#092B68] truncate`}
+              className={`inline-flex items-center rounded-md border px-2.5 py-1 text-[11px] font-semibold tracking-tight truncate ${theme.badge}`}
             >
               {badgeLabel}
             </span>
@@ -164,9 +164,8 @@ export function MarketplaceProjectCard({
             >
               {cardTitle}
             </h3>
-            <p className="mt-1.5 text-xs text-slate-500 truncate">
-              {subtitleLabel}
-              {reviewCount > 0 ? ` · ${formatLabel}` : ""}
+            <p className="mt-1.5 truncate text-xs text-slate-600">
+              {subtitleLabel} <span className="text-slate-400">·</span> {formatLabel}
             </p>
           </Link>
         </div>

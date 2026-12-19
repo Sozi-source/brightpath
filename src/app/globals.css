@@ -210,56 +210,29 @@ button, input, select, textarea { max-width: 100%; font: inherit; }
   letter-spacing: -0.004em;
 }
 
-/* Landing-page rhythm: the hero's clarity carries into every section. */
-.landing-page > main > section:nth-child(2) {
-  padding-block: 1.5rem;
+/* Landing-page rhythm: use semantic section hooks instead of fragile child selectors. */
+.landing-page .landing-scope-section,
+.landing-page .landing-workflow-section,
+.landing-page .landing-final-section {
   background: #f4f7fb;
 }
-.landing-page > main > section:nth-child(2) > div {
-  gap: 0.75rem;
+.landing-page .landing-scope-section > div,
+.landing-page .landing-workflow-section > div,
+.landing-page .landing-pathways-section > div {
+  min-width: 0;
 }
-.landing-page > main > section:nth-child(2) > div > div {
-  position: relative;
-  overflow: hidden;
-  border: 1px solid #e2e8f0;
-  border-radius: 0.75rem;
-  background: #fff;
-  padding: 1rem 1.25rem;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
-}
-.landing-page > main > section:nth-child(2) > div > div::before {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 0.25rem;
-  content: "";
-  background: #092B68;
-}
-.landing-page > main > section:nth-child(2) > div > div:nth-child(2)::before { background: #092B68; }
-.landing-page > main > section:nth-child(2) > div > div:nth-child(3)::before { background: #F5A000; }
-.landing-page > main > section:nth-child(2) > div > div:nth-child(4)::before { background: #092B68; }
-.landing-page > main > section:nth-child(3),
-.landing-page > main > section:nth-child(5) {
-  background: #f4f7fb;
-}
-.landing-page > main > section:nth-child(5) > div > div:first-child {
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-  text-align: center;
-}
-.landing-page > main > section:nth-child(5) h2 {
-  font-size: 1.75rem;
-}
-.landing-page > main > section:nth-child(3) > div > div > div,
-.landing-page > main > section:nth-child(4) > div > div > a,
-.landing-page > main > section:nth-child(5) > div > div > a {
+.landing-page .landing-scope-section a,
+.landing-page .landing-categories-section a,
+.landing-page .landing-workflow-section > div > div,
+.landing-page .landing-pathways-section a {
   border-color: #e2e8f0;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
 }
-.landing-page > main > section:nth-child(3) > div > div > div:hover,
-.landing-page > main > section:nth-child(4) > div > div > a:hover,
-.landing-page > main > section:nth-child(5) > div > div > a:hover {
-  border-color: #cbd5e1;
+.landing-page .landing-scope-section a:hover,
+.landing-page .landing-categories-section a:hover,
+.landing-page .landing-workflow-section > div > div:hover,
+.landing-page .landing-pathways-section a:hover {
+  border-color: #c7d2fe;
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
 }
 

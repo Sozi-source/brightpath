@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Layers, Search } from "lucide-react";
+import { ChevronRight, Layers, Search } from "lucide-react";
 import type { Project } from "@/types/database";
 import { formatBriefTitle, getMaterialTypeLabel } from "@/lib/marketplace";
 import { MarketplaceProjectCard } from "./MarketplaceProjectCard";
@@ -165,14 +165,25 @@ export function ProjectsCatalogClient({
 
   return (
     <section className="min-w-0 w-full overflow-x-hidden">
+      <nav
+        aria-label="Breadcrumb"
+        className="mb-3 flex w-fit items-center gap-1 rounded-lg border border-slate-200 bg-[#e8f1f8] p-1 text-[11px] font-semibold text-slate-700"
+      >
+        <Link href="/" className="rounded-md bg-white px-2.5 py-1 text-indigo-700 shadow-xs hover:text-indigo-800">
+          Home
+        </Link>
+        <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+        <span className="rounded-md px-2.5 py-1 text-slate-900">Resource Store</span>
+      </nav>
+
       {/* Enterprise Catalog Header */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
             Resource Store
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Verified plans, projects, and notes.
+          <p className="mt-1 text-sm text-slate-600">
+            Verified learning resources and project tools.
           </p>
         </div>
         <span className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-mono text-xs font-medium text-slate-700 tabular-nums">
@@ -185,7 +196,7 @@ export function ProjectsCatalogClient({
           event.preventDefault();
           applyFilters({ q: queryInput, page: 1 });
         }}
-        className="mb-5 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row"
+        className="mb-5 flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs sm:flex-row"
       >
         <label htmlFor="marketplace-search" className="sr-only">
           Search learning materials
@@ -197,7 +208,7 @@ export function ProjectsCatalogClient({
             name="q"
             value={queryInput}
             onChange={(event) => applyFilters({ q: event.target.value, page: 1 })}
-            placeholder="Search materials, subjects, or authors"
+            placeholder="Search this catalogue..."
             className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-[#092B68] focus:outline-none focus:ring-2 focus:ring-[#092B68]/15"
           />
         </div>
@@ -209,7 +220,7 @@ export function ProjectsCatalogClient({
           name="sort"
           value={sort}
           onChange={(event) => applyFilters({ sort: event.target.value, page: 1 })}
-          className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800"
+          className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 sm:w-44"
         >
           <option value="newest">Latest</option>
           <option value="rating">Top rated</option>
@@ -217,7 +228,7 @@ export function ProjectsCatalogClient({
           <option value="price_low">Price: low to high</option>
           <option value="price_high">Price: high to low</option>
         </select>
-        <button type="submit" className="h-10 rounded-lg bg-[#092B68] px-5 text-sm font-semibold text-white hover:bg-[#07204f] cursor-pointer whitespace-nowrap">
+        <button type="submit" className="h-10 rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white hover:bg-indigo-700 cursor-pointer whitespace-nowrap">
           Search
         </button>
         {isPublisher && (
@@ -245,18 +256,20 @@ export function ProjectsCatalogClient({
                 aria-pressed={isActive}
                 className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                   isActive
-                    ? "bg-[#092B68] text-white"
+                    ? "bg-indigo-600 text-white"
                     : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300"
                 }`}
               >
                 <span>{cat.label}</span>
-                <span
-                  className={`font-mono text-[11px] tabular-nums ${
-                    isActive ? "text-blue-200" : "text-slate-500"
-                  }`}
-                >
-                  {cat.count}
-                </span>
+                {cat.value && (
+                  <span
+                    className={`font-mono text-[11px] tabular-nums ${
+                      isActive ? "text-blue-200" : "text-slate-500"
+                    }`}
+                  >
+                    {cat.count}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -283,10 +296,10 @@ export function ProjectsCatalogClient({
                           {shelfProjects.length} available
                         </p>
                       </div>
-                      <button
+                            <button
                         type="button"
                         onClick={() => applyFilters({ type: category.value, category: "", page: 1 })}
-                        className="cursor-pointer text-xs font-semibold text-[#092B68] hover:underline transition-colors"
+                        className="cursor-pointer text-xs font-semibold text-indigo-700 hover:underline transition-colors"
                       >
                         See all <span aria-hidden="true">→</span>
                       </button>
@@ -326,7 +339,7 @@ export function ProjectsCatalogClient({
             <button
               type="button"
               onClick={() => applyFilters({ q: "", category: "", type: "", sort: "newest", page: 1 })}
-              className="cursor-pointer text-xs font-semibold text-[#092B68] hover:underline transition-colors"
+              className="cursor-pointer text-xs font-semibold text-indigo-700 hover:underline transition-colors"
             >
               Browse all
             </button>

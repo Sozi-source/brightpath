@@ -81,7 +81,7 @@ export function UnlockExportModal({ workspaceId, businessTitle }: UnlockExportMo
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-slate-900">Editable Microsoft Word (.docx) Copy:</strong> Standard TVET &amp; KMTC headings, margins, formal cover page, declaration, and financial tables.
+                    <strong className="text-slate-900">Editable Microsoft Word (.docx) Copy:</strong> Standard TVET headings, margins, formal cover page, declaration, and financial tables.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
@@ -99,7 +99,7 @@ export function UnlockExportModal({ workspaceId, businessTitle }: UnlockExportMo
                 <li className="flex items-start gap-2.5">
                   <ShieldCheck className="h-4 w-4 text-[#087f8c] shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-slate-900">TVET &amp; KMTC Ready:</strong> Formatted specifically for Kenyan TVET Colleges and KMTC guidelines.
+                    <strong className="text-slate-900">TVET Ready:</strong> Formatted specifically for Kenyan TVET colleges and guidelines.
                   </span>
                 </li>
               </ul>
