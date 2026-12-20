@@ -1076,3 +1076,273 @@ export async function adminSendPasswordResetEmail(
     };
   }
 }
+
+const MATERIAL_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ALLOWED_MATERIAL_EXTS = new Set(["pdf", "docx", "pptx"]);
+const ALLOWED_COVER_EXTS = new Set(["jpg", "jpeg", "png", "webp"]);
+const MAX_MATERIAL_BYTES = 50 * 1024 * 1024;
+const MAX_PREVIEW_BYTES = 15 * 1024 * 1024;
+const MAX_COVER_BYTES = 5 * 1024 * 1024;
+
+function getExt(fileName: string): string {
+  const parts = fileName.trim().toLowerCase().split(".");
+  return parts.length > 1 ? parts.pop() || "" : "";
+}
+
+function buildMaterialPaths(materialId: string, fileExt: string, coverExt?: string | null, hasPreview?: boolean) {
+  return {
+    filePath: `marketplace/materials/${materialId}/${materialId}.${fileExt}`,
+    previewPath: hasPreview ? `marketplace/previews/${materialId}/sample.pdf` : null,
+    coverPath: coverExt ? `marketplace/covers/${materialId}/cover.${coverExt}` : null,
+  };
+}
+
+export type PrepareMaterialUploadResult =
+  | {
+      success: true;
+      materialId: string;
+      filePath: string;
+      fileToken: string;
+      previewPath: string | null;
+      previewToken: string | null;
+      coverPath: string | null;
+      coverToken: string | null;
+    }
+  | { success: false; error: string };
+
+export type FinalizeMaterialUploadResult =
+  | { success: true; projectId: string; title: string; status: ContentStatus }
+  | { success: false; error: string };
+
+export async function prepareMarketplaceMaterialUploadAction(input: {
+  materialType: string;
+  fileName: string;
+  fileSizeBytes: number;
+  previewFileName?: string | null;
+  previewSizeBytes?: number | null;
+  coverFileName?: string | null;
+  coverSizeBytes?: number | null;
+}): Promise<PrepareMaterialUploadResult> {
+  try {
+    await verifyAdmin();
+
+    if (!isMarketplaceMaterialType(input.materialType)) {
+      return { success: false, error: "Invalid resource type." };
+    }
+    const fileExt = getExt(input.fileName);
+    if (!ALLOWED_MATERIAL_EXTS.has(fileExt)) {
+      return { success: false, error: "Supported formats: PDF, DOCX, PPTX." };
+    }
+    if (!Number.isFinite(input.fileSizeBytes) || input.fileSizeBytes <= 0) {
+      return { success: false, error: "Selected document is empty." };
+    }
+    if (input.fileSizeBytes > MAX_MATERIAL_BYTES) {
+      return { success: false, error: "Document exceeds the 50 MB limit." };
+    }
+
+    let hasPreview = false;
+    if (input.previewFileName) {
+      if (getExt(input.previewFileName) !== "pdf") {
+        return { success: false, error: "Sample preview must be a PDF." };
+      }
+      if (!input.previewSizeBytes || input.previewSizeBytes <= 0 || input.previewSizeBytes > MAX_PREVIEW_BYTES) {
+        return { success: false, error: "Preview PDF must be between 1 B and 15 MB." };
+      }
+      hasPreview = true;
+    }
+
+    let coverExt: string | null = null;
+    if (input.coverFileName) {
+      const ext = getExt(input.coverFileName);
+      if (!ALLOWED_COVER_EXTS.has(ext)) {
+        return { success: false, error: "Cover must be JPG, PNG, or WebP." };
+      }
+      if (!input.coverSizeBytes || input.coverSizeBytes <= 0 || input.coverSizeBytes > MAX_COVER_BYTES) {
+        return { success: false, error: "Cover image must be 5 MB or smaller." };
+      }
+      coverExt = ext;
+    }
+
+    const materialId = crypto.randomUUID();
+    const paths = buildMaterialPaths(materialId, fileExt, coverExt, hasPreview);
+    const adminClient = createAdminClient();
+    const bucket = adminClient.storage.from("project-files");
+
+    const fileSigned = await bucket.createSignedUploadUrl(paths.filePath, { upsert: false });
+    if (fileSigned.error || !fileSigned.data?.token) {
+      return { success: false, error: fileSigned.error?.message || "Could not prepare document upload." };
+    }
+
+    let previewToken: string | null = null;
+    if (paths.previewPath) {
+      const prevSigned = await bucket.createSignedUploadUrl(paths.previewPath, { upsert: false });
+      if (prevSigned.error || !prevSigned.data?.token) {
+        return { success: false, error: prevSigned.error?.message || "Could not prepare preview upload." };
+      }
+      previewToken = prevSigned.data.token;
+    }
+
+    let coverToken: string | null = null;
+    if (paths.coverPath) {
+      const covSigned = await bucket.createSignedUploadUrl(paths.coverPath, { upsert: false });
+      if (covSigned.error || !covSigned.data?.token) {
+        return { success: false, error: covSigned.error?.message || "Could not prepare cover upload." };
+      }
+      coverToken = covSigned.data.token;
+    }
+
+    return {
+      success: true,
+      materialId,
+      filePath: paths.filePath,
+      fileToken: fileSigned.data.token,
+      previewPath: paths.previewPath,
+      previewToken,
+      coverPath: paths.coverPath,
+      coverToken,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Could not prepare upload.",
+    };
+  }
+}
+
+export async function finalizeMarketplaceMaterialUploadAction(input: {
+  materialId: string;
+  fileName: string;
+  hasPreview?: boolean;
+  coverFileName?: string | null;
+  title: string;
+  description?: string;
+  category: string;
+  materialType: string;
+  priceKes: number;
+  originalPriceKes?: number | null;
+  status: string;
+}): Promise<FinalizeMaterialUploadResult> {
+  const adminClient = createAdminClient();
+  const cleanupPaths: string[] = [];
+
+  try {
+    const { user } = await verifyAdmin();
+
+    if (!MATERIAL_UUID_RE.test(input.materialId)) {
+      return { success: false, error: "Invalid upload reference." };
+    }
+    if (!isMarketplaceMaterialType(input.materialType)) {
+      return { success: false, error: "Invalid resource type." };
+    }
+
+    const title = input.title.trim().replace(/\s+/g, " ");
+    if (title.length < 3 || title.length > 200) {
+      return { success: false, error: "Title must be between 3 and 200 characters." };
+    }
+    const description = input.description?.trim() || null;
+    if (description && description.length > 5000) {
+      return { success: false, error: "Description must be 5,000 characters or fewer." };
+    }
+    const category = input.category.trim() || "General";
+    if (category.length > 100) {
+      return { success: false, error: "Category must be 100 characters or fewer." };
+    }
+
+    const priceKes = Number(input.priceKes);
+    if (!Number.isFinite(priceKes) || priceKes < 0 || priceKes > 1_000_000) {
+      return { success: false, error: "Enter a valid price between KES 0 and KES 1,000,000." };
+    }
+
+    let originalPriceKes: number | null = null;
+    if (input.originalPriceKes != null && Number.isFinite(input.originalPriceKes) && input.originalPriceKes > priceKes) {
+      originalPriceKes = Math.round(input.originalPriceKes);
+    }
+
+    const validStatuses: ContentStatus[] = ["published", "draft", "pending_review"];
+    if (!validStatuses.includes(input.status as ContentStatus)) {
+      return { success: false, error: "Invalid publication status." };
+    }
+
+    const fileExt = getExt(input.fileName);
+    if (!ALLOWED_MATERIAL_EXTS.has(fileExt)) {
+      return { success: false, error: "Supported formats: PDF, DOCX, PPTX." };
+    }
+
+    const coverExt = input.coverFileName ? getExt(input.coverFileName) : null;
+    if (coverExt && !ALLOWED_COVER_EXTS.has(coverExt)) {
+      return { success: false, error: "Cover must be JPG, PNG, or WebP." };
+    }
+
+    const paths = buildMaterialPaths(input.materialId, fileExt, coverExt, Boolean(input.hasPreview));
+    cleanupPaths.push(paths.filePath);
+    if (paths.previewPath) cleanupPaths.push(paths.previewPath);
+    if (paths.coverPath) cleanupPaths.push(paths.coverPath);
+
+    const bucket = adminClient.storage.from("project-files");
+    const { data: fileInfo, error: fileInfoErr } = await bucket.info(paths.filePath);
+    if (fileInfoErr || !fileInfo || Number(fileInfo.size || 0) <= 0 || Number(fileInfo.size || 0) > MAX_MATERIAL_BYTES) {
+      await bucket.remove(cleanupPaths);
+      return { success: false, error: "Uploaded document could not be verified." };
+    }
+
+    if (paths.previewPath) {
+      const { data: prevInfo } = await bucket.info(paths.previewPath);
+      if (!prevInfo || Number(prevInfo.size || 0) <= 0 || Number(prevInfo.size || 0) > MAX_PREVIEW_BYTES) {
+        await bucket.remove(cleanupPaths);
+        return { success: false, error: "Uploaded preview PDF could not be verified." };
+      }
+    }
+
+    if (paths.coverPath) {
+      const { data: covInfo } = await bucket.info(paths.coverPath);
+      if (!covInfo || Number(covInfo.size || 0) <= 0 || Number(covInfo.size || 0) > MAX_COVER_BYTES) {
+        await bucket.remove(cleanupPaths);
+        return { success: false, error: "Uploaded cover image could not be verified." };
+      }
+    }
+
+    const { data: created, error: insertErr } = await adminClient
+      .from("projects")
+      .insert({
+        id: input.materialId,
+        trainer_id: user.id,
+        title,
+        description,
+        category,
+        material_type: input.materialType,
+        price_kes: Math.round(priceKes),
+        original_price_kes: originalPriceKes,
+        file_path: paths.filePath,
+        preview_path: paths.previewPath,
+        cover_path: paths.coverPath,
+        status: input.status as ContentStatus,
+      })
+      .select("id, title, status")
+      .single();
+
+    if (insertErr || !created) {
+      await bucket.remove(cleanupPaths);
+      return { success: false, error: insertErr?.message || "Could not create listing." };
+    }
+
+    revalidatePath("/admin");
+    revalidatePath("/admin/upload");
+    revalidatePath("/projects");
+    revalidatePath("/learn");
+
+    return {
+      success: true,
+      projectId: created.id,
+      title: created.title,
+      status: created.status as ContentStatus,
+    };
+  } catch (err) {
+    if (cleanupPaths.length) {
+      await adminClient.storage.from("project-files").remove(cleanupPaths).catch(() => {});
+    }
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Could not save listing.",
+    };
+  }
+}

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -18,6 +19,7 @@ import {
   Layers,
   AlertCircle,
   Coins,
+  UploadCloud,
 } from "lucide-react";
 import type {
   Project,
@@ -121,9 +123,18 @@ export default async function AdminPage() {
           icon={Layers}
           compact
           headerRight={
-            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-              {projectsList.length} Total Plans
-            </span>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/admin/upload"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-semibold text-white shadow-xs transition hover:bg-indigo-700"
+              >
+                <UploadCloud className="h-3.5 w-3.5" />
+                <span>Upload Material</span>
+              </Link>
+              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                {projectsList.length} Total Plans
+              </span>
+            </div>
           }
         >
           <AdminProjectsManager

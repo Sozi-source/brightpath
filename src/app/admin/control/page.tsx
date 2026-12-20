@@ -8,6 +8,7 @@ import {
   Layers,
   Settings,
   ShieldCheck,
+  UploadCloud,
   Users,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -77,6 +78,7 @@ export default async function AdminControlPage() {
         <ContentCard title="Permissions & operations" icon={Settings} compact>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
+              { href: "/admin/upload", label: "Upload Material", detail: "Publish notes & past papers", Icon: UploadCloud },
               { href: "/admin/sources", label: "Source Library", detail: "Verify PDF references", Icon: FileText },
               { href: "/admin/users", label: "User Directory", detail: "Roles and account actions", Icon: Users },
               { href: "/admin/trainers", label: "Trainer Approvals", detail: "Review trainer access", Icon: ShieldCheck },
