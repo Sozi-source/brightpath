@@ -55,3 +55,7 @@ scripts/diag.mjs
 .env.clean
 .env.production
 .env.local
+
+# local reference PDFs and scratch files
+Research Reference/
+tmp/
