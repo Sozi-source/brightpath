@@ -274,7 +274,7 @@ export const RESEARCH_SECONDARY_SECTIONS: SectionDef[] = [
   // ==================== COVER, PRELIMINARY, REFERENCES & APPENDICES ====================
   {
     key: "prelim.abstract",
-    title: "Executive Synopsis / Abstract",
+    title: "Abstract",
     phase: "project",
     chapter: "preliminary",
     chapterTitle: "Preliminary Pages & Abstract",

@@ -374,7 +374,7 @@ export const BUSINESS_PLAN_SECTIONS: SectionDef[] = [
   // ==================== PRELIMINARY, REFERENCES & APPENDICES ====================
   {
     key: "prelim.executive_summary",
-    title: "Executive Summary / Synopsis",
+    title: "Executive Summary",
     phase: "project",
     chapter: "preliminary",
     chapterTitle: "Preliminary Pages & Executive Summary",

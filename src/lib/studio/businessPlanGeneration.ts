@@ -529,7 +529,7 @@ function reconcileExecutiveSummaryFinancials(content: string, baseline: string):
   if (financialBlocks.length < 2) return null;
 
   const contentBlocks = content.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
-  const headingBlock = contentBlocks.find((b) => /^#{1,4}\s/.test(b)) || "### EXECUTIVE SUMMARY / SYNOPSIS";
+  const headingBlock = contentBlocks.find((b) => /^#{1,4}\s/.test(b)) || "### EXECUTIVE SUMMARY";
   const narrativeBlocks = contentBlocks.filter(
     (b) =>
       !/^#{1,4}\s/.test(b) &&

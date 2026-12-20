@@ -437,8 +437,8 @@ function buildCompleteBusinessPlanRaw(rawSpecs: Partial<BusinessPlanSpecs>): Gen
 
   add(
     "prelim.executive_summary",
-    "Executive Summary / Synopsis",
-    `### EXECUTIVE SUMMARY / SYNOPSIS
+    "Executive Summary",
+    `### EXECUTIVE SUMMARY
 
 **${specs.businessName}** is a proposed nutrition enterprise in the **${specs.industrySector}** sector, situated in **${specs.townOrMarket}, ${specs.county}**. The enterprise will operate as a **${specs.formOfOwnership}** founded by **${specs.candidateName || "the promoter"}**, a trained professional holding a **${safeQualifications}**. The firm's mission is to deliver accessible, evidence-based nutritional products and services that address local dietary and health needs while establishing a viable, compliant commercial entity.
 

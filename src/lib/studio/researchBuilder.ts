@@ -201,7 +201,7 @@ function buildPrelims(
       `Results showed that ${summarySentence} Across the series, ${primary.indicator.shortLabel} recorded a mean of ${fmtVal(primary.stats.mean, primary.indicator.unit)}, peaking at ${fmtVal(primary.stats.maxValue, primary.indicator.unit)} in ${primary.stats.maxYear} and reaching its lowest level of ${fmtVal(primary.stats.minValue, primary.indicator.unit)} in ${primary.stats.minYear}.`,
       `The study concludes that sustained multi-sectoral nutrition and public health interventions remain essential to consolidate gains and address persistent sub-national disparities. It recommends strengthening routine nutrition surveillance, targeting county-level implementation, and conducting primary sub-county follow-up surveys.`,
     ].join("\n\n");
-    out.push(makeSection("prelim.abstract", "Executive Synopsis / Abstract", abstractText));
+    out.push(makeSection("prelim.abstract", "Abstract", abstractText));
   }
 
   // Keep references used in abstract? No, KNEC abstract has no references.

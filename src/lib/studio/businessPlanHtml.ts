@@ -183,14 +183,27 @@ function chapterLabel(group: string): string | null {
   return names[group] || null;
 }
 
-function sectionHtml(section: BusinessPlanDocxSection, index: number, firstInGroup = true, pageClass = "main-page"): string {
+function sectionHtml(section: BusinessPlanDocxSection, index: number, firstInGroup = true, pageClass = "main-page", documentKind: "business_plan" | "research" | "trade" = "business_plan"): string {
   const group = sectionGroup(section.title);
+  const displayTitle = group === "executive"
+    ? (documentKind === "business_plan" ? "Executive Summary" : "Abstract")
+    : section.title;
   const chapter = chapterLabel(group);
-  const clean = section.content.replace(/^\s*#{1,6}\s+[^\r\n]+\s*(?:\r?\n)?/, "");
+  let clean = section.content;
+  while (true) {
+    const match = clean.match(/^\s*#{1,6}\s+([^\r\n]+)\s*(?:\r?\n)?/);
+    if (!match) break;
+    const isDupExec = group === "executive" && /^(executive\s+summary|executive\s+synopsis|synopsis|abstract)\b/i.test(match[1].replace(/[*_]/g, "").trim());
+    if (isDupExec || clean === section.content) {
+      clean = clean.slice(match[0].length);
+      continue;
+    }
+    break;
+  }
   const heading = chapter
-    ? `${firstInGroup ? `<div class="chapter-heading"><span>CHAPTER ${chapter}</span><h1>${escapeHtml(chapterNames[group])}</h1></div>` : ""}<h2 class="subsection-heading">${escapeHtml(section.title)}</h2>`
-    : `<h1 class="front-heading">${escapeHtml(section.title.replace(/^\d+(?:\.\d+)*\s*/, ""))}</h1>`;
-  const isAppendix = group === "appendices" || /^appendix/i.test(section.title);
+    ? `${firstInGroup ? `<div class="chapter-heading"><span>CHAPTER ${chapter}</span><h1>${escapeHtml(chapterNames[group])}</h1></div>` : ""}<h2 class="subsection-heading">${escapeHtml(displayTitle)}</h2>`
+    : `<h1 class="front-heading">${escapeHtml(displayTitle.replace(/^\d+(?:\.\d+)*\s*/, ""))}</h1>`;
+  const isAppendix = group === "appendices" || /^appendix/i.test(displayTitle);
   const breakClass = (
     ["dedication", "declaration", "acknowledgements", "executive", "references"].includes(group) ||
     isAppendix ||
@@ -199,23 +212,24 @@ function sectionHtml(section: BusinessPlanDocxSection, index: number, firstInGro
   return `<section class="section ${pageClass} ${breakClass}" data-section="${index}">${heading}<div class="section-content">${markdown(clean)}</div></section>`;
 }
 
-function renderSections(sections: BusinessPlanDocxSection[], pageClass = "main-page"): string {
+function renderSections(sections: BusinessPlanDocxSection[], pageClass = "main-page", documentKind: "business_plan" | "research" | "trade" = "business_plan"): string {
   let previousGroup = "";
   return sections.map((section, index) => {
     const group = sectionGroup(section.title);
     const firstInGroup = group !== previousGroup;
     previousGroup = group;
-    return sectionHtml(section, index, firstInGroup, pageClass);
+    return sectionHtml(section, index, firstInGroup, pageClass, documentKind);
   }).join("\n");
 }
 
 export function createBusinessPlanHtml(params: BusinessPlanDocumentDetails): string {
+  const documentKind = params.documentKind || "business_plan";
   const sections = orderBusinessPlanSections(params.sections);
   const acronymEntries = getVerifiedBusinessPlanAbbreviations(sections);
   const acronymMarkup = acronymEntries.length
     ? `<table><thead><tr><th>Abbreviation</th><th>Meaning</th></tr></thead><tbody>${acronymEntries.map(([term, meaning]) => `<tr><td>${escapeHtml(term)}</td><td>${escapeHtml(meaning)}</td></tr>`).join("")}</tbody></table>`
     : "<p>No abbreviations or acronyms were identified in the supplied plan.</p>";
-  const tocEntries = computeBusinessPlanTocEntries(sections);
+  const tocEntries = computeBusinessPlanTocEntries(sections, documentKind);
   const toc = tocEntries
     .map(
       (entry) =>
@@ -231,7 +245,6 @@ export function createBusinessPlanHtml(params: BusinessPlanDocumentDetails): str
   const course = /^(?:certificate|diploma|craft|higher\s+diploma)\b/i.test(rawCourse)
     ? rawCourse
     : `${rawLevel} in ${rawCourse}`.trim();
-  const documentKind = params.documentKind || "business_plan";
   const coverVariant = resolveCoverVariant(
     `${params.candidate || ""}|${params.title}|${params.businessName || ""}|${params.institution || ""}|${documentKind}`,
     params.coverVariant
@@ -370,10 +383,10 @@ code { font-family: "Courier New", monospace; font-size: 10pt; }
 </style></head><body>
 ${coverHtml}
 <div class="page-break" style="page-break-after: always; break-after: page;"></div>
-${renderSections(front, "prelim-page")}
+${renderSections(front, "prelim-page", documentKind)}
 <section class="toc prelim-page page-start"><h1 class="front-heading">Table of Contents</h1><ul>${toc}</ul></section>
 <section class="section prelim-page page-start"><h1 class="front-heading">Abbreviations and Acronyms</h1>${acronymMarkup}</section>
-${renderSections(executive, "prelim-page")}
-${params.previewOnly ? "" : renderSections(body, "main-page")}
+${renderSections(executive, "prelim-page", documentKind)}
+${params.previewOnly ? "" : renderSections(body, "main-page", documentKind)}
 </body></html>`;
 }

@@ -1197,20 +1197,36 @@ function markdownToWord(
   return output.join("");
 }
 
+function canonicalSectionTitle(title: string, documentKind: DocumentKind = "business_plan"): string {
+  if (sectionGroup(title) === "executive") {
+    return documentKind === "business_plan" ? "Executive Summary" : "Abstract";
+  }
+  return title;
+}
+
 function removeDuplicateLeadHeading(content: string, sectionTitle: string): string {
-  const match = content.match(/^\s*#{1,6}\s+([^\r\n]+)(?:\r?\n)?/);
-  if (!match) return content;
   const normalize = (value: string) =>
     stripMarkdownMarkers(value).toLowerCase().replace(/[^a-z0-9]+/g, "");
-  const headingNumber = match[1].match(/^\s*(\d+(?:\.\d+)+)\b/)?.[1];
-  const titleNumber = sectionTitle.match(/^\s*(\d+(?:\.\d+)+)\b/)?.[1];
-  if (
-    normalize(match[1]) === normalize(sectionTitle) ||
-    (headingNumber && headingNumber === titleNumber)
-  ) {
-    return content.slice(match[0].length);
+  const isExecutive = sectionGroup(sectionTitle) === "executive";
+  let out = content;
+  // Strip repeated leading markdown headings (e.g. "### Executive Summary / Synopsis" + "#### EXECUTIVE SUMMARY")
+  while (true) {
+    const match = out.match(/^\s*#{1,6}\s+([^\r\n]+)(?:\r?\n)?/);
+    if (!match) break;
+    const headingNumber = match[1].match(/^\s*(\d+(?:\.\d+)+)\b/)?.[1];
+    const titleNumber = sectionTitle.match(/^\s*(\d+(?:\.\d+)+)\b/)?.[1];
+    const matchesExecutive = isExecutive && /^(executive\s+summary|executive\s+synopsis|synopsis|abstract)\b/i.test(stripMarkdownMarkers(match[1]).trim());
+    if (
+      normalize(match[1]) === normalize(sectionTitle) ||
+      matchesExecutive ||
+      (headingNumber && headingNumber === titleNumber)
+    ) {
+      out = out.slice(match[0].length);
+      continue;
+    }
+    break;
   }
-  return content;
+  return out;
 }
 
 function buildNumberingXml(maxOrderedNumId: number): string {
@@ -1226,9 +1242,10 @@ function buildNumberingXml(maxOrderedNumId: number): string {
 }
 
 export function computeBusinessPlanTocEntries(
-  rawSections: BusinessPlanDocxSection[]
+  rawSections: BusinessPlanDocxSection[],
+  documentKind: DocumentKind = "business_plan"
 ): TocComputedEntry[] {
-  return computeBusinessPlanLayout(rawSections).entries;
+  return computeBusinessPlanLayout(rawSections, documentKind).entries;
 }
 
 export interface BusinessPlanLayoutEstimate {
@@ -1297,11 +1314,12 @@ export function computeBusinessPlanLayout(
     if (group.startsWith("ch") && group !== previousGroup) {
       registerHeadingBookmark(tracker, chapterHeading(group, documentKind) || section.title.toUpperCase(), 0, 720);
     }
+    const displayTitle = canonicalSectionTitle(section.title, documentKind);
     const level: 0 | 1 = group.startsWith("ch") ? 1 : 0;
-    registerHeadingBookmark(tracker, section.title, level, 580);
+    registerHeadingBookmark(tracker, displayTitle, level, 580);
     markdownToWord(
-      removeDuplicateLeadHeading(section.content, section.title),
-      section.title,
+      removeDuplicateLeadHeading(section.content, displayTitle),
+      displayTitle,
       group.startsWith("ch"),
       tracker,
       allocate
@@ -1460,13 +1478,14 @@ export function createBusinessPlanDocx(params: {
         )
       );
     }
+    const displayTitle = canonicalSectionTitle(section.title, documentKind);
     const titleStyle = group.startsWith("ch") ? "Heading2" : "Heading1";
     const secLevel: 0 | 1 = group.startsWith("ch") ? 1 : 0;
-    const secBm = registerHeadingBookmark(tracker, section.title, secLevel, 580);
+    const secBm = registerHeadingBookmark(tracker, displayTitle, secLevel, 580);
     const headingParagraph = group.startsWith("ch")
-      ? paragraph(section.title, titleStyle, "", {}, secBm.id, secBm.name)
+      ? paragraph(displayTitle, titleStyle, "", {}, secBm.id, secBm.name)
       : centeredParagraph(
-          section.title.toUpperCase(),
+          displayTitle.toUpperCase(),
           titleStyle,
           {},
           '<w:spacing w:after="120" w:line="360" w:lineRule="auto"/>',
@@ -1476,8 +1495,8 @@ export function createBusinessPlanDocx(params: {
     content.push(
       headingParagraph,
       markdownToWord(
-        removeDuplicateLeadHeading(section.content, section.title),
-        section.title,
+        removeDuplicateLeadHeading(section.content, displayTitle),
+        displayTitle,
         group.startsWith("ch"),
         tracker,
         allocateOrderedListNumId

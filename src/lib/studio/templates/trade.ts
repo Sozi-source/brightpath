@@ -285,7 +285,7 @@ export const TRADE_FABRICATION_SECTIONS: SectionDef[] = [
   // ==================== PRELIMINARY, REFERENCES & APPENDICES ====================
   {
     key: "prelim.abstract",
-    title: "Executive Synopsis / Abstract",
+    title: "Abstract",
     phase: "project",
     chapter: "preliminary",
     chapterTitle: "Preliminary Pages & Abstract",
