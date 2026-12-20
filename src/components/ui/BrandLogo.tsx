@@ -6,9 +6,9 @@ interface BrandLogoProps {
 }
 
 const SIZE_CLASSES = {
-  sm: { mark: "h-9 w-9", name: "text-[18px]", descriptor: "text-[8px]", gap: "gap-2.5" },
-  md: { mark: "h-12 w-12", name: "text-[22px]", descriptor: "text-[9px]", gap: "gap-3" },
-  lg: { mark: "h-14 w-14", name: "text-[25px]", descriptor: "text-[10px]", gap: "gap-3.5" },
+  sm: { mark: "h-11 w-[50px]", name: "text-[15px]", descriptor: "text-[7px]", gap: "gap-2" },
+  md: { mark: "h-14 w-[64px]", name: "text-[18px]", descriptor: "text-[8px]", gap: "gap-2.5" },
+  lg: { mark: "h-16 w-[73px]", name: "text-[21px]", descriptor: "text-[9px]", gap: "gap-3" },
 } as const;
 
 export function BrandLogo({ size = "md", className = "" }: BrandLogoProps) {
@@ -21,19 +21,20 @@ export function BrandLogo({ size = "md", className = "" }: BrandLogoProps) {
       role="img"
     >
       <Image
-        src="/logo/brightpath-icon-512.png"
+        src="/logo/brightpath-mark.svg"
         alt=""
-        width={512}
-        height={512}
+        width={128}
+        height={112}
         className={`${styles.mark} shrink-0 object-contain`}
         priority
+        unoptimized
       />
 
       <span className="min-w-0 leading-none">
-        <span className={`block whitespace-nowrap font-semibold tracking-[-0.045em] text-[#092B68] ${styles.name}`}>
+        <span className={`block whitespace-nowrap font-semibold tracking-[-0.04em] text-[#092B68] ${styles.name}`}>
           Bright<span className="text-[#F5A000]">Path</span>
         </span>
-        <span className={`mt-1 block whitespace-nowrap font-semibold uppercase tracking-[0.18em] text-slate-500 ${styles.descriptor}`}>
+        <span className={`mt-0.5 block whitespace-nowrap font-semibold uppercase tracking-[0.16em] text-slate-500 ${styles.descriptor}`}>
           Learning Portal
         </span>
       </span>

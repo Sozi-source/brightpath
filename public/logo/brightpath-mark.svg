@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 112" fill="none" role="img" aria-label="BrightPath">
+  <defs>
+    <radialGradient id="bp-halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFE47A" stop-opacity="0.82" />
+      <stop offset="48%" stop-color="#FFC233" stop-opacity="0.30" />
+      <stop offset="100%" stop-color="#F5A000" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="bp-ray" x1="64" y1="62" x2="64" y2="6" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF0A8" />
+      <stop offset="50%" stop-color="#FFB81C" />
+      <stop offset="100%" stop-color="#E58900" />
+    </linearGradient>
+    <radialGradient id="bp-sun" cx="50%" cy="66%" r="68%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="45%" stop-color="#FFF3B0" />
+      <stop offset="100%" stop-color="#F5A000" />
+    </radialGradient>
+    <linearGradient id="bp-navy" x1="10" y1="54" x2="118" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A56C4" />
+      <stop offset="52%" stop-color="#092B68" />
+      <stop offset="100%" stop-color="#062052" />
+    </linearGradient>
+    <linearGradient id="bp-page-left" x1="64" y1="56" x2="14" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFDF0" />
+      <stop offset="42%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#EBF2FF" />
+    </linearGradient>
+    <linearGradient id="bp-page-right" x1="64" y1="56" x2="114" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFDF0" />
+      <stop offset="42%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#EBF2FF" />
+    </linearGradient>
+    <linearGradient id="bp-swoosh" x1="20" y1="102" x2="108" y2="102" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5A000" stop-opacity="0.15" />
+      <stop offset="28%" stop-color="#FFB81C" />
+      <stop offset="50%" stop-color="#FFE47A" />
+      <stop offset="72%" stop-color="#FFB81C" />
+      <stop offset="100%" stop-color="#F5A000" stop-opacity="0.15" />
+    </linearGradient>
+  </defs>
+
+  <!-- Soft luminous golden halo -->
+  <circle cx="64" cy="49" r="46" fill="url(#bp-halo)" />
+
+  <!-- Radiating sunburst rays (bold & legible down to 32px) -->
+  <g fill="url(#bp-ray)">
+    <path d="M64 4 L70 50 H58 Z" />
+    <path d="M82 9 L71.5 51.5 L62.5 48.5 Z" />
+    <path d="M46 9 L65.5 48.5 L56.5 51.5 Z" />
+    <path d="M99 19 L74 53.5 L66.5 47.5 Z" />
+    <path d="M29 19 L61.5 47.5 L54 53.5 Z" />
+    <path d="M113 33 L76.5 56 L71 48.5 Z" />
+    <path d="M15 33 L57 48.5 L51.5 56 Z" />
+    <path d="M121 50 L78.5 58.5 L75.5 51.5 Z" />
+    <path d="M7 50 L52.5 51.5 L49.5 58.5 Z" />
+  </g>
+
+  <!-- Radiant sun core emerging behind the open book -->
+  <circle cx="64" cy="57" r="22" fill="url(#bp-sun)" />
+
+  <!-- Large open book cover base (spans 92% of width) -->
+  <path
+    d="M5 60C20 57 43 60.5 64 76.5C85 60.5 108 57 123 60L123 95C103 89.5 81 93 64 103C47 93 25 89.5 5 95Z"
+    fill="url(#bp-navy)"
+    stroke="#092B68"
+    stroke-width="2"
+    stroke-linejoin="round"
+  />
+
+  <!-- Outer page sheet (left & right) -->
+  <path
+    d="M11 54.5C28.5 52 49 57.5 64 70.5L64 95.5C48.5 85.5 28.5 82.5 11 86.5Z"
+    fill="#F5F9FF"
+    stroke="#092B68"
+    stroke-width="2.6"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M117 54.5C99.5 52 79 57.5 64 70.5L64 95.5C79.5 85.5 99.5 82.5 117 86.5Z"
+    fill="#F5F9FF"
+    stroke="#092B68"
+    stroke-width="2.6"
+    stroke-linejoin="round"
+  />
+
+  <!-- Top illuminated open pages -->
+  <path
+    d="M16 45C32.5 43.5 51 50 64 65L64 89.5C49.5 79 31.5 75.5 16 78.5Z"
+    fill="url(#bp-page-left)"
+    stroke="#092B68"
+    stroke-width="2.8"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M112 45C95.5 43.5 77 50 64 65L64 89.5C78.5 79 96.5 75.5 112 78.5Z"
+    fill="url(#bp-page-right)"
+    stroke="#092B68"
+    stroke-width="2.8"
+    stroke-linejoin="round"
+  />
+
+  <!-- Golden rim light reflected along inner top page edges -->
+  <path
+    d="M22 48.5C36.5 47.5 51.5 53.5 63.2 66"
+    stroke="#FFC233"
+    stroke-width="2.8"
+    stroke-linecap="round"
+  />
+  <path
+    d="M106 48.5C91.5 47.5 76.5 53.5 64.8 66"
+    stroke="#FFC233"
+    stroke-width="2.8"
+    stroke-linecap="round"
+  />
+
+  <!-- Center spine crease -->
+  <line x1="64" y1="64.5" x2="64" y2="96.5" stroke="#092B68" stroke-width="3" stroke-linecap="round" />
+
+  <!-- Subtle luminous golden arc underlining the open book -->
+  <path
+    d="M20 101C36 96.5 51 98 64 106.5C77 98 92 96.5 108 101C92 100.5 77 103.5 64 110.5C51 103.5 36 100.5 20 101Z"
+    fill="url(#bp-swoosh)"
+  />
+</svg>
