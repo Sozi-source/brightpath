@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getServerDbClient } from "@/lib/supabase/admin";
 import { AppShell } from "@/components/layout/AppShell";
 import { ResearchDesk } from "@/components/research/ResearchDesk";
+import { RESEARCH_SOURCE_LIST_COLUMNS } from "@/lib/researchSources";
 import type { ProjectWorkspace, ResearchSource, UserProfile } from "@/types/database";
 
 interface ResearchDeskPageProps { params: Promise<{ id: string }> }
@@ -25,8 +26,8 @@ export default async function WorkspaceResearchDeskPage({ params }: ResearchDesk
   if (!workspace || (workspace.student_id !== user.id && workspace.supervisor_id !== user.id && profile?.role !== "admin")) notFound();
 
   const [{ data: globalSources }, { data: workspaceSources }] = await Promise.all([
-    db.from("research_sources").select("*").eq("scope", "global").eq("status", "verified").order("created_at", { ascending: false }),
-    db.from("research_sources").select("*").eq("workspace_id", workspaceId).order("created_at", { ascending: false }),
+    db.from("research_sources").select(RESEARCH_SOURCE_LIST_COLUMNS).eq("scope", "global").eq("status", "verified").order("created_at", { ascending: false }),
+    db.from("research_sources").select(RESEARCH_SOURCE_LIST_COLUMNS).eq("workspace_id", workspaceId).order("created_at", { ascending: false }),
   ]);
   const sources = [...(globalSources || []), ...(workspaceSources || [])] as unknown as ResearchSource[];
   const profileInstitution = (profile?.institutions as unknown as { name?: string } | null)?.name || "TVET Project Studio";

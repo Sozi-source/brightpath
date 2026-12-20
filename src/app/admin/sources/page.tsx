@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getServerDbClient } from "@/lib/supabase/admin";
 import { AppShell } from "@/components/layout/AppShell";
 import { ResearchDesk } from "@/components/research/ResearchDesk";
+import { RESEARCH_SOURCE_LIST_COLUMNS } from "@/lib/researchSources";
 import type { ResearchSource, UserProfile } from "@/types/database";
 
 export default async function AdminSourcesPage() {
@@ -15,7 +16,7 @@ export default async function AdminSourcesPage() {
   const db = getServerDbClient(supabase);
   const [{ data: profileData }, { data: sourcesData }] = await Promise.all([
     db.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-    db.from("research_sources").select("*").order("created_at", { ascending: false }).limit(250),
+    db.from("research_sources").select(RESEARCH_SOURCE_LIST_COLUMNS).order("created_at", { ascending: false }).limit(250),
   ]);
   const profile = profileData as unknown as UserProfile | null;
   if (profile?.role !== "admin") redirect("/studio");

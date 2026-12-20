@@ -5,16 +5,40 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient, getServerDbClient } from "@/lib/supabase/admin";
 import { extractPdfTextWithGemini, generateJson, type BusinessPlanAIProvider } from "@/lib/studio/businessPlanGeneration";
 import {
+  buildResearchStoragePath,
   chunkResearchText,
+  isValidResearchSourceId,
+  maxResearchPdfBytes,
   rankResearchChunks,
   RESEARCH_SOURCE_BUCKET,
+  RESEARCH_SOURCE_MAX_TEXT_CHARS,
+  RESEARCH_SOURCE_OCR_MAX_BYTES,
   STUDENT_RESEARCH_TOTAL_LIMIT_BYTES,
   validateResearchPdf,
+  validateResearchPdfMetadata,
+  type ResearchSourceChunkDraft,
 } from "@/lib/researchSources";
-import type { ResearchSourceOrigin } from "@/types/database";
+import type { ResearchSourceExtractionStatus, ResearchSourceOrigin, ResearchSourceScope } from "@/types/database";
 
 export type ResearchActionResult =
-  | { success: true; message?: string; answer?: string; citations?: ResearchCitation[] }
+  | {
+      success: true;
+      message?: string;
+      answer?: string;
+      citations?: ResearchCitation[];
+      sourceId?: string;
+      extractionStatus?: ResearchSourceExtractionStatus;
+      needsOcr?: boolean;
+    }
+  | { success: false; error: string };
+
+export type PrepareResearchUploadResult =
+  | {
+      success: true;
+      sourceId: string;
+      storagePath: string;
+      token: string;
+    }
   | { success: false; error: string };
 
 export interface ResearchCitation {
@@ -26,9 +50,76 @@ export interface ResearchCitation {
   status: string;
 }
 
+const CHUNK_INSERT_BATCH_SIZE = 100;
+
 function cleanTitle(value: string, fallback: string) {
   const title = value.trim().replace(/\s+/g, " ");
   return (title || fallback).slice(0, 180);
+}
+
+function originForRole(role: string): ResearchSourceOrigin {
+  return role === "admin" ? "admin" : role === "supervisor" ? "supervisor" : "student";
+}
+
+function revalidateSourcePaths(workspaceId: string | null) {
+  if (workspaceId) revalidatePath(`/studio/${workspaceId}/research`);
+  revalidatePath("/admin/sources");
+}
+
+async function checkStudentQuota(
+  admin: ReturnType<typeof createAdminClient>,
+  workspaceId: string,
+  userId: string,
+  additionalBytes: number
+) {
+  const { data: existing } = await admin
+    .from("research_sources")
+    .select("size_bytes")
+    .eq("workspace_id", workspaceId)
+    .eq("uploaded_by", userId);
+  const totalBytes = (existing || []).reduce((sum, row) => sum + Number(row.size_bytes || 0), 0);
+  if (totalBytes + additionalBytes > STUDENT_RESEARCH_TOTAL_LIMIT_BYTES) {
+    return "Your workspace source limit is 50 MB. Remove an older source before adding this PDF.";
+  }
+  return null;
+}
+
+async function insertResearchChunks(
+  admin: ReturnType<typeof createAdminClient>,
+  sourceId: string,
+  chunks: ResearchSourceChunkDraft[]
+): Promise<{ error: string | null }> {
+  for (let start = 0; start < chunks.length; start += CHUNK_INSERT_BATCH_SIZE) {
+    const batch = chunks.slice(start, start + CHUNK_INSERT_BATCH_SIZE).map((chunk) => ({
+      source_id: sourceId,
+      chunk_index: chunk.chunkIndex,
+      page_number: chunk.pageNumber,
+      content: chunk.content,
+    }));
+    const { error } = await admin.from("research_source_chunks").insert(batch);
+    if (error) return { error: error.message || "Failed to index source text." };
+  }
+  return { error: null };
+}
+
+async function verifyUploadedPdfMagicBytes(
+  admin: ReturnType<typeof createAdminClient>,
+  storagePath: string
+): Promise<boolean> {
+  const { data: signed, error } = await admin.storage.from(RESEARCH_SOURCE_BUCKET).createSignedUrl(storagePath, 60);
+  if (error || !signed?.signedUrl) return true;
+  try {
+    const response = await fetch(signed.signedUrl, {
+      headers: { Range: "bytes=0-4" },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok && response.status !== 206) return true;
+    const head = new Uint8Array(await response.arrayBuffer());
+    if (head.length < 5) return false;
+    return new TextDecoder("ascii").decode(head.subarray(0, 5)) === "%PDF-";
+  } catch {
+    return true;
+  }
 }
 
 async function getActor() {
@@ -54,12 +145,268 @@ async function assertWorkspaceAccess(workspaceId: string, userId: string, role: 
   return workspace;
 }
 
+export async function prepareResearchSourceUploadAction(input: {
+  fileName: string;
+  mimeType?: string;
+  sizeBytes: number;
+  pageCount?: number | null;
+  scope: ResearchSourceScope;
+  workspaceId?: string | null;
+}): Promise<PrepareResearchUploadResult> {
+  try {
+    const { user, profile } = await getActor();
+    const scope: ResearchSourceScope = input.scope === "global" ? "global" : "workspace";
+    const workspaceId = input.workspaceId?.trim() || null;
+
+    if (scope === "global" && profile.role !== "admin") {
+      return { success: false, error: "Only administrators can publish institution-wide sources." };
+    }
+    if (scope === "workspace" && !workspaceId) {
+      return { success: false, error: "Choose a workspace for this source." };
+    }
+    if (workspaceId) {
+      await assertWorkspaceAccess(workspaceId, user.id, profile.role);
+    }
+
+    const origin = originForRole(profile.role);
+    const validated = validateResearchPdfMetadata(
+      { name: input.fileName, type: input.mimeType, sizeBytes: input.sizeBytes, pageCount: input.pageCount },
+      origin
+    );
+    const admin = createAdminClient();
+
+    if (origin === "student" && workspaceId) {
+      const quotaError = await checkStudentQuota(admin, workspaceId, user.id, validated.sizeBytes);
+      if (quotaError) return { success: false, error: quotaError };
+    }
+
+    const sourceId = crypto.randomUUID();
+    const storagePath = buildResearchStoragePath(scope, workspaceId, sourceId);
+    const { data, error } = await admin.storage
+      .from(RESEARCH_SOURCE_BUCKET)
+      .createSignedUploadUrl(storagePath, { upsert: false });
+    if (error || !data?.token) {
+      return { success: false, error: error?.message || "Could not prepare upload." };
+    }
+
+    return { success: true, sourceId, storagePath, token: data.token };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Could not prepare upload." };
+  }
+}
+
+export async function finalizeResearchSourceUploadAction(input: {
+  sourceId: string;
+  fileName: string;
+  title?: string;
+  scope: ResearchSourceScope;
+  workspaceId?: string | null;
+  pageCount?: number | null;
+  extractedText?: string;
+}): Promise<ResearchActionResult> {
+  try {
+    const { user, profile } = await getActor();
+    const scope: ResearchSourceScope = input.scope === "global" ? "global" : "workspace";
+    const workspaceId = scope === "workspace" ? input.workspaceId?.trim() || null : null;
+
+    if (!isValidResearchSourceId(input.sourceId)) {
+      return { success: false, error: "Invalid upload reference." };
+    }
+    if (scope === "global" && profile.role !== "admin") {
+      return { success: false, error: "Only administrators can publish institution-wide sources." };
+    }
+    if (scope === "workspace" && !workspaceId) {
+      return { success: false, error: "Choose a workspace for this source." };
+    }
+
+    const workspace = workspaceId ? await assertWorkspaceAccess(workspaceId, user.id, profile.role) : null;
+    const origin = originForRole(profile.role);
+    const storagePath = buildResearchStoragePath(scope, workspaceId, input.sourceId);
+    const admin = createAdminClient();
+
+    const { data: fileInfo, error: infoError } = await admin.storage.from(RESEARCH_SOURCE_BUCKET).info(storagePath);
+    if (infoError || !fileInfo) {
+      return { success: false, error: "Uploaded file could not be verified in storage." };
+    }
+
+    const actualSize = Number(fileInfo.size || 0);
+    const maxBytes = maxResearchPdfBytes(origin);
+    if (actualSize <= 0 || actualSize > maxBytes) {
+      await admin.storage.from(RESEARCH_SOURCE_BUCKET).remove([storagePath]);
+      return {
+        success: false,
+        error: actualSize <= 0
+          ? "The uploaded PDF is empty."
+          : `This PDF exceeds the ${Math.round(maxBytes / 1024 / 1024)} MB ${origin} upload limit.`,
+      };
+    }
+
+    if (origin === "student" && workspaceId) {
+      const quotaError = await checkStudentQuota(admin, workspaceId, user.id, actualSize);
+      if (quotaError) {
+        await admin.storage.from(RESEARCH_SOURCE_BUCKET).remove([storagePath]);
+        return { success: false, error: quotaError };
+      }
+    }
+
+    const isPdf = await verifyUploadedPdfMagicBytes(admin, storagePath);
+    if (!isPdf) {
+      await admin.storage.from(RESEARCH_SOURCE_BUCKET).remove([storagePath]);
+      return { success: false, error: "This file is not a valid PDF." };
+    }
+
+    const validatedMeta = validateResearchPdfMetadata(
+      { name: input.fileName, type: "application/pdf", sizeBytes: actualSize, pageCount: input.pageCount },
+      origin
+    );
+    const normalizedText = (input.extractedText || "").slice(0, RESEARCH_SOURCE_MAX_TEXT_CHARS).trim();
+    const chunks = chunkResearchText(normalizedText);
+    const status = profile.role === "student" ? "pending_review" : "verified";
+    let extractionStatus: ResearchSourceExtractionStatus = chunks.length ? "ready" : "pending";
+    let extractionError: string | null = null;
+
+    const { error: insertError } = await admin.from("research_sources").insert({
+      id: input.sourceId,
+      workspace_id: workspaceId,
+      institution_id: workspace?.institution_id || profile.institution_id || null,
+      uploaded_by: user.id,
+      scope,
+      origin,
+      status,
+      extraction_status: extractionStatus,
+      title: cleanTitle(input.title || "", validatedMeta.fileName.replace(/\.pdf$/i, "")),
+      file_name: validatedMeta.fileName,
+      storage_path: storagePath,
+      mime_type: "application/pdf",
+      size_bytes: validatedMeta.sizeBytes,
+      page_count: validatedMeta.pageCount,
+      extracted_text: normalizedText || null,
+    });
+    if (insertError) {
+      await admin.storage.from(RESEARCH_SOURCE_BUCKET).remove([storagePath]);
+      return { success: false, error: insertError.message || "Could not register this source." };
+    }
+
+    if (chunks.length) {
+      const chunkResult = await insertResearchChunks(admin, input.sourceId, chunks);
+      if (chunkResult.error) {
+        extractionStatus = "failed";
+        extractionError = chunkResult.error.slice(0, 500);
+        await admin.from("research_sources").update({
+          extraction_status: "failed",
+          extraction_error: extractionError,
+          updated_at: new Date().toISOString(),
+        }).eq("id", input.sourceId);
+      }
+    }
+
+    revalidateSourcePaths(workspaceId);
+    return {
+      success: true,
+      sourceId: input.sourceId,
+      extractionStatus,
+      needsOcr: !chunks.length,
+      message: extractionStatus === "ready"
+        ? profile.role === "student"
+          ? "Source uploaded and indexed. Awaiting supervisor verification for final citation use."
+          : "Source uploaded, indexed, and marked verified."
+        : extractionStatus === "failed"
+          ? "Source uploaded, but text indexing failed. Use Retry to re-index."
+          : "Source uploaded. Extracting text from scanned PDF...",
+    };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Could not finalize this upload." };
+  }
+}
+
+export async function extractResearchSourceOcrAction(sourceId: string): Promise<ResearchActionResult> {
+  try {
+    const { user, profile } = await getActor();
+    if (!sourceId || !isValidResearchSourceId(sourceId)) {
+      return { success: false, error: "Invalid source." };
+    }
+    const admin = createAdminClient();
+    const { data: source } = await admin
+      .from("research_sources")
+      .select("id, workspace_id, uploaded_by, storage_path, size_bytes, extraction_status, extracted_text")
+      .eq("id", sourceId)
+      .maybeSingle();
+    if (!source) return { success: false, error: "Source not found." };
+
+    let allowed = profile.role === "admin" || source.uploaded_by === user.id;
+    if (!allowed && source.workspace_id) {
+      await assertWorkspaceAccess(source.workspace_id, user.id, profile.role);
+      allowed = true;
+    }
+    if (!allowed) return { success: false, error: "You cannot extract text for this source." };
+    if (source.extraction_status === "ready") {
+      return { success: true, sourceId, extractionStatus: "ready", message: "Source is already searchable." };
+    }
+
+    // Fast path: if text was already stored from an earlier run, just re-index chunks.
+    const existingText = typeof source.extracted_text === "string" ? source.extracted_text.trim() : "";
+    let extractedText = existingText;
+    let extractionError = "";
+
+    if (!extractedText) {
+      if (Number(source.size_bytes || 0) > RESEARCH_SOURCE_OCR_MAX_BYTES) {
+        extractionError = "This scanned PDF exceeds the 14 MB automatic OCR limit. Upload a text-selectable PDF instead.";
+      } else {
+        const { data: blob, error: downloadError } = await admin.storage
+          .from(RESEARCH_SOURCE_BUCKET)
+          .download(source.storage_path);
+        if (downloadError || !blob) {
+          extractionError = downloadError?.message || "Could not load stored PDF for text extraction.";
+        } else {
+          try {
+            const buffer = Buffer.from(await blob.arrayBuffer());
+            extractedText = (await extractPdfTextWithGemini(buffer.toString("base64"), { timeoutMs: 25000, maxModels: 2 })) || "";
+            if (!extractedText.trim()) {
+              extractionError = "No readable text was extracted from this scanned PDF.";
+            }
+          } catch (error) {
+            extractionError = error instanceof Error ? error.message.slice(0, 500) : "PDF extraction failed.";
+          }
+        }
+      }
+    }
+
+    const chunks = chunkResearchText(extractedText);
+    let extractionStatus: ResearchSourceExtractionStatus = chunks.length ? "ready" : "failed";
+
+    if (chunks.length) {
+      await admin.from("research_source_chunks").delete().eq("source_id", sourceId);
+      const chunkResult = await insertResearchChunks(admin, sourceId, chunks);
+      if (chunkResult.error) {
+        extractionStatus = "failed";
+        extractionError = chunkResult.error.slice(0, 500);
+      }
+    }
+
+    await admin.from("research_sources").update({
+      extraction_status: extractionStatus,
+      extracted_text: extractedText ? extractedText.slice(0, RESEARCH_SOURCE_MAX_TEXT_CHARS) : null,
+      extraction_error: extractionStatus === "ready" ? null : (extractionError || "No readable text found.").slice(0, 500),
+      updated_at: new Date().toISOString(),
+    }).eq("id", sourceId);
+
+    revalidateSourcePaths(source.workspace_id);
+    if (extractionStatus === "ready") {
+      return { success: true, sourceId, extractionStatus, message: "Text extracted and source is now searchable." };
+    }
+    return { success: false, error: extractionError || "Could not extract readable text from this PDF." };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Could not extract source text." };
+  }
+}
+
 export async function uploadResearchSourceAction(formData: FormData): Promise<ResearchActionResult> {
   try {
     const { user, profile } = await getActor();
     const workspaceId = formData.get("workspaceId")?.toString().trim() || null;
-    const scope = formData.get("scope")?.toString() === "global" ? "global" : "workspace";
+    const scope: ResearchSourceScope = formData.get("scope")?.toString() === "global" ? "global" : "workspace";
     const requestedTitle = formData.get("title")?.toString() || "";
+    const providedText = formData.get("extractedText")?.toString() || "";
     const upload = formData.get("file");
     if (!upload || typeof upload !== "object" || !("arrayBuffer" in upload) || !(upload as File).size) {
       return { success: false, error: "Choose a PDF reference first." };
@@ -72,33 +419,30 @@ export async function uploadResearchSourceAction(formData: FormData): Promise<Re
     }
 
     const workspace = workspaceId ? await assertWorkspaceAccess(workspaceId, user.id, profile.role) : null;
-    const origin: ResearchSourceOrigin = profile.role === "admin" ? "admin" : profile.role === "supervisor" ? "supervisor" : "student";
+    const origin = originForRole(profile.role);
     const file = upload as File;
     const buffer = Buffer.from(await file.arrayBuffer());
     const validated = validateResearchPdf({ name: file.name, type: file.type, size: file.size, buffer }, origin);
     const admin = createAdminClient();
 
     if (origin === "student" && workspaceId) {
-      const { data: existing } = await admin
-        .from("research_sources")
-        .select("size_bytes")
-        .eq("workspace_id", workspaceId)
-        .eq("uploaded_by", user.id);
-      const totalBytes = (existing || []).reduce((sum, row) => sum + Number(row.size_bytes || 0), 0);
-      if (totalBytes + validated.sizeBytes > STUDENT_RESEARCH_TOTAL_LIMIT_BYTES) {
-        return { success: false, error: "Your workspace source limit is 50 MB. Remove an older source before adding this PDF." };
-      }
+      const quotaError = await checkStudentQuota(admin, workspaceId, user.id, validated.sizeBytes);
+      if (quotaError) return { success: false, error: quotaError };
     }
 
     const sourceId = crypto.randomUUID();
-    const storagePath = `${scope}/${workspaceId || "institution"}/${sourceId}.pdf`;
+    const storagePath = buildResearchStoragePath(scope, workspaceId, sourceId);
     const { error: uploadError } = await admin.storage.from(RESEARCH_SOURCE_BUCKET).upload(storagePath, buffer, {
       contentType: "application/pdf",
       upsert: false,
     });
     if (uploadError) return { success: false, error: uploadError.message || "Could not store this PDF." };
 
+    const normalizedText = providedText.slice(0, RESEARCH_SOURCE_MAX_TEXT_CHARS).trim();
+    const chunks = chunkResearchText(normalizedText);
     const status = profile.role === "student" ? "pending_review" : "verified";
+    let extractionStatus: ResearchSourceExtractionStatus = chunks.length ? "ready" : "pending";
+
     const { error: insertError } = await admin.from("research_sources").insert({
       id: sourceId,
       workspace_id: workspaceId,
@@ -107,47 +451,38 @@ export async function uploadResearchSourceAction(formData: FormData): Promise<Re
       scope,
       origin,
       status,
-      extraction_status: "pending",
+      extraction_status: extractionStatus,
       title: cleanTitle(requestedTitle, file.name.replace(/\.pdf$/i, "")),
       file_name: file.name.slice(0, 240),
       storage_path: storagePath,
       mime_type: "application/pdf",
       size_bytes: validated.sizeBytes,
       page_count: validated.pageCount,
+      extracted_text: normalizedText || null,
     });
     if (insertError) {
       await admin.storage.from(RESEARCH_SOURCE_BUCKET).remove([storagePath]);
       return { success: false, error: insertError.message || "Could not register this source." };
     }
 
-    let extractedText = "";
-    let extractionError = "";
-    try {
-      extractedText = (await extractPdfTextWithGemini(buffer.toString("base64"))) || "";
-      if (!extractedText.trim()) extractionError = "No readable text was extracted. The PDF can remain stored, but the Research Desk cannot search it yet.";
-    } catch (error) {
-      extractionError = error instanceof Error ? error.message.slice(0, 500) : "PDF extraction failed.";
-    }
-
-    const chunks = chunkResearchText(extractedText);
-    await admin.from("research_sources").update({
-      extraction_status: chunks.length ? "ready" : "failed",
-      extracted_text: extractedText || null,
-      extraction_error: extractionError || null,
-      updated_at: new Date().toISOString(),
-    }).eq("id", sourceId);
     if (chunks.length) {
-      await admin.from("research_source_chunks").insert(chunks.map((chunk) => ({
-        source_id: sourceId,
-        chunk_index: chunk.chunkIndex,
-        page_number: chunk.pageNumber,
-        content: chunk.content,
-      })));
+      const chunkResult = await insertResearchChunks(admin, sourceId, chunks);
+      if (chunkResult.error) {
+        extractionStatus = "failed";
+        await admin.from("research_sources").update({
+          extraction_status: "failed",
+          extraction_error: chunkResult.error.slice(0, 500),
+          updated_at: new Date().toISOString(),
+        }).eq("id", sourceId);
+      }
     }
 
-    revalidatePath(workspaceId ? `/studio/${workspaceId}/research` : "/admin/sources");
+    revalidateSourcePaths(workspaceId);
     return {
       success: true,
+      sourceId,
+      extractionStatus,
+      needsOcr: !chunks.length,
       message: profile.role === "student"
         ? "Source uploaded. It is available for your notes and awaiting supervisor verification for final citation use."
         : "Source uploaded and marked verified for the permitted audience.",

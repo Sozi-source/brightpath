@@ -249,14 +249,19 @@ async function callGroq(
   throw new Error(`Groq request failed: ${(lastError || "Rate-limit or network error").slice(0, 300)}`);
 }
 
-export async function extractPdfTextWithGemini(base64Pdf: string): Promise<string | null> {
+export async function extractPdfTextWithGemini(
+  base64Pdf: string,
+  options: { timeoutMs?: number; maxModels?: number } = {}
+): Promise<string | null> {
   const apiKey = normalizeApiKey(process.env.GEMINI_API_KEY);
   if (!hasConfiguredApiKey(apiKey) || !base64Pdf) return null;
 
   const configuredModel = process.env.GEMINI_MODEL?.trim();
-  const models = configuredModel
+  const allModels = configuredModel
     ? [configuredModel, ...GEMINI_MODELS.filter((model) => model !== configuredModel)]
     : GEMINI_MODELS;
+  const models = options.maxModels ? allModels.slice(0, options.maxModels) : allModels;
+  const timeoutMs = options.timeoutMs ?? 45000;
 
   const instruction = [
     "Extract all readable text from this uploaded student draft PDF verbatim into clean Markdown.",
@@ -286,10 +291,15 @@ export async function extractPdfTextWithGemini(base64Pdf: string): Promise<strin
               maxOutputTokens: 8192,
             },
           }),
-          signal: AbortSignal.timeout(45000),
+          signal: AbortSignal.timeout(timeoutMs),
         }
       );
-      if (!response.ok) continue;
+      if (!response.ok) {
+        if (response.status === 400 || response.status === 401 || response.status === 403 || response.status === 413) {
+          break;
+        }
+        continue;
+      }
       const data = (await response.json()) as Record<string, unknown>;
       const extracted = readGeminiText(data);
       if (extracted) return extracted;

@@ -1,14 +1,19 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { CheckCircle2, FileText, Loader2, Search, ShieldCheck, UploadCloud, XCircle } from "lucide-react";
-import type { ResearchSource } from "@/types/database";
-import { formatResearchSourceStatus, sourceScopeLabel } from "@/lib/researchSources";
+import { useRouter } from "next/navigation";
+import { CheckCircle2, FileText, Loader2, RefreshCw, Search, ShieldCheck, UploadCloud, XCircle } from "lucide-react";
+import type { ResearchSource, ResearchSourceOrigin } from "@/types/database";
+import { formatResearchSourceStatus, RESEARCH_SOURCE_BUCKET, sourceScopeLabel } from "@/lib/researchSources";
+import { inspectAndExtractPdfClient } from "@/lib/researchPdfClient";
+import { createClient } from "@/lib/supabase/client";
 import {
   askResearchDeskAction,
   deleteResearchSourceAction,
+  extractResearchSourceOcrAction,
+  finalizeResearchSourceUploadAction,
+  prepareResearchSourceUploadAction,
   reviewResearchSourceAction,
-  uploadResearchSourceAction,
   type ResearchActionResult,
   type ResearchCitation,
 } from "@/app/research/actions";
@@ -35,7 +40,11 @@ function messageFrom(result: ResearchActionResult) {
 }
 
 export function ResearchDesk({ workspaceId, sources, role, userId, title = "Research Desk", allowGlobalUpload = false }: ResearchDeskProps) {
+  const router = useRouter();
   const [busy, startTransition] = useTransition();
+  const [uploading, setUploading] = useState(false);
+  const [uploadPhase, setUploadPhase] = useState<string | null>(null);
+  const [extractingId, setExtractingId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [answer, setAnswer] = useState<string | null>(null);
   const [citations, setCitations] = useState<ResearchCitation[]>([]);
@@ -51,13 +60,88 @@ export function ResearchDesk({ workspaceId, sources, role, userId, title = "Rese
     });
   }
 
-  function submitUpload(event: React.FormEvent<HTMLFormElement>) {
+  async function runOcr(sourceId: string) {
+    setExtractingId(sourceId);
+    try {
+      const result = await extractResearchSourceOcrAction(sourceId);
+      setMessage(messageFrom(result));
+      router.refresh();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not extract source text.");
+    } finally {
+      setExtractingId((current) => (current === sourceId ? null : current));
+    }
+  }
+
+  async function submitUpload(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    if (workspaceId) form.set("workspaceId", workspaceId);
-    form.set("scope", scope);
-    run(() => uploadResearchSourceAction(form));
-    event.currentTarget.reset();
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    const fileEntry = form.get("file");
+    const requestedTitle = form.get("title")?.toString() || "";
+    if (!(fileEntry instanceof File) || fileEntry.size <= 0) {
+      setMessage("Choose a PDF reference first.");
+      return;
+    }
+
+    const origin: ResearchSourceOrigin = role === "admin" ? "admin" : role === "supervisor" ? "supervisor" : "student";
+    setMessage(null);
+    setUploading(true);
+    setUploadPhase("Checking PDF...");
+
+    try {
+      const inspected = await inspectAndExtractPdfClient(fileEntry, origin, setUploadPhase);
+
+      setUploadPhase("Preparing upload...");
+      const prepared = await prepareResearchSourceUploadAction({
+        fileName: inspected.fileName,
+        mimeType: fileEntry.type || "application/pdf",
+        sizeBytes: inspected.sizeBytes,
+        pageCount: inspected.pageCount,
+        scope,
+        workspaceId: workspaceId || null,
+      });
+      if (!prepared.success) {
+        setMessage(prepared.error);
+        return;
+      }
+
+      setUploadPhase("Uploading PDF...");
+      const supabase = createClient();
+      const { error: storageError } = await supabase.storage
+        .from(RESEARCH_SOURCE_BUCKET)
+        .uploadToSignedUrl(prepared.storagePath, prepared.token, fileEntry, {
+          contentType: "application/pdf",
+        });
+      if (storageError) {
+        setMessage(storageError.message || "Could not upload this PDF.");
+        return;
+      }
+
+      setUploadPhase("Saving source...");
+      const finalized = await finalizeResearchSourceUploadAction({
+        sourceId: prepared.sourceId,
+        fileName: inspected.fileName,
+        title: requestedTitle,
+        scope,
+        workspaceId: workspaceId || null,
+        pageCount: inspected.pageCount,
+        extractedText: inspected.extractedText,
+      });
+      setMessage(messageFrom(finalized));
+      if (!finalized.success) return;
+
+      formElement.reset();
+      router.refresh();
+      if (finalized.needsOcr && finalized.sourceId) {
+        void runOcr(finalized.sourceId);
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not upload this source.");
+    } finally {
+      setUploading(false);
+      setUploadPhase(null);
+    }
   }
 
   function askQuestion(event: React.FormEvent<HTMLFormElement>) {
@@ -151,8 +235,9 @@ export function ResearchDesk({ workspaceId, sources, role, userId, title = "Rese
               <input name="title" maxLength={180} className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-xs font-normal text-slate-900" placeholder="e.g. KDHS 2022 Key Indicators" />
             </label>
             <input name="file" type="file" accept="application/pdf,.pdf" required className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-indigo-700" />
-            <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-60">
-              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UploadCloud className="h-3.5 w-3.5" />} Upload source
+            <button type="submit" disabled={uploading} className="inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-60">
+              {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UploadCloud className="h-3.5 w-3.5" />}
+              {uploading ? (uploadPhase || "Uploading...") : "Upload source"}
             </button>
           </form>
         </section>
@@ -179,10 +264,33 @@ export function ResearchDesk({ workspaceId, sources, role, userId, title = "Rese
                   <span className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${statusClass(source.status)}`}>{formatResearchSourceStatus(source.status)}</span>
                   <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{sourceScopeLabel(source.scope)}</span>
                 </div>
-                <div className="mt-1 text-[11px] text-slate-500">{source.file_name} · {Math.ceil(Number(source.size_bytes) / 1024 / 1024 * 10) / 10} MB · {source.extraction_status === "ready" ? "Searchable" : source.extraction_status === "failed" ? "Extraction failed" : "Extracting"}</div>
+                <div className="mt-1 text-[11px] text-slate-500">
+                  {source.file_name} · {Math.ceil(Number(source.size_bytes) / 1024 / 1024 * 10) / 10} MB ·{" "}
+                  {source.extraction_status === "ready"
+                    ? "Searchable"
+                    : extractingId === source.id
+                      ? "Extracting text..."
+                      : source.extraction_status === "failed"
+                        ? "Extraction failed"
+                        : "Extracting"}
+                </div>
+                {source.extraction_status === "failed" && source.extraction_error && (
+                  <div className="mt-0.5 text-[11px] text-rose-600">{source.extraction_error}</div>
+                )}
               </div>
               <div className="flex items-center gap-1.5">
                 <a href={`/api/research/sources/${source.id}`} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50">Open PDF</a>
+                {source.extraction_status !== "ready" && (role === "admin" || source.uploaded_by === userId || (role === "supervisor" && source.scope === "workspace")) && (
+                  <button
+                    type="button"
+                    disabled={extractingId === source.id}
+                    onClick={() => void runOcr(source.id)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {extractingId === source.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+                    {source.extraction_status === "failed" ? "Retry" : "Extract"}
+                  </button>
+                )}
                 {(role === "admin" || role === "supervisor") && source.status === "pending_review" && (
                   <>
                     <button type="button" disabled={busy} onClick={() => { const form = new FormData(); form.set("sourceId", source.id); form.set("decision", "approve"); run(() => reviewResearchSourceAction(form)); }} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" /> Verify</button>
