@@ -96,10 +96,17 @@ function applyPreviewValues(content: string, rules: Redaction[]): string {
     .replace(/\[(?:Write|Enter)[^\]]*\]/gi, "Preview field");
 }
 
-function selectPreviewSections(sections: SnapshotSection[], rules: Redaction[]): { title: string; content: string }[] {
-  const usable = sections
+function redactAllSections(sections: SnapshotSection[], rules: Redaction[]): { title: string; content: string }[] {
+  return sections
     .filter((section) => section.title?.trim() && section.content?.trim())
-    .map((section) => ({ title: redactPersonalDetails(section.title!.trim(), rules), content: applyPreviewValues(section.content!.trim(), rules) }));
+    .map((section) => ({
+      title: redactPersonalDetails(section.title!.trim(), rules),
+      content: applyPreviewValues(section.content!.trim(), rules),
+    }));
+}
+
+function selectPreviewSections(sections: SnapshotSection[], rules: Redaction[]): { title: string; content: string }[] {
+  const usable = redactAllSections(sections, rules);
 
   const selected: { title: string; content: string }[] = [];
   const add = (section: { title: string; content: string } | undefined) => {
@@ -154,9 +161,9 @@ function escapeHtml(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-function addPreviewNotice(html: string, outline: string[]): string {
+function addPreviewNotice(html: string, outline: string[] | null): string {
   const style = `
-.sample-preview-notice { margin: 12px auto 0; max-width: 170mm; padding: 10px 14px; border: 1px solid #f5a000; border-left: 4px solid #f5a000; background: #fffbeb; color: #78350f; font-family: Arial, sans-serif; font-size: 10pt; line-height: 1.45; }
+.sample-preview-notice { margin: 12px auto 16px; max-width: 794px; padding: 10px 14px; border: 1px solid #f5a000; border-left: 4px solid #f5a000; background: #fffbeb; color: #78350f; font-family: Arial, sans-serif; font-size: 10pt; line-height: 1.45; }
 .sample-preview-notice strong { color: #0f172a; }
 .sample-preview-outline { max-width: 170mm; margin: 0 auto; padding: 20mm 0 10mm; page-break-after: always; break-after: page; }
 .sample-preview-outline h1 { color: #0f172a; font-size: 15pt; text-align: center; margin: 0 0 18pt; }
@@ -167,26 +174,34 @@ body { -webkit-user-select: none; user-select: none; }
 body { background: #e8eef5; padding: 16px; }
 body > .title-page,
 body > .sample-preview-outline,
-body > .section { box-sizing: border-box; width: min(100%, 794px); min-height: 1000px; margin: 0 auto 16px; padding: 72px 64px; background: #fff; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12); }
+body > .toc,
+body > .section { box-sizing: border-box; width: min(100%, 794px); min-height: 1000px; margin: 0 auto 16px; padding: 72px 64px; background: #fff; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12); page-break-after: always; break-after: page; }
+body > .toc,
 body > .section { page-break-before: always; break-before: page; }
+body > .toc ul { font-size: 10pt; line-height: 1.35; }
+body > .toc li { padding: 2pt 0; }
 body > .section .section-content { font-size: 12pt; line-height: 1.6; }
 body > .section .section-content table { max-width: 100%; font-size: 10pt; }
 @media (max-width: 640px) {
   body { padding: 8px; }
   body > .title-page,
   body > .sample-preview-outline,
+  body > .toc,
   body > .section { min-height: 760px; margin-bottom: 10px; padding: 36px 22px; }
+  body > .toc ul { font-size: 9pt; line-height: 1.3; }
   body > .section .section-content { font-size: 11pt; line-height: 1.5; }
   body > .section .section-content table { font-size: 8.5pt; }
 }
 @media print { body { display: none !important; } }
 `;
   const notice = `<div class="sample-preview-notice"><strong>Sample preview.</strong> Student, institution and location details are placeholders.</div>`;
-  const outlineMarkup = `<section class="sample-preview-outline"><h1>Document Outline</h1><p>The complete document includes the following sections.</p><ul>${outline.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul></section>`;
+  const outlineMarkup = outline
+    ? `<section class="sample-preview-outline"><h1>Document Outline</h1><p>The complete document includes the following sections.</p><ul>${outline.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul></section>`
+    : "";
   return html
     .replace("</style>", `${style}</style>`)
     .replace("<body>", `<body oncontextmenu="return false" ondragstart="return false" oncopy="return false">${notice}`)
-    .replace('<div class="page-break" style="page-break-after: always; break-after: page;"></div>', `$&${outlineMarkup}`);
+    .replace('<div class="page-break" style="page-break-after: always; break-after: page;"></div>', outlineMarkup ? `$&${outlineMarkup}` : "");
 }
 
 function buildGeneratedPreview(
@@ -196,7 +211,11 @@ function buildGeneratedPreview(
   rules: Redaction[],
 ): string {
   const rawSections = Array.isArray(snapshot.sections) ? (snapshot.sections as SnapshotSection[]) : [];
-  const sections = selectPreviewSections(rawSections, rules);
+  // Business plans preview the entire preliminary section through Executive Summary,
+  // with the full Table of Contents computed from all sections (body chapters remain omitted).
+  const sections = kind === "business_plan"
+    ? redactAllSections(rawSections, rules)
+    : selectPreviewSections(rawSections, rules);
   const safeTitle = redactPersonalDetails(snapshot.title?.trim() || projectTitle, rules);
   const document: BusinessPlanDocumentDetails = {
     title: safeTitle,
@@ -212,7 +231,10 @@ function buildGeneratedPreview(
     previewOnly: true,
   };
 
-  return addPreviewNotice(createBusinessPlanHtml(document), PREVIEW_OUTLINES[kind]);
+  return addPreviewNotice(
+    createBusinessPlanHtml(document),
+    kind === "business_plan" ? null : PREVIEW_OUTLINES[kind]
+  );
 }
 
 const PREVIEW_PROTECTION_HEADERS = {
