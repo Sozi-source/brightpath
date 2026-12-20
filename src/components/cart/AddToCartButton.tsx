@@ -39,7 +39,9 @@ export function AddToCartButton({
           addItem({ id: projectId, title, price_kes: priceKes, material_type: materialType });
         }
       }}
-      className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+      className={`inline-flex items-center justify-center whitespace-nowrap shrink-0 rounded-lg border font-semibold transition-colors cursor-pointer ${
+        compact ? "h-7 w-7 p-0 text-[11px]" : "gap-1.5 px-3 py-2 text-xs"
+      } ${
         added
           ? "border-[#F5A000] bg-[#F5A000] text-[#092B68] hover:bg-amber-400"
           : "border-slate-300 bg-white text-slate-700 hover:border-[#092B68] hover:bg-slate-50 hover:text-[#092B68]"

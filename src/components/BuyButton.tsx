@@ -12,6 +12,7 @@ interface BuyButtonProps {
   priceKes?: number;
   isOwner?: boolean;
   hasAccount?: boolean;
+  compact?: boolean;
   className?: string;
 }
 
@@ -21,6 +22,7 @@ export function BuyButton({
   priceKes = 0,
   isOwner = false,
   hasAccount: hasAccountProp,
+  compact = false,
   className = "",
 }: BuyButtonProps) {
   const [loading, setLoading] = useState(false);
@@ -69,7 +71,9 @@ export function BuyButton({
         type="button"
         onClick={handleBuy}
         disabled={loading || isOwner}
-        className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 border border-indigo-600 hover:border-indigo-700 text-white font-sans px-3.5 py-2 text-xs font-semibold shadow-2xs hover:shadow-xs transition-all active:scale-[0.98] cursor-pointer disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 disabled:opacity-100 ${className}`}
+        className={`inline-flex items-center justify-center whitespace-nowrap shrink-0 rounded-lg bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 border border-indigo-600 hover:border-indigo-700 text-white font-sans font-semibold shadow-2xs hover:shadow-xs transition-all active:scale-[0.98] cursor-pointer disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 disabled:opacity-100 ${
+          compact ? "h-7 gap-1 px-2.5 py-1 text-[11px]" : "gap-1.5 px-3.5 py-2 text-xs"
+        } ${className}`}
       >
         {loading ? (
           <>
