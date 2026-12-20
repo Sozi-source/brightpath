@@ -634,10 +634,14 @@ export async function askResearchDeskAction(formData: FormData): Promise<Researc
     type ChunkRow = { source_id: string; chunk_index: number; page_number: number | null; content: string };
     let ranked: ChunkRow[] = [];
 
+    const effectiveProvider: BusinessPlanAIProvider =
+      provider === "gemini" && isBusinessPlanProviderConfigured("gemini") ? "gemini" : "groq";
+    const chunkLimit = effectiveProvider === "gemini" ? 14 : 10;
+
     const { data: ftsChunks, error: ftsError } = await admin.rpc("search_research_source_chunks", {
       p_source_ids: sourceIds,
       p_query: question,
-      p_limit: 10,
+      p_limit: chunkLimit,
     });
 
     if (!ftsError && Array.isArray(ftsChunks)) {
@@ -654,15 +658,13 @@ export async function askResearchDeskAction(formData: FormData): Promise<Researc
         queryBuilder = queryBuilder.or(terms.map((term) => `content.ilike.%${term}%`).join(","));
       }
       const { data: chunks } = await queryBuilder.limit(240);
-      ranked = rankResearchChunks((chunks || []) as ChunkRow[], question, 10);
+      ranked = rankResearchChunks((chunks || []) as ChunkRow[], question, chunkLimit);
     }
 
     const sourceMap = new Map(sources.map((source) => [source.id, source]));
     if (!ranked.length) return { success: false, error: "The available sources do not contain a matching passage. Try a more specific question or upload another source." };
 
-    const effectiveProvider: BusinessPlanAIProvider =
-      provider === "gemini" && isBusinessPlanProviderConfigured("gemini") ? "gemini" : "groq";
-    const maxEvidenceChars = effectiveProvider === "gemini" ? 22_000 : 8_000;
+    const maxEvidenceChars = effectiveProvider === "gemini" ? 28_000 : 8_000;
     const maxCompletionTokens = effectiveProvider === "gemini" ? 2200 : 1200;
 
     const buildEvidence = (rows: ChunkRow[], charBudget: number) => {
@@ -694,6 +696,7 @@ export async function askResearchDeskAction(formData: FormData): Promise<Researc
     ].join("\n\n");
 
     let selectedEvidence = buildEvidence(ranked, maxEvidenceChars);
+    let modelProvider: BusinessPlanAIProvider = effectiveProvider;
     let result: Record<string, unknown>;
     try {
       result = await generateJson(
@@ -703,11 +706,12 @@ export async function askResearchDeskAction(formData: FormData): Promise<Researc
       );
     } catch (error) {
       const msg = error instanceof Error ? error.message : "";
-      if (effectiveProvider === "groq" && /request too large|tpm|itpm|413|context length/i.test(msg)) {
+      if (/request too large|tpm|itpm|413|context length/i.test(msg)) {
+        modelProvider = "groq";
         selectedEvidence = buildEvidence(ranked.slice(0, 4), 4_200);
         result = await generateJson(
           buildPrompt(selectedEvidence.map((item) => item.text).join("\n\n")),
-          effectiveProvider,
+          "groq",
           { maxTokens: 900 }
         );
       } else {
@@ -741,7 +745,7 @@ export async function askResearchDeskAction(formData: FormData): Promise<Researc
       response: { answer, citations, grounded: true },
       suggestions_accepted: 0,
       suggestions_total: citations.length,
-      model: effectiveProvider === "gemini" ? process.env.GEMINI_MODEL || "gemini" : process.env.GROQ_TEXT_MODEL || "groq",
+      model: modelProvider === "gemini" ? process.env.GEMINI_MODEL || "gemini-2.5-flash" : process.env.GROQ_TEXT_MODEL || "openai/gpt-oss-20b",
     });
     return { success: true, answer, citations };
   } catch (error) {
