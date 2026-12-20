@@ -282,11 +282,15 @@ export function ProjectsCatalogClient({
           <div className="space-y-10">
             {browseCategories
               .filter((category) => category.value)
-              .map((category) => {
-                const shelfProjects = visibleProjects.filter((project) =>
+              .map((category) => ({
+                category,
+                shelfProjects: visibleProjects.filter((project) =>
                   category.types?.includes(project.material_type || "")
-                );
-                if (!shelfProjects.length) return null;
+                ),
+              }))
+              .filter(({ shelfProjects }) => shelfProjects.length > 0)
+              .map(({ category, shelfProjects }, shelfIdx) => {
+                const colorOffset = shelfIdx * 4;
                 return (
                   <section key={category.value} aria-labelledby={`shelf-${category.value}`} className="min-w-0 w-full">
                     <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
@@ -314,7 +318,7 @@ export function ProjectsCatalogClient({
                           viewerId={viewerId}
                           viewerHasAccount={viewerHasAccount}
                           rating={ratingByProject.get(project.id)}
-                          colorIndex={index}
+                          colorIndex={colorOffset + index}
                           className="w-full min-w-0"
                         />
                       ))}

@@ -5,14 +5,20 @@ import { BuyButton } from "@/components/BuyButton";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { AmazonPrice } from "@/components/ui/AmazonPrice";
 
-const COOL_CARD_COLORS = [
+const SOLID_CARD_COLORS = [
   { bg: "#0f3554", hoverBorder: "hover:border-[#0f3554]" }, // Steel Navy
   { bg: "#0f766e", hoverBorder: "hover:border-[#0f766e]" }, // Deep Teal
-  { bg: "#0369a1", hoverBorder: "hover:border-[#0369a1]" }, // Ocean Blue
+  { bg: "#9f1239", hoverBorder: "hover:border-[#9f1239]" }, // Deep Burgundy
   { bg: "#3730a3", hoverBorder: "hover:border-[#3730a3]" }, // Royal Indigo
+  { bg: "#166534", hoverBorder: "hover:border-[#166534]" }, // Forest Green
+  { bg: "#b45309", hoverBorder: "hover:border-[#b45309]" }, // Warm Ochre
+  { bg: "#6b21a8", hoverBorder: "hover:border-[#6b21a8]" }, // Royal Plum
+  { bg: "#0369a1", hoverBorder: "hover:border-[#0369a1]" }, // Ocean Blue
+  { bg: "#9a3412", hoverBorder: "hover:border-[#9a3412]" }, // Deep Terracotta
+  { bg: "#3f6212", hoverBorder: "hover:border-[#3f6212]" }, // Botanical Olive
   { bg: "#334155", hoverBorder: "hover:border-[#334155]" }, // Cool Slate
-  { bg: "#1e4e79", hoverBorder: "hover:border-[#1e4e79]" }, // Fjord Blue
-  { bg: "#115e59", hoverBorder: "hover:border-[#115e59]" }, // Deep Pine
+  { bg: "#86198f", hoverBorder: "hover:border-[#86198f]" }, // Deep Mulberry
+  { bg: "#0e7490", hoverBorder: "hover:border-[#0e7490]" }, // Deep Cyan
   { bg: "#1e3a8a", hoverBorder: "hover:border-[#1e3a8a]" }, // Cobalt Dusk
 ];
 
@@ -31,7 +37,7 @@ export function MarketplaceProjectCard({
   className?: string;
 }) {
   const palette =
-    COOL_CARD_COLORS[Math.abs(colorIndex) % COOL_CARD_COLORS.length];
+    SOLID_CARD_COLORS[Math.abs(colorIndex) % SOLID_CARD_COLORS.length];
   const cardTitle = formatBriefTitle(project.title);
   const isOwner = viewerId === project.trainer_id;
 
