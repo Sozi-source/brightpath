@@ -234,7 +234,7 @@ export function AdminMaterialUploadForm() {
               <ExternalLink className="h-3 w-3" />
             </Link>
             <Link
-              href="/admin#business-plans"
+              href="/admin#catalog"
               className="inline-flex items-center gap-1 rounded-md bg-emerald-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-800"
             >
               Manage catalog

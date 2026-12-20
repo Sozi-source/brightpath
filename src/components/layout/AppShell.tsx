@@ -124,7 +124,7 @@ export function AppShell({
     { label: "Upload Material", href: "/admin/upload", icon: UploadCloud, iconColor: "text-slate-500" },
     { label: "Source Library", href: "/admin/sources", icon: FileText, iconColor: "text-slate-500" },
     { label: "Admin Overview", href: "/admin", icon: LayoutGrid, iconColor: "text-slate-500" },
-    { label: "Business Plans", href: "/admin#business-plans", icon: Layers, iconColor: "text-slate-500" },
+    { label: "Catalog", href: "/admin#catalog", icon: Layers, iconColor: "text-slate-500" },
     { label: "Institutional Plans", href: "/admin/institutional", icon: Briefcase, iconColor: "text-slate-500" },
     { label: "User Directory", href: "/admin/users", icon: Users, iconColor: "text-slate-500" },
     { label: "Trainer Approvals", href: "/admin/trainers", icon: ShieldCheck, iconColor: "text-slate-500" },

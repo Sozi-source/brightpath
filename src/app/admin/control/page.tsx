@@ -82,7 +82,7 @@ export default async function AdminControlPage() {
               { href: "/admin/sources", label: "Source Library", detail: "Verify PDF references", Icon: FileText },
               { href: "/admin/users", label: "User Directory", detail: "Roles and account actions", Icon: Users },
               { href: "/admin/trainers", label: "Trainer Approvals", detail: "Review trainer access", Icon: ShieldCheck },
-              { href: "/admin", label: "Business Plans", detail: "Review and publish plans", Icon: Layers },
+              { href: "/admin#catalog", label: "Catalog", detail: "Edit notes, projects & plans", Icon: Layers },
               { href: "/admin#orders", label: "Transactions", detail: "Payment and Till records", Icon: Coins },
             ].map(({ href, label, detail, Icon }) => (
               <Link key={href} href={href} className="rounded-lg border border-slate-200 bg-white p-3 hover:border-indigo-300 hover:bg-indigo-50/40">

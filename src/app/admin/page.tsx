@@ -106,7 +106,7 @@ export default async function AdminPage() {
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Students" value={studentCount} icon={GraduationCap} color="emerald" />
-        <StatCard label="Business Plans" value={projectsList.length} icon={Layers} color="blue" />
+        <StatCard label="Catalog" value={projectsList.length} icon={Layers} color="blue" />
         <StatCard label="Pending Review" value={pendingProjects.length} icon={AlertCircle} color="amber" />
         <StatCard
           label="Total Sales"
@@ -116,10 +116,11 @@ export default async function AdminPage() {
         />
       </div>
 
-      {/* Business Plans Section */}
-      <div id="business-plans" className="scroll-mt-28">
+      {/* Catalog Section */}
+      <div id="catalog" className="scroll-mt-28">
         <ContentCard
-          title="Business Plans"
+          title="Catalog"
+          subtitle="Manage notes, projects, and plans"
           icon={Layers}
           compact
           headerRight={
@@ -132,7 +133,7 @@ export default async function AdminPage() {
                 <span>Upload Material</span>
               </Link>
               <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-                {projectsList.length} Total Plans
+                {projectsList.length} Items
               </span>
             </div>
           }

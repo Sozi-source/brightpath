@@ -110,13 +110,21 @@ export default async function AdminUploadPage() {
                       {item.category || "General"} · {Number(item.price_kes) > 0 ? `KES ${Number(item.price_kes).toLocaleString()}` : "Free"}
                     </div>
                   </div>
-                  <Link
-                    href={`/projects/${item.id}`}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50"
-                  >
-                    View
-                    <ExternalLink className="h-3 w-3" />
-                  </Link>
+                  <div className="flex items-center gap-1.5">
+                    <Link
+                      href="/admin#catalog"
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      Edit
+                    </Link>
+                    <Link
+                      href={`/projects/${item.id}`}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50"
+                    >
+                      View
+                      <ExternalLink className="h-3 w-3" />
+                    </Link>
+                  </div>
                 </div>
               ))}
             </div>
