@@ -14,11 +14,11 @@ const SOLID_CARD_COLORS = [
   { bg: "#b45309", hoverBorder: "hover:border-[#b45309]" }, // Warm Ochre
   { bg: "#6b21a8", hoverBorder: "hover:border-[#6b21a8]" }, // Royal Plum
   { bg: "#0369a1", hoverBorder: "hover:border-[#0369a1]" }, // Ocean Blue
+  { bg: "#334155", hoverBorder: "hover:border-[#334155]" }, // Cool Slate
+  { bg: "#0e7490", hoverBorder: "hover:border-[#0e7490]" }, // Deep Cyan
   { bg: "#9a3412", hoverBorder: "hover:border-[#9a3412]" }, // Deep Terracotta
   { bg: "#3f6212", hoverBorder: "hover:border-[#3f6212]" }, // Botanical Olive
-  { bg: "#334155", hoverBorder: "hover:border-[#334155]" }, // Cool Slate
   { bg: "#86198f", hoverBorder: "hover:border-[#86198f]" }, // Deep Mulberry
-  { bg: "#0e7490", hoverBorder: "hover:border-[#0e7490]" }, // Deep Cyan
   { bg: "#1e3a8a", hoverBorder: "hover:border-[#1e3a8a]" }, // Cobalt Dusk
 ];
 
@@ -50,30 +50,30 @@ export function MarketplaceProjectCard({
 
   return (
     <article
-      className={`group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs ${palette.hoverBorder} hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 ${className}`}
+      className={`group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs ${palette.hoverBorder} hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 ${className}`}
     >
-      {/* Solid Cool Header Bearing Unit Name Only */}
+      {/* Solid Color Header Bearing Unit / Area Name Only */}
       <Link
         href={`/projects/${project.id}`}
         title={project.title}
         style={{ backgroundColor: palette.bg }}
-        className="flex h-[84px] w-full items-center px-4 py-3 transition-opacity group-hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80"
+        className="flex h-[104px] w-full shrink-0 items-center px-4 py-3.5 transition-opacity group-hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80"
       >
         <h3 className="text-[15px] font-semibold leading-snug tracking-tight text-white line-clamp-2">
           {cardTitle}
         </h3>
       </Link>
 
-      {/* Compact Single-Row Footer */}
-      <div className="flex items-center justify-between gap-2 border-t border-slate-100 bg-white px-3.5 py-2.5">
-        <div className="flex min-w-0 items-center gap-1.5">
+      {/* Equal-Height Compact Single-Row Footer */}
+      <div className="mt-auto flex min-h-[60px] flex-1 items-center justify-between gap-2 border-t border-slate-100 bg-white px-3.5 py-2.5">
+        <div className="flex min-w-0 items-center gap-1.5 leading-tight">
           <AmazonPrice
             amount={project.price_kes}
             originalAmount={project.original_price_kes}
             size="sm"
           />
           {discountPct > 0 && (
-            <span className="shrink-0 rounded bg-emerald-700 px-1.5 py-0.5 text-[10px] font-semibold text-white tabular-nums">
+            <span className="shrink-0 rounded bg-emerald-700 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white tabular-nums">
               -{discountPct}%
             </span>
           )}
