@@ -25,6 +25,7 @@ import {
 } from "./sources";
 import { generateSecondaryDataTopics } from "./secondaryTopics";
 import { buildSectionQuestionGuide } from "./questionGuides";
+import type { LibraryEvidenceItem } from "./researchLibraryRetrieval";
 
 export interface TopicNarrowingOption {
   id: string;
@@ -145,8 +146,9 @@ export async function polishAndAlignSection(params: {
   guidance: string;
   minWords: number;
   context: WorkspaceContext;
+  libraryEvidence?: LibraryEvidenceItem[];
 }): Promise<SectionPolishResult> {
-  const { draftText, sectionKey, sectionTitle, guidance, minWords, context } = params;
+  const { draftText, sectionKey, sectionTitle, guidance, minWords, context, libraryEvidence = [] } = params;
   const rawWords = draftText.trim() ? draftText.trim().split(/\s+/).length : 0;
   const levelSpec = getAcademicLevelSpec(context.level);
 
@@ -192,18 +194,51 @@ export async function polishAndAlignSection(params: {
     minWords,
     context,
     evidence,
+    libraryEvidence,
   });
 
   if (llmRaw) {
     const allowed = new Set(evidence.map((e) => e.source.id));
-    const { text: polishedText, stripped } = resolveCitationTokens(llmRaw, allowed);
+    const { text: polishedText, stripped, citedLibraryIds } = resolveCitationTokens(
+      llmRaw,
+      allowed,
+      libraryEvidence
+    );
     const polishedWords = polishedText.trim().split(/\s+/).length;
-    const citations = findCitedSources(polishedText).map((s) => toCitationInfo(s, evidence));
+    const staticCitations: CitationInfo[] = findCitedSources(polishedText).map((s) => ({
+      ...toCitationInfo(s, evidence),
+      origin: "static",
+    }));
+    const libraryCitations: CitationInfo[] = citedLibraryIds
+      .map((tokenId) => libraryEvidence.find((item) => item.tokenId === tokenId))
+      .filter((item): item is LibraryEvidenceItem => Boolean(item))
+      .map((item) => ({
+        id: item.tokenId,
+        inText: item.inText,
+        reference: item.reference,
+        supports: [item.excerpt.slice(0, 320)],
+        origin: "library",
+        sourceId: item.sourceId,
+        fileName: item.fileName,
+        pageNumber: item.pageNumber,
+      }));
+    const citations = [...staticCitations, ...libraryCitations];
 
     const warnings: string[] = [];
-    if (citations.length > 0) warnings.push(VERIFY_WARNING);
+    if (citations.length > 0) {
+      warnings.push(
+        libraryCitations.length > 0
+          ? "Confirm each cited finding against the original PDF page before final submission."
+          : VERIFY_WARNING
+      );
+    }
     if (stripped > 0) warnings.push(`${stripped} citation(s) not in the verified library were removed.`);
-    const odd = findUnsupportedFigures(polishedText, draftText, evidence);
+    const odd = findUnsupportedFigures(
+      polishedText,
+      draftText,
+      evidence,
+      libraryEvidence.map((item) => item.excerpt)
+    );
     if (odd.length > 0) {
       warnings.push(`Check these figures, they are not in your draft or source notes: ${odd.join(", ")}.`);
     }
@@ -217,7 +252,7 @@ export async function polishAndAlignSection(params: {
       improvements: [
         `Aligned to ${levelSpec.levelLabel} standard (target ≥${levelSpec.targetPages} pages overall)`,
         citations.length > 0
-          ? `${citations.length} verified source(s) cited in text`
+          ? `${citations.length} verified source(s) cited in text (${libraryCitations.length} from uploaded library)`
           : "No verified source matched this section",
         `Section length now ${polishedWords} words (target ${minWords} words)`,
       ],
@@ -235,6 +270,7 @@ export async function polishAndAlignSection(params: {
     minWords,
     context,
     evidence,
+    libraryEvidence,
   });
 }
 
@@ -681,6 +717,7 @@ async function tryLlmSectionPolish(params: {
   minWords: number;
   context: WorkspaceContext;
   evidence: EvidenceNote[];
+  libraryEvidence?: LibraryEvidenceItem[];
 }): Promise<string | null> {
   const groqKey = process.env.GROQ_API_KEY;
   const geminiKey = process.env.GEMINI_API_KEY;
@@ -688,14 +725,29 @@ async function tryLlmSectionPolish(params: {
 
   if (!groqKey && !geminiKey && !openaiKey) return null;
 
-  const { sectionKey, sectionTitle, guidance, minWords, context, evidence } = params;
+  const { sectionKey, sectionTitle, guidance, minWords, context, evidence, libraryEvidence = [] } = params;
   const cleanedDraft = stripDuplicateTitleHeaders(params.draftText);
   const levelSpec = getAcademicLevelSpec(context.level);
 
-  const sourceNotes = evidence.length
-    ? evidence
-        .map((e) => `- id=${e.source.id} | ${formatInText(e.source)} | finding: ${e.claim.text}`)
-        .join("\n")
+  const staticNotes = evidence.map(
+    (e) => `- id=${e.source.id} | ${formatInText(e.source)} | finding: ${e.claim.text}`
+  );
+  const maxLibChars = groqKey ? 5_200 : 14_000;
+  let libCharsUsed = 0;
+  const libNotes: string[] = [];
+  for (const item of libraryEvidence) {
+    const remaining = maxLibChars - libCharsUsed;
+    if (remaining < 240 && libNotes.length > 0) break;
+    const excerpt = item.excerpt.length > Math.max(remaining, 240)
+      ? `${item.excerpt.slice(0, Math.max(remaining, 240)).trim()}...`
+      : item.excerpt;
+    libNotes.push(`- id=${item.tokenId} | ${item.inText} | verified PDF excerpt: ${excerpt}`);
+    libCharsUsed += excerpt.length;
+    if (libCharsUsed >= maxLibChars) break;
+  }
+  const allNotes = [...staticNotes, ...libNotes];
+  const sourceNotes = allNotes.length
+    ? allNotes.join("\n")
     : "(none: this section has no verified source notes, so write without any citation)";
 
   const designNote =
@@ -1490,8 +1542,9 @@ function generateDeterministicSectionPolish(params: {
   minWords: number;
   context: WorkspaceContext;
   evidence: EvidenceNote[];
+  libraryEvidence?: LibraryEvidenceItem[];
 }): SectionPolishResult {
-  const { draftText, sectionKey, minWords, context, evidence } = params;
+  const { draftText, sectionKey, minWords, context, evidence, libraryEvidence = [] } = params;
   const rawWords = draftText.trim() ? draftText.trim().split(/\s+/).length : 0;
   const { title } = extractTopicEntities(draftText, context);
   const levelSpec = getAcademicLevelSpec(context.level);
@@ -1521,11 +1574,19 @@ function generateDeterministicSectionPolish(params: {
   const polishedText = paragraphs.join("\n\n");
   const polishedWords = polishedText.trim().split(/\s+/).length;
   const cited = findCitedSources(polishedText);
-  const citations = cited.map((s) => toCitationInfo(s, evidence));
+  const citations: CitationInfo[] = cited.map((s) => ({
+    ...toCitationInfo(s, evidence),
+    origin: "static",
+  }));
 
   const warnings: string[] = [
     "Basic polish only. Connect the AI service for deeper rewriting and expansion.",
   ];
+  if (libraryEvidence.length > 0) {
+    warnings.push(
+      `${libraryEvidence.length} matching passage(s) are available in Source Library to review and cite.`
+    );
+  }
   if (citations.length > 0) warnings.push(VERIFY_WARNING);
   if (polishedWords < minWords) {
     warnings.push(

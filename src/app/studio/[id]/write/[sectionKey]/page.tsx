@@ -6,9 +6,15 @@ import { getWorkspaceSections } from "@/lib/studio/templates";
 import { getSectionReviewThreads } from "@/lib/studio/sectionReviewData";
 import {
   polishBusinessPlanSectionAction,
+  polishResearchSectionAction,
   saveSectionText,
 } from "@/app/studio/actions";
 import { getSectionQuestionGuide, type WorkspaceContext } from "@/lib/studio/aiEngine";
+import {
+  retrieveWorkspaceLibraryEvidence,
+  shouldAttachLibraryEvidence,
+  type LibraryEvidenceItem,
+} from "@/lib/studio/researchLibraryRetrieval";
 import {
   resolveNotebookLmUrl,
   getNotebookLmPromptsForSection,
@@ -186,6 +192,22 @@ export default async function WriteSectionPage({ params }: WriteSectionPageProps
       ? `${rawSectionText.trim().split(/\s+/).slice(0, 22).join(" ")} …`
       : "";
 
+  let libraryEvidence: LibraryEvidenceItem[] = [];
+  if (isExportUnlocked && shouldAttachLibraryEvidence(sectionDef.key, workspace.workspace_type)) {
+    const query = [sectionDef.title, workspace.title, workspace.problem_area, rawSectionText.slice(0, 300)]
+      .filter(Boolean)
+      .join(" ");
+    const retrieved = await retrieveWorkspaceLibraryEvidence({
+      admin: db,
+      workspaceId: workspace.id,
+      query,
+      limit: 5,
+      charBudget: 4_500,
+      includePendingWorkspace: false,
+    });
+    libraryEvidence = retrieved.items;
+  }
+
   return (
     <AppShell
       user={user}
@@ -216,14 +238,17 @@ export default async function WriteSectionPage({ params }: WriteSectionPageProps
         notebookUrl={notebookUrl}
         notebookTrackName={notebookTrackName}
         notebookPrompts={notebookPrompts}
+        libraryEvidence={libraryEvidence}
         steps={steps}
         currentStepIndex={currentChapterIndex}
         prevStep={prevStepDef ? { key: prevStepDef.key, title: prevStepDef.title } : null}
         nextStep={nextStepDef ? { key: nextStepDef.key, title: nextStepDef.title } : null}
         saveAction={saveSectionText}
         polishAction={
-          workspace.workspace_type === "business_plan" && isExportUnlocked
-            ? polishBusinessPlanSectionAction
+          isExportUnlocked
+            ? workspace.workspace_type === "business_plan"
+              ? polishBusinessPlanSectionAction
+              : polishResearchSectionAction
             : undefined
         }
       />

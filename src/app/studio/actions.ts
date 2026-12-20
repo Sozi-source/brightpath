@@ -27,6 +27,10 @@ import {
   type WorkspaceContext,
   type TopicNarrowingResult,
 } from "@/lib/studio/aiEngine";
+import {
+  retrieveWorkspaceLibraryEvidence,
+  shouldAttachLibraryEvidence,
+} from "@/lib/studio/researchLibraryRetrieval";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { assessWorkspaceUniqueness, saveWorkspaceUniqueness } from "@/lib/studio/projectUniquenessServer";
@@ -920,6 +924,96 @@ export async function polishBusinessPlanSectionAction(formData: FormData) {
       : process.env.OPENAI_API_KEY
       ? "gpt-4o-mini"
       : "unavailable",
+  });
+
+  return result;
+}
+
+export async function polishResearchSectionAction(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const workspaceId = formData.get("workspaceId")?.toString();
+  const sectionKey = formData.get("sectionKey")?.toString();
+  const draftText = formData.get("draftText")?.toString() || "";
+  if (!workspaceId || !sectionKey) throw new Error("Missing workspace or section.");
+  if (draftText.length > 30_000) throw new Error("This draft is too long to polish at once.");
+  if (!draftText.trim()) throw new Error("Write a draft before asking for a polish.");
+
+  const db = getServerDbClient(supabase);
+  const { data: workspace } = await db
+    .from("project_workspaces")
+    .select("id, student_id, supervisor_id, workspace_type, level, course, title, problem_area, status, business_plan_specs, access_plan, access_expires_at")
+    .eq("id", workspaceId)
+    .single();
+  if (!workspace || workspace.student_id !== user.id) throw new Error("Unauthorized.");
+  if (workspace.workspace_type !== "research_secondary" && workspace.workspace_type !== "trade_fabrication") {
+    throw new Error("This writing polish is for research and project sections.");
+  }
+  if (!hasPaidWorkspaceAccess(workspace)) {
+    throw new Error("Unlock this workspace to polish and cite sections.");
+  }
+  if (workspace.status !== "approved" && workspace.status !== "submitted") {
+    throw new Error("The project topic must be approved before polishing sections.");
+  }
+
+  const section = getWorkspaceSections(workspace.workspace_type, workspace.level).find(
+    (item) => item.key === sectionKey
+  );
+  if (!section) throw new Error("Section is not part of this project template.");
+
+  const context: WorkspaceContext = {
+    title: workspace.title,
+    problemArea: workspace.problem_area,
+    course: workspace.course,
+    level: workspace.level,
+    workspaceType: workspace.workspace_type,
+  };
+
+  let libraryEvidence = [] as Awaited<ReturnType<typeof retrieveWorkspaceLibraryEvidence>>["items"];
+  if (shouldAttachLibraryEvidence(sectionKey, workspace.workspace_type)) {
+    const admin = createAdminClient();
+    const retrievalQuery = [section.title, workspace.title, workspace.problem_area, draftText.slice(0, 450)]
+      .filter(Boolean)
+      .join(" ");
+    const hasGemini = isBusinessPlanProviderConfigured("gemini");
+    const hasGroq = isBusinessPlanProviderConfigured("groq");
+    const retrieved = await retrieveWorkspaceLibraryEvidence({
+      admin,
+      workspaceId,
+      query: retrievalQuery,
+      limit: hasGroq ? 4 : hasGemini ? 8 : 5,
+      charBudget: hasGroq ? 5_200 : 14_000,
+      includePendingWorkspace: false,
+    });
+    libraryEvidence = retrieved.items;
+  }
+
+  const result = await polishAndAlignSection({
+    draftText,
+    sectionKey,
+    sectionTitle: section.title,
+    guidance: section.guidance,
+    minWords: section.minWords || 30,
+    context,
+    libraryEvidence,
+  });
+
+  await db.from("ai_events").insert({
+    workspace_id: workspaceId,
+    user_id: user.id,
+    kind: "language_suggestion",
+    student_input: draftText,
+    response: result as unknown as Record<string, unknown>,
+    suggestions_total: result.polishedText === draftText ? 0 : 1,
+    model: process.env.GROQ_API_KEY
+      ? process.env.GROQ_TEXT_MODEL || "openai/gpt-oss-20b"
+      : process.env.GEMINI_API_KEY
+        ? process.env.GEMINI_MODEL || "gemini-2.5-flash"
+        : "deterministic",
   });
 
   return result;

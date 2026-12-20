@@ -12,10 +12,8 @@ import {
 import {
   buildResearchStoragePath,
   chunkResearchText,
-  extractResearchQueryTerms,
   isValidResearchSourceId,
   maxResearchPdfBytes,
-  rankResearchChunks,
   RESEARCH_SOURCE_BUCKET,
   RESEARCH_SOURCE_MAX_TEXT_CHARS,
   RESEARCH_SOURCE_OCR_MAX_BYTES,
@@ -24,6 +22,7 @@ import {
   validateResearchPdfMetadata,
   type ResearchSourceChunkDraft,
 } from "@/lib/researchSources";
+import { retrieveWorkspaceLibraryEvidence } from "@/lib/studio/researchLibraryRetrieval";
 import type { ResearchSourceExtractionStatus, ResearchSourceOrigin, ResearchSourceScope } from "@/types/database";
 
 export type ResearchActionResult =
@@ -624,62 +623,35 @@ export async function askResearchDeskAction(formData: FormData): Promise<Researc
     await assertWorkspaceAccess(workspaceId, user.id, profile.role);
 
     const admin = createAdminClient();
-    const [{ data: globalSources }, { data: workspaceSources }] = await Promise.all([
-      admin.from("research_sources").select("id, title, file_name, status, extraction_status").eq("scope", "global").eq("status", "verified").eq("extraction_status", "ready").order("created_at", { ascending: false }).limit(40),
-      admin.from("research_sources").select("id, title, file_name, status, extraction_status").eq("workspace_id", workspaceId).in("status", ["verified", "pending_review"]).eq("extraction_status", "ready").order("created_at", { ascending: false }).limit(40),
-    ]);
-    const sources = [...(globalSources || []), ...(workspaceSources || [])];
-    if (!sources.length) return { success: false, error: "Upload a readable PDF source before asking a factual question." };
-    const sourceIds = sources.map((source) => source.id);
-    type ChunkRow = { source_id: string; chunk_index: number; page_number: number | null; content: string };
-    let ranked: ChunkRow[] = [];
-
     const effectiveProvider: BusinessPlanAIProvider =
       provider === "gemini" && isBusinessPlanProviderConfigured("gemini") ? "gemini" : "groq";
     const chunkLimit = effectiveProvider === "gemini" ? 14 : 10;
-
-    const { data: ftsChunks, error: ftsError } = await admin.rpc("search_research_source_chunks", {
-      p_source_ids: sourceIds,
-      p_query: question,
-      p_limit: chunkLimit,
-    });
-
-    if (!ftsError && Array.isArray(ftsChunks)) {
-      ranked = ftsChunks as ChunkRow[];
-    } else {
-      // Fallback before the FTS migration is applied: filter by query terms in SQL so
-      // later pages of large PDFs are still reachable instead of taking the first 240 rows.
-      const terms = extractResearchQueryTerms(question, 12);
-      let queryBuilder = admin
-        .from("research_source_chunks")
-        .select("source_id, chunk_index, page_number, content")
-        .in("source_id", sourceIds);
-      if (terms.length) {
-        queryBuilder = queryBuilder.or(terms.map((term) => `content.ilike.%${term}%`).join(","));
-      }
-      const { data: chunks } = await queryBuilder.limit(240);
-      ranked = rankResearchChunks((chunks || []) as ChunkRow[], question, chunkLimit);
-    }
-
-    const sourceMap = new Map(sources.map((source) => [source.id, source]));
-    if (!ranked.length) return { success: false, error: "The available sources do not contain a matching passage. Try a more specific question or upload another source." };
-
     const maxEvidenceChars = effectiveProvider === "gemini" ? 28_000 : 8_000;
     const maxCompletionTokens = effectiveProvider === "gemini" ? 2200 : 1200;
 
-    const buildEvidence = (rows: ChunkRow[], charBudget: number) => {
-      const selected: Array<{ row: ChunkRow; text: string }> = [];
+    const { items: retrieved, sourceCount } = await retrieveWorkspaceLibraryEvidence({
+      admin,
+      workspaceId,
+      query: question,
+      limit: chunkLimit,
+      charBudget: maxEvidenceChars,
+      includePendingWorkspace: true,
+    });
+    if (!sourceCount) return { success: false, error: "Upload a readable PDF source before asking a factual question." };
+    if (!retrieved.length) return { success: false, error: "The available sources do not contain a matching passage. Try a more specific question or upload another source." };
+
+    const buildEvidence = (rows: typeof retrieved, charBudget: number) => {
+      const selected: Array<{ row: (typeof retrieved)[number]; text: string }> = [];
       let used = 0;
-      for (const chunk of rows) {
-        const source = sourceMap.get(chunk.source_id);
-        const header = `[E${selected.length + 1}] source_id=${chunk.source_id}; title=${source?.title}; file=${source?.file_name}; status=${source?.status}; page=${chunk.page_number || "not available"}\n`;
+      for (const row of rows) {
+        const header = `[E${selected.length + 1}] source_id=${row.sourceId}; title=${row.title}; file=${row.fileName}; status=${row.status}; page=${row.pageNumber || "not available"}\n`;
         const remaining = charBudget - used - header.length - 2;
         if (remaining < 240 && selected.length > 0) break;
-        const body = chunk.content.length > Math.max(remaining, 240)
-          ? `${chunk.content.slice(0, Math.max(remaining, 240)).trim()}...`
-          : chunk.content;
+        const body = row.excerpt.length > Math.max(remaining, 240)
+          ? `${row.excerpt.slice(0, Math.max(remaining, 240)).trim()}...`
+          : row.excerpt;
         const block = `${header}${body}`;
-        selected.push({ row: chunk, text: block });
+        selected.push({ row, text: block });
         used += block.length + 2;
         if (used >= charBudget) break;
       }
@@ -695,7 +667,7 @@ export async function askResearchDeskAction(formData: FormData): Promise<Researc
       `Evidence:\n${evidenceText}`,
     ].join("\n\n");
 
-    let selectedEvidence = buildEvidence(ranked, maxEvidenceChars);
+    let selectedEvidence = buildEvidence(retrieved, maxEvidenceChars);
     let modelProvider: BusinessPlanAIProvider = effectiveProvider;
     let result: Record<string, unknown>;
     try {
@@ -708,7 +680,7 @@ export async function askResearchDeskAction(formData: FormData): Promise<Researc
       const msg = error instanceof Error ? error.message : "";
       if (/request too large|tpm|itpm|413|context length/i.test(msg)) {
         modelProvider = "groq";
-        selectedEvidence = buildEvidence(ranked.slice(0, 4), 4_200);
+        selectedEvidence = buildEvidence(retrieved.slice(0, 4), 4_200);
         result = await generateJson(
           buildPrompt(selectedEvidence.map((item) => item.text).join("\n\n")),
           "groq",
@@ -725,15 +697,14 @@ export async function askResearchDeskAction(formData: FormData): Promise<Researc
       const row = item as { evidenceId?: unknown; claim?: unknown; pageNumber?: unknown };
       const match = typeof row.evidenceId === "string" ? /^E(\d+)$/.exec(row.evidenceId) : null;
       const rankedIndex = match ? Number(match[1]) - 1 : -1;
-      const chunk = selectedEvidence[rankedIndex]?.row;
-      const source = chunk ? sourceMap.get(chunk.source_id) : null;
+      const hit = selectedEvidence[rankedIndex]?.row;
       return {
-        sourceId: source?.id || "",
-        title: source?.title || "Source",
-        fileName: source?.file_name || "reference.pdf",
-        pageNumber: chunk?.page_number || (Number.isInteger(Number(row.pageNumber)) ? Number(row.pageNumber) : null),
-        excerpt: typeof row.claim === "string" ? row.claim.slice(0, 500) : chunk?.content.slice(0, 500) || "",
-        status: source?.status || "pending_review",
+        sourceId: hit?.sourceId || "",
+        title: hit?.title || "Source",
+        fileName: hit?.fileName || "reference.pdf",
+        pageNumber: hit?.pageNumber || (Number.isInteger(Number(row.pageNumber)) ? Number(row.pageNumber) : null),
+        excerpt: typeof row.claim === "string" ? row.claim.slice(0, 500) : hit?.excerpt.slice(0, 500) || "",
+        status: hit?.status || "pending_review",
       };
     }).filter((citation) => citation.sourceId);
 

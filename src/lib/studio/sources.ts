@@ -73,6 +73,15 @@ export interface CitationInfo {
   inText: string;
   reference: string;
   supports: string[];
+  origin?: "static" | "library";
+  sourceId?: string;
+  fileName?: string;
+  pageNumber?: number | null;
+}
+
+export interface ResolvableLibraryCitation {
+  tokenId: string;
+  inText: string;
 }
 
 export const SOURCE_LIBRARY: SourceEntry[] = [
@@ -813,38 +822,63 @@ export function selectEvidence(params: {
 const TOKEN_RUN = /(?:\[\[cite:[a-z0-9_]+\]\]\s*)+/gi;
 
 /**
- * Replaces [[cite:id]] tokens with real in-text citations. Unknown ids are stripped,
+ * Replaces [[cite:id]] tokens with real in-text citations from the static verified
+ * library and/or retrieved uploaded PDF passages. Unknown ids are stripped,
  * so a hallucinated source can never reach the student's draft.
  */
 export function resolveCitationTokens(
   text: string,
-  allowedIds: Set<string>
-): { text: string; stripped: number } {
+  allowedIds: Set<string>,
+  libraryCitations: ResolvableLibraryCitation[] = []
+): { text: string; stripped: number; citedLibraryIds: string[] } {
   let stripped = 0;
   const byId = new Map(SOURCE_LIBRARY.map((s) => [s.id, s]));
+  const libById = new Map(libraryCitations.map((item) => [item.tokenId.toLowerCase(), item]));
+  const citedLibrarySet = new Set<string>();
 
   const resolved = text.replace(TOKEN_RUN, (run) => {
     const ids = Array.from(run.matchAll(/\[\[cite:([a-z0-9_]+)\]\]/gi)).map((m) => m[1].toLowerCase());
-    const valid: SourceEntry[] = [];
+    const validStatic: SourceEntry[] = [];
+    const validLib: ResolvableLibraryCitation[] = [];
     for (const id of ids) {
       const src = byId.get(id);
-      if (src && allowedIds.has(id) && !valid.includes(src)) valid.push(src);
-      else stripped += 1;
+      const lib = libById.get(id);
+      if (src && allowedIds.has(id) && !validStatic.includes(src)) {
+        validStatic.push(src);
+      } else if (lib && !validLib.includes(lib)) {
+        validLib.push(lib);
+        citedLibrarySet.add(lib.tokenId);
+      } else {
+        stripped += 1;
+      }
     }
-    if (valid.length === 0) return "";
-    valid.sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
-    return `(${valid.map((s) => `${s.short}, ${s.year}`).join("; ")})`;
+    if (validStatic.length === 0 && validLib.length === 0) return "";
+    validStatic.sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+    const parts = [
+      ...validStatic.map((s) => `${s.short}, ${s.year}`),
+      ...validLib.map((l) => l.inText.replace(/^\(|\)$/g, "").trim()),
+    ];
+    return `(${parts.join("; ")})`;
   });
 
   // Tidy spacing left by removed tokens and keep the full stop after the citation.
   const tidy = resolved.replace(/[ \t]+([.,;])/g, "$1").replace(/[ \t]{2,}/g, " ");
-  return { text: tidy, stripped };
+  return { text: tidy, stripped, citedLibraryIds: Array.from(citedLibrarySet) };
 }
 
 /** Flags percentages in AI output that appear in neither the student's draft nor the source notes. */
-export function findUnsupportedFigures(output: string, draft: string, evidence: EvidenceNote[]): string[] {
+export function findUnsupportedFigures(
+  output: string,
+  draft: string,
+  evidence: EvidenceNote[],
+  extraAllowedTexts: string[] = []
+): string[] {
   const grab = (s: string) => (s.match(/\d+(?:\.\d+)?\s?%/g) ?? []).map((n) => n.replace(/\s/g, ""));
-  const allowed = new Set([...grab(draft), ...evidence.flatMap((e) => grab(e.claim.text))]);
+  const allowed = new Set([
+    ...grab(draft),
+    ...evidence.flatMap((e) => grab(e.claim.text)),
+    ...extraAllowedTexts.flatMap((text) => grab(text)),
+  ]);
   return Array.from(new Set(grab(output))).filter((n) => !allowed.has(n));
 }
 
