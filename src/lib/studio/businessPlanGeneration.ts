@@ -52,8 +52,6 @@ const GROQ_TEXT_MODELS = [
   GROQ_DEFAULT_MODEL,
   "openai/gpt-oss-120b",
   "qwen/qwen3.8-27b",
-  "llama-3.3-70b-versatile",
-  "llama-3.1-8b-instant",
 ];
 const unavailableGroqModels = new Set<string>();
 
@@ -189,6 +187,7 @@ async function callGroq(
   );
 
   let lastError = "";
+  let firstMeaningfulError = "";
   for (const model of effectiveModels) {
     const isReasoningModel = model.startsWith("openai/gpt-oss");
     const requestBody = JSON.stringify({
@@ -223,8 +222,13 @@ async function callGroq(
         const message = body?.error?.message;
         const code = body?.error?.code;
         const messageText = typeof message === "string" ? message : `HTTP ${response.status}`;
+        const isMissingModel =
+          response.status === 404 || code === "model_not_found" || /does not exist|model_not_found/i.test(messageText);
         lastError = messageText;
-        if (response.status === 404 || code === "model_not_found" || /does not exist|model_not_found/i.test(messageText)) {
+        if (!isMissingModel && !firstMeaningfulError) {
+          firstMeaningfulError = messageText;
+        }
+        if (isMissingModel) {
           unavailableGroqModels.add(model);
           break;
         }
@@ -246,7 +250,7 @@ async function callGroq(
     }
   }
 
-  throw new Error(`Groq request failed: ${(lastError || "Rate-limit or network error").slice(0, 300)}`);
+  throw new Error(`Groq request failed: ${(firstMeaningfulError || lastError || "Rate-limit or network error").slice(0, 300)}`);
 }
 
 export async function extractPdfTextWithGeminiDetailed(

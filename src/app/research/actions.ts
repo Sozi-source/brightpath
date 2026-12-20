@@ -3,7 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient, getServerDbClient } from "@/lib/supabase/admin";
-import { extractPdfTextWithGeminiDetailed, generateJson, type BusinessPlanAIProvider } from "@/lib/studio/businessPlanGeneration";
+import {
+  extractPdfTextWithGeminiDetailed,
+  generateJson,
+  isBusinessPlanProviderConfigured,
+  type BusinessPlanAIProvider,
+} from "@/lib/studio/businessPlanGeneration";
 import {
   buildResearchStoragePath,
   chunkResearchText,
@@ -655,18 +660,60 @@ export async function askResearchDeskAction(formData: FormData): Promise<Researc
     const sourceMap = new Map(sources.map((source) => [source.id, source]));
     if (!ranked.length) return { success: false, error: "The available sources do not contain a matching passage. Try a more specific question or upload another source." };
 
-    const evidence = ranked.map((chunk, index) => {
-      const source = sourceMap.get(chunk.source_id);
-      return `[E${index + 1}] source_id=${chunk.source_id}; title=${source?.title}; file=${source?.file_name}; status=${source?.status}; page=${chunk.page_number || "not available"}\n${chunk.content}`;
-    }).join("\n\n");
-    const result = await generateJson([
+    const effectiveProvider: BusinessPlanAIProvider =
+      provider === "gemini" && isBusinessPlanProviderConfigured("gemini") ? "gemini" : "groq";
+    const maxEvidenceChars = effectiveProvider === "gemini" ? 22_000 : 8_000;
+    const maxCompletionTokens = effectiveProvider === "gemini" ? 2200 : 1200;
+
+    const buildEvidence = (rows: ChunkRow[], charBudget: number) => {
+      const selected: Array<{ row: ChunkRow; text: string }> = [];
+      let used = 0;
+      for (const chunk of rows) {
+        const source = sourceMap.get(chunk.source_id);
+        const header = `[E${selected.length + 1}] source_id=${chunk.source_id}; title=${source?.title}; file=${source?.file_name}; status=${source?.status}; page=${chunk.page_number || "not available"}\n`;
+        const remaining = charBudget - used - header.length - 2;
+        if (remaining < 240 && selected.length > 0) break;
+        const body = chunk.content.length > Math.max(remaining, 240)
+          ? `${chunk.content.slice(0, Math.max(remaining, 240)).trim()}...`
+          : chunk.content;
+        const block = `${header}${body}`;
+        selected.push({ row: chunk, text: block });
+        used += block.length + 2;
+        if (used >= charBudget) break;
+      }
+      return selected;
+    };
+
+    const buildPrompt = (evidenceText: string) => [
       "You are BrightPath Research Desk, a source-grounded academic assistant for Kenyan TVET students.",
       "Answer only from the evidence passages below. Do not use outside knowledge, invent numbers, or invent citations.",
       "If the evidence is insufficient, say so clearly. Keep the answer concise but useful.",
       "Return JSON with exactly: answer (string), citations (array of objects with evidenceId, claim, pageNumber).",
       `Student question: ${question}`,
-      `Evidence:\n${evidence}`,
-    ].join("\n\n"), provider, { maxTokens: 2200 });
+      `Evidence:\n${evidenceText}`,
+    ].join("\n\n");
+
+    let selectedEvidence = buildEvidence(ranked, maxEvidenceChars);
+    let result: Record<string, unknown>;
+    try {
+      result = await generateJson(
+        buildPrompt(selectedEvidence.map((item) => item.text).join("\n\n")),
+        effectiveProvider,
+        { maxTokens: maxCompletionTokens }
+      );
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : "";
+      if (effectiveProvider === "groq" && /request too large|tpm|itpm|413|context length/i.test(msg)) {
+        selectedEvidence = buildEvidence(ranked.slice(0, 4), 4_200);
+        result = await generateJson(
+          buildPrompt(selectedEvidence.map((item) => item.text).join("\n\n")),
+          effectiveProvider,
+          { maxTokens: 900 }
+        );
+      } else {
+        throw error;
+      }
+    }
 
     const answer = typeof result.answer === "string" ? result.answer.trim() : "The sources did not provide a supported answer.";
     const rawCitations = Array.isArray(result.citations) ? result.citations : [];
@@ -674,7 +721,7 @@ export async function askResearchDeskAction(formData: FormData): Promise<Researc
       const row = item as { evidenceId?: unknown; claim?: unknown; pageNumber?: unknown };
       const match = typeof row.evidenceId === "string" ? /^E(\d+)$/.exec(row.evidenceId) : null;
       const rankedIndex = match ? Number(match[1]) - 1 : -1;
-      const chunk = ranked[rankedIndex];
+      const chunk = selectedEvidence[rankedIndex]?.row;
       const source = chunk ? sourceMap.get(chunk.source_id) : null;
       return {
         sourceId: source?.id || "",
@@ -694,7 +741,7 @@ export async function askResearchDeskAction(formData: FormData): Promise<Researc
       response: { answer, citations, grounded: true },
       suggestions_accepted: 0,
       suggestions_total: citations.length,
-      model: provider === "gemini" ? process.env.GEMINI_MODEL || "gemini" : process.env.GROQ_TEXT_MODEL || "groq",
+      model: effectiveProvider === "gemini" ? process.env.GEMINI_MODEL || "gemini" : process.env.GROQ_TEXT_MODEL || "groq",
     });
     return { success: true, answer, citations };
   } catch (error) {

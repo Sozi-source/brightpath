@@ -247,6 +247,8 @@ export function ResearchDesk({ workspaceId, sources, role, userId, title = "Rese
 
   function askQuestion(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setAnswer(null);
+    setCitations([]);
     const form = new FormData();
     form.set("workspaceId", workspaceId || "");
     form.set("question", question);
