@@ -3,7 +3,6 @@ import type { Project } from "@/types/database";
 import { formatBriefTitle } from "@/lib/marketplace";
 import { BuyButton } from "@/components/BuyButton";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
-import { AmazonPrice } from "@/components/ui/AmazonPrice";
 
 const SOLID_CARD_COLORS = [
   { bg: "#0f3554", hoverBorder: "hover:border-[#0f3554]" }, // Steel Navy
@@ -65,16 +64,22 @@ export function MarketplaceProjectCard({
       </Link>
 
       {/* Equal-Height Compact Single-Row Footer */}
-      <div className="mt-auto flex min-h-[60px] flex-1 items-center justify-between gap-2 border-t border-slate-100 bg-white px-3.5 py-2.5">
-        <div className="flex min-w-0 items-center gap-1.5 leading-tight">
-          <AmazonPrice
-            amount={project.price_kes}
-            originalAmount={project.original_price_kes}
-            size="sm"
-          />
+      <div className="mt-auto flex min-h-[60px] flex-1 items-center justify-between gap-2 border-t border-slate-100 bg-white px-3 py-2.5">
+        <div className="flex min-w-0 flex-col justify-center gap-0.5 leading-tight">
+          <span className="whitespace-nowrap font-sans text-sm font-semibold tabular-nums text-[#0f1111]">
+            <span className="mr-1 text-[10px] font-medium uppercase tracking-tight text-slate-600">
+              KES
+            </span>
+            {currentPrice.toLocaleString()}
+          </span>
           {discountPct > 0 && (
-            <span className="shrink-0 rounded bg-emerald-700 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white tabular-nums">
-              -{discountPct}%
+            <span className="inline-flex flex-wrap items-center gap-x-1 gap-y-0.5 leading-none">
+              <span className="whitespace-nowrap text-[10.5px] font-medium tabular-nums text-slate-500 line-through decoration-slate-400">
+                KES {origPrice.toLocaleString()}
+              </span>
+              <span className="shrink-0 rounded bg-emerald-700 px-1 py-0.5 text-[9.5px] font-semibold leading-none text-white tabular-nums">
+                -{discountPct}%
+              </span>
             </span>
           )}
         </div>
