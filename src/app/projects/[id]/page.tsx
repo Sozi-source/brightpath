@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -123,6 +122,13 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
     : "Diploma";
   const briefTitle = formatBriefTitle(product.title);
   const productPalette = getCanvasPalette(product.title || product.id);
+  const solidCoverHex = isResearchProject
+    ? "#0f766e"
+    : isBusinessPlan
+    ? "#3730a3"
+    : isTradeProject
+    ? "#0369a1"
+    : productPalette.accentHex;
 
   const extension = product.file_path.startsWith("workspace-export:")
     ? "Word (.docx)"
@@ -188,59 +194,41 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
         <main className="space-y-5">
           <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
             <div className="grid gap-6 p-6 md:grid-cols-[210px_1fr]">
-              {/* Left Column: Aspect [3/4] Cover + Material Dossier Box to fill gap */}
+              {/* Left Column: Clean Solid-Color Cover + Document Details */}
               <div className="flex flex-col gap-3">
-                <div className={`relative aspect-[3/4] overflow-hidden rounded-lg border border-slate-200 bg-gradient-to-br ${productPalette.bgGradient} shrink-0`}>
-                  {product.cover_path ? (
-                    <Image src={`/api/projects/${product.id}/cover`} alt={`${product.title} cover`} fill unoptimized sizes="210px" className="object-cover" />
-                  ) : isDossierCover ? (
-                    <div className={`relative h-full w-full overflow-hidden bg-gradient-to-br ${productPalette.bgGradient} p-4 text-white flex flex-col justify-between select-none shadow-inner`}>
-                      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white/20 via-transparent to-transparent pointer-events-none" />
-                      <div className="absolute inset-0 opacity-[0.08] bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:10px_10px] pointer-events-none" />
-                      <div className="absolute inset-2 rounded border border-white/25 pointer-events-none" />
+                <div
+                  style={{ backgroundColor: solidCoverHex }}
+                  className="relative flex aspect-[3/4] shrink-0 flex-col justify-between overflow-hidden rounded-lg border border-slate-200/80 p-5 text-white select-none shadow-xs"
+                >
+                  <div className="pointer-events-none absolute inset-2.5 rounded-md border border-white/20" />
 
-                      <div className="relative z-10 text-center pt-1">
-                        <span className="inline-block text-[9.5px] font-bold tracking-[0.24em] uppercase !text-amber-300 drop-shadow-xs border-b border-amber-300/40 pb-0.5">
-                          {isResearchProject ? "RESEARCH PROJECT" : isTradeProject ? "TRADE PROJECT" : "BUSINESS PLAN"}
-                        </span>
-                      </div>
+                  <div className="relative z-10 flex items-center justify-between gap-2">
+                    <span className="text-[9.5px] font-semibold uppercase tracking-[0.2em] text-white/85">
+                      {isResearchProject
+                        ? "Research Project"
+                        : isTradeProject
+                        ? "Trade Project"
+                        : isBusinessPlan
+                        ? "Business Plan"
+                        : getMaterialTypeLabel(product.material_type)}
+                    </span>
+                  </div>
 
-                      <div className="relative z-10 my-auto text-center px-2 py-1">
-                        <p className="font-title text-[13.5px] sm:text-[14px] font-normal tracking-tight !text-white line-clamp-3 leading-snug drop-shadow-sm">
-                          {briefTitle}
-                        </p>
-                        {levelLabel && (
-                          <span className="inline-block mt-2 px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-xs text-[8.5px] font-semibold tracking-wider uppercase !text-white border border-white/30 shadow-2xs">
-                            {levelLabel}
-                          </span>
-                        )}
-                      </div>
+                  <div className="relative z-10 my-auto py-2">
+                    <p className="text-[17px] font-semibold leading-snug tracking-tight text-white line-clamp-4">
+                      {briefTitle}
+                    </p>
+                    {isDossierCover && levelLabel && (
+                      <span className="mt-2.5 inline-block rounded bg-white/15 px-2 py-0.5 text-[10px] font-medium tracking-wide text-white/95">
+                        {levelLabel}
+                      </span>
+                    )}
+                  </div>
 
-                      <div className="relative z-10 flex items-center justify-between text-[8px] font-mono !text-teal-100 px-1 border-t border-white/20 pt-1 font-semibold">
-                        <span className="tracking-wider uppercase">TVET Series</span>
-                        <span className="tracking-widest uppercase">Verified</span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="relative h-full w-full overflow-hidden bg-gradient-to-br from-[#0284c7] via-[#087f8c] to-[#0f766e] p-4 text-white flex flex-col justify-between select-none shadow-inner">
-                      <div className="absolute inset-0 opacity-[0.06] bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:10px_10px] pointer-events-none" />
-                      <div className="absolute inset-2 rounded border border-white/25 pointer-events-none" />
-                      <div className="relative z-10 text-center pt-1">
-                        <span className="inline-block text-[9.5px] font-bold tracking-[0.22em] uppercase !text-amber-300 drop-shadow-xs border-b border-amber-300/40 pb-0.5">
-                          {getMaterialTypeLabel(product.material_type).toUpperCase()}
-                        </span>
-                      </div>
-                      <div className="relative z-10 my-auto text-center px-2 py-1">
-                        <p className="font-title text-[13.5px] font-normal tracking-tight !text-white line-clamp-3 leading-snug drop-shadow-sm">
-                          {briefTitle}
-                        </p>
-                      </div>
-                      <div className="relative z-10 flex items-center justify-between text-[8px] font-mono !text-teal-100 px-1 border-t border-white/20 pt-1 font-semibold">
-                        <span className="tracking-wider uppercase">Learning Resource</span>
-                        <span className="tracking-widest uppercase">PDF</span>
-                      </div>
-                    </div>
-                  )}
+                  <div className="relative z-10 flex items-center justify-between border-t border-white/20 pt-2.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-white/85">
+                    <span>{extension}</span>
+                    <span>Verified</span>
+                  </div>
                 </div>
 
                 {/* Document Details Specifications */}

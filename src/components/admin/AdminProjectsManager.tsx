@@ -220,7 +220,7 @@ export function AdminProjectsManager({
                             fill
                             unoptimized
                             sizes="32px"
-                            className="object-cover"
+                            className="object-contain bg-[#092B68]"
                           />
                         ) : (
                           <div className="relative h-full w-full bg-gradient-to-br from-[#092B68] to-[#133b82] flex items-center justify-center text-white">

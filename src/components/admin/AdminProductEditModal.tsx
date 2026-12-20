@@ -287,7 +287,7 @@ export function AdminProductEditModal({
                         fill
                         unoptimized
                         sizes="180px"
-                        className="object-cover"
+                        className="object-contain bg-[#092B68]"
                       />
                       <span className="absolute bottom-2 left-2 right-2 rounded bg-slate-900/80 backdrop-blur-xs py-1 text-center text-[10px] font-semibold text-white shadow-xs">
                         Active Custom Cover
