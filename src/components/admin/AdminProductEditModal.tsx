@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition, useRef } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import {
   X,
@@ -19,6 +18,7 @@ import {
 import type { Project, ContentStatus } from "@/types/database";
 import { MARKETPLACE_MATERIAL_TYPES, formatBriefTitle, type MarketplaceMaterialType } from "@/lib/marketplace";
 import { adminUpdateMarketplaceProduct, adminDeleteMarketplaceProduct } from "@/app/admin/actions";
+import { ProjectCoverCard } from "@/components/ui/ProjectCoverCard";
 
 interface AdminProductEditModalProps {
   project: Project;
@@ -279,41 +279,16 @@ export function AdminProductEditModal({
                         New Cover Selected
                       </span>
                     </div>
-                  ) : project.cover_path && !removeCover ? (
-                    <div className="relative h-full w-full">
-                      <Image
-                        src={`/api/projects/${project.id}/cover?t=${project.created_at}`}
-                        alt="Current cover"
-                        fill
-                        unoptimized
-                        sizes="180px"
-                        className="object-contain bg-[#092B68]"
-                      />
-                      <span className="absolute bottom-2 left-2 right-2 rounded bg-slate-900/80 backdrop-blur-xs py-1 text-center text-[10px] font-semibold text-white shadow-xs">
-                        Active Custom Cover
-                      </span>
-                    </div>
                   ) : (
-                    /* Default Authentic Dossier Cover - Vibrant Teal Blue Theme */
-                    <div className="relative h-full w-full bg-gradient-to-br from-[#0c8ea0] via-[#087f8c] to-[#045963] p-3 text-white flex flex-col justify-between select-none shadow-inner">
-                      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-cyan-200/30 via-transparent to-transparent pointer-events-none" />
-                      <div className="absolute inset-0 opacity-[0.06] bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:8px_8px] pointer-events-none" />
-                      <div className="absolute inset-1.5 rounded border border-white/25 pointer-events-none" />
-                      <div className="relative z-10 text-center pt-0.5">
-                        <span className="inline-block text-[8px] font-bold tracking-[0.2em] uppercase !text-amber-300 drop-shadow-xs border-b border-amber-300/40 pb-0.5">
-                          BUSINESS PLAN
-                        </span>
-                      </div>
-                      <div className="relative z-10 my-auto text-center px-1">
-                        <p className="font-title text-[10px] font-normal !text-white line-clamp-3 leading-snug drop-shadow-sm">
-                          {formatBriefTitle(title || "Business Plan")}
-                        </p>
-                      </div>
-                      <div className="relative z-10 border-t border-white/20 pt-1 flex items-center justify-between text-[7.5px] !text-teal-100 font-mono px-0.5 font-semibold">
-                        <span>TVET</span>
-                        <span>VERIFIED</span>
-                      </div>
-                    </div>
+                    <ProjectCoverCard
+                      id={project.id}
+                      title={title || project.title}
+                      materialType={materialType}
+                      category={category}
+                      filePath={project.file_path}
+                      compact
+                      className="h-full w-full"
+                    />
                   )}
                 </div>
 

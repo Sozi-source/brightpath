@@ -9,6 +9,7 @@ import { hasPassAccessToMaterial } from "@/lib/studentPass";
 import { SecurePdfViewer } from "@/components/SecurePdfViewer";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { AmazonPrice } from "@/components/ui/AmazonPrice";
+import { ProjectCoverCard } from "@/components/ui/ProjectCoverCard";
 import { StructuredDescription } from "@/components/ui/StructuredDescription";
 import { createClient } from "@/lib/supabase/server";
 import { getMaterialTypeLabel, formatBriefTitle } from "@/lib/marketplace";
@@ -121,14 +122,6 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
     ? "Craft Certificate"
     : "Diploma";
   const briefTitle = formatBriefTitle(product.title);
-  const productPalette = getCanvasPalette(product.title || product.id);
-  const solidCoverHex = isResearchProject
-    ? "#0f766e"
-    : isBusinessPlan
-    ? "#3730a3"
-    : isTradeProject
-    ? "#0369a1"
-    : productPalette.accentHex;
 
   const extension = product.file_path.startsWith("workspace-export:")
     ? "Word (.docx)"
@@ -194,42 +187,17 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
         <main className="space-y-5">
           <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
             <div className="grid gap-6 p-6 md:grid-cols-[210px_1fr]">
-              {/* Left Column: Clean Solid-Color Cover + Document Details */}
+              {/* Left Column: Standard Solid-Color Cover + Document Details */}
               <div className="flex flex-col gap-3">
-                <div
-                  style={{ backgroundColor: solidCoverHex }}
-                  className="relative flex aspect-[3/4] shrink-0 flex-col justify-between overflow-hidden rounded-lg border border-slate-200/80 p-5 text-white select-none shadow-xs"
-                >
-                  <div className="pointer-events-none absolute inset-2.5 rounded-md border border-white/20" />
-
-                  <div className="relative z-10 flex items-center justify-between gap-2">
-                    <span className="text-[9.5px] font-semibold uppercase tracking-[0.2em] text-white/85">
-                      {isResearchProject
-                        ? "Research Project"
-                        : isTradeProject
-                        ? "Trade Project"
-                        : isBusinessPlan
-                        ? "Business Plan"
-                        : getMaterialTypeLabel(product.material_type)}
-                    </span>
-                  </div>
-
-                  <div className="relative z-10 my-auto py-2">
-                    <p className="text-[17px] font-semibold leading-snug tracking-tight text-white line-clamp-4">
-                      {briefTitle}
-                    </p>
-                    {isDossierCover && levelLabel && (
-                      <span className="mt-2.5 inline-block rounded bg-white/15 px-2 py-0.5 text-[10px] font-medium tracking-wide text-white/95">
-                        {levelLabel}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="relative z-10 flex items-center justify-between border-t border-white/20 pt-2.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-white/85">
-                    <span>{extension}</span>
-                    <span>Verified</span>
-                  </div>
-                </div>
+                <ProjectCoverCard
+                  id={product.id}
+                  title={product.title}
+                  materialType={product.material_type}
+                  category={product.category}
+                  filePath={product.file_path}
+                  formatLabel={extension === "Word (.docx)" ? "DOCX" : extension}
+                  levelLabel={isDossierCover ? levelLabel : null}
+                />
 
                 {/* Document Details Specifications */}
                 <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs space-y-2 flex-1 flex flex-col justify-between">

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import {
   Search,
@@ -18,6 +17,7 @@ import { formatBriefTitle, getMaterialTypeLabel } from "@/lib/marketplace";
 import { AdminProductEditModal } from "./AdminProductEditModal";
 import { updateProjectStatus } from "@/app/admin/actions";
 import { AmazonPrice } from "@/components/ui/AmazonPrice";
+import { getStandardCoverHex } from "@/components/ui/ProjectCoverCard";
 
 function getProjectTypeMeta(project: Project): { label: string; className: string } {
   const isResearch =
@@ -213,21 +213,21 @@ export function AdminProjectsManager({
                         className="group/thumb relative h-10 w-8 rounded border border-slate-200 overflow-hidden bg-slate-900 shadow-2xs block focus:outline-none focus:ring-2 focus:ring-indigo-500 mx-auto"
                         title="Click to change cover photo or setup product"
                       >
-                        {p.cover_path ? (
-                          <Image
-                            src={`/api/projects/${p.id}/cover?t=${p.created_at}`}
-                            alt={p.title}
-                            fill
-                            unoptimized
-                            sizes="32px"
-                            className="object-contain bg-[#092B68]"
-                          />
-                        ) : (
-                          <div className="relative h-full w-full bg-gradient-to-br from-[#092B68] to-[#133b82] flex items-center justify-center text-white">
-                            <div className="absolute inset-0.5 rounded-[2px] border border-[#F5A000]/35 pointer-events-none" />
-                            <BookOpen className="h-3.5 w-3.5 text-white/95 drop-shadow-2xs" />
-                          </div>
-                        )}
+                        <div
+                          style={{
+                            backgroundColor: getStandardCoverHex({
+                              title: p.title,
+                              id: p.id,
+                              materialType: p.material_type,
+                              category: p.category,
+                              filePath: p.file_path,
+                            }),
+                          }}
+                          className="relative h-full w-full flex items-center justify-center text-white"
+                        >
+                          <div className="absolute inset-0.5 rounded-[2px] border border-white/25 pointer-events-none" />
+                          <BookOpen className="h-3.5 w-3.5 text-white/95" />
+                        </div>
                         <div className="absolute inset-0 bg-slate-900/60 opacity-0 group-hover/thumb:opacity-100 flex items-center justify-center transition-opacity text-white">
                           <Camera className="h-3 w-3" />
                         </div>
