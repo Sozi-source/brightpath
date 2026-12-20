@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, FileText, Loader2, RefreshCw, Search, ShieldCheck, UploadCloud, XCircle } from "lucide-react";
 import type { ResearchSource, ResearchSourceOrigin } from "@/types/database";
 import { formatResearchSourceStatus, RESEARCH_SOURCE_BUCKET, sourceScopeLabel } from "@/lib/researchSources";
-import { inspectAndExtractPdfClient } from "@/lib/researchPdfClient";
+import { extractStoredSourcePdfClient, inspectAndExtractPdfClient } from "@/lib/researchPdfClient";
 import { createClient } from "@/lib/supabase/client";
 import {
   askResearchDeskAction,
@@ -14,6 +14,7 @@ import {
   finalizeResearchSourceUploadAction,
   prepareResearchSourceUploadAction,
   reviewResearchSourceAction,
+  saveResearchSourceExtractionAction,
   type ResearchActionResult,
   type ResearchCitation,
 } from "@/app/research/actions";
@@ -45,6 +46,7 @@ export function ResearchDesk({ workspaceId, sources, role, userId, title = "Rese
   const [uploading, setUploading] = useState(false);
   const [uploadPhase, setUploadPhase] = useState<string | null>(null);
   const [extractingId, setExtractingId] = useState<string | null>(null);
+  const [extractingPhase, setExtractingPhase] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [answer, setAnswer] = useState<string | null>(null);
   const [citations, setCitations] = useState<ResearchCitation[]>([]);
@@ -62,6 +64,7 @@ export function ResearchDesk({ workspaceId, sources, role, userId, title = "Rese
 
   async function runOcr(sourceId: string) {
     setExtractingId(sourceId);
+    setExtractingPhase("Running OCR...");
     try {
       const result = await extractResearchSourceOcrAction(sourceId);
       setMessage(messageFrom(result));
@@ -70,6 +73,40 @@ export function ResearchDesk({ workspaceId, sources, role, userId, title = "Rese
       setMessage(error instanceof Error ? error.message : "Could not extract source text.");
     } finally {
       setExtractingId((current) => (current === sourceId ? null : current));
+      setExtractingPhase(null);
+    }
+  }
+
+  async function retryExtraction(sourceId: string) {
+    setMessage(null);
+    setExtractingId(sourceId);
+    setExtractingPhase("Loading PDF...");
+    try {
+      const extracted = await extractStoredSourcePdfClient(sourceId, setExtractingPhase);
+      if (extracted.hasText) {
+        setExtractingPhase("Indexing text...");
+        const saved = await saveResearchSourceExtractionAction({
+          sourceId,
+          extractedText: extracted.extractedText,
+          pageCount: extracted.pageCount,
+        });
+        setMessage(messageFrom(saved));
+        router.refresh();
+        return;
+      }
+
+      if (extracted.clientError) {
+        setMessage(`Local reader skipped (${extracted.clientError}). Trying server OCR...`);
+      }
+      setExtractingPhase("Running OCR...");
+      const result = await extractResearchSourceOcrAction(sourceId);
+      setMessage(messageFrom(result));
+      router.refresh();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not extract source text.");
+    } finally {
+      setExtractingId((current) => (current === sourceId ? null : current));
+      setExtractingPhase(null);
     }
   }
 
@@ -134,6 +171,9 @@ export function ResearchDesk({ workspaceId, sources, role, userId, title = "Rese
       formElement.reset();
       router.refresh();
       if (finalized.needsOcr && finalized.sourceId) {
+        if (inspected.clientError) {
+          setMessage(`Source uploaded. Local reader skipped (${inspected.clientError}). Trying server OCR...`);
+        }
         void runOcr(finalized.sourceId);
       }
     } catch (error) {
@@ -269,7 +309,7 @@ export function ResearchDesk({ workspaceId, sources, role, userId, title = "Rese
                   {source.extraction_status === "ready"
                     ? "Searchable"
                     : extractingId === source.id
-                      ? "Extracting text..."
+                      ? (extractingPhase || "Extracting text...")
                       : source.extraction_status === "failed"
                         ? "Extraction failed"
                         : "Extracting"}
@@ -284,7 +324,7 @@ export function ResearchDesk({ workspaceId, sources, role, userId, title = "Rese
                   <button
                     type="button"
                     disabled={extractingId === source.id}
-                    onClick={() => void runOcr(source.id)}
+                    onClick={() => void retryExtraction(source.id)}
                     className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {extractingId === source.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}

@@ -2,11 +2,11 @@ import type { ResearchSourceOrigin, ResearchSourceScope, ResearchSourceStatus } 
 
 export const STUDENT_RESEARCH_PDF_LIMIT_BYTES = 8 * 1024 * 1024;
 export const FACULTY_RESEARCH_PDF_LIMIT_BYTES = 20 * 1024 * 1024;
-export const RESEARCH_SOURCE_MAX_PAGES = 300;
+export const RESEARCH_SOURCE_MAX_PAGES = 1000;
 export const STUDENT_RESEARCH_TOTAL_LIMIT_BYTES = 50 * 1024 * 1024;
 export const RESEARCH_SOURCE_BUCKET = "research-sources";
 export const RESEARCH_SOURCE_OCR_MAX_BYTES = 14 * 1024 * 1024;
-export const RESEARCH_SOURCE_MAX_TEXT_CHARS = 2_000_000;
+export const RESEARCH_SOURCE_MAX_TEXT_CHARS = 2_500_000;
 export const RESEARCH_SOURCE_LIST_COLUMNS =
   "id, workspace_id, institution_id, uploaded_by, reviewed_by, scope, origin, status, extraction_status, title, file_name, storage_path, mime_type, size_bytes, page_count, extraction_error, review_note, reviewed_at, created_at, updated_at";
 
@@ -150,15 +150,29 @@ export function chunkResearchText(text: string, maxCharacters = 2_400): Research
 }
 
 function inferPageNumber(text: string): number | null {
-  const match = text.match(/\[page\s+(\d+)\]/i) || text.match(/\bpage\s+(\d+)\b/i);
+  const match = text.match(/\[page\s+(\d+)\]/i);
   const page = match ? Number(match[1]) : NaN;
   return Number.isInteger(page) && page > 0 ? page : null;
 }
 
-export function rankResearchChunks<T extends { content: string }>(chunks: T[], query: string, limit = 8): T[] {
-  const terms = Array.from(new Set(
+const RESEARCH_STOP_WORDS = new Set([
+  "the", "and", "for", "are", "but", "not", "you", "all", "can", "had", "her", "was", "one", "our", "out",
+  "has", "have", "from", "that", "this", "with", "they", "been", "what", "when", "where", "which", "while",
+  "who", "whom", "why", "how", "does", "did", "will", "would", "could", "should", "into", "about", "there",
+  "their", "them", "then", "than", "also", "more", "some", "such", "only", "over", "after", "before", "between",
+  "under", "above", "being", "were", "your", "according", "report", "source", "pdf", "page", "pages",
+]);
+
+export function extractResearchQueryTerms(query: string, maxTerms = 12): string[] {
+  const tokens = Array.from(new Set(
     query.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((term) => term.length > 2)
   ));
+  const meaningful = tokens.filter((term) => !RESEARCH_STOP_WORDS.has(term));
+  return (meaningful.length ? meaningful : tokens).slice(0, maxTerms);
+}
+
+export function rankResearchChunks<T extends { content: string }>(chunks: T[], query: string, limit = 8): T[] {
+  const terms = extractResearchQueryTerms(query, 32);
   if (!terms.length) return chunks.slice(0, limit);
   return chunks
     .map((chunk) => {

@@ -11,6 +11,7 @@ export interface ClientPdfExtractionResult {
   pageCount: number | null;
   extractedText: string;
   hasText: boolean;
+  clientError?: string;
 }
 
 const MIN_READABLE_TEXT_CHARS = 40;
@@ -51,36 +52,10 @@ function extractPageText(items: Array<{ str?: string; hasEOL?: boolean; transfor
   return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
-/**
- * Validates a PDF locally and extracts embedded text via pdfjs-dist so normal
- * digital PDFs upload immediately without waiting on server-side AI OCR.
- */
-export async function inspectAndExtractPdfClient(
-  file: File,
-  origin: ResearchSourceOrigin,
+async function extractTextFromPdfBuffer(
+  buffer: ArrayBuffer,
   onProgress?: (label: string) => void
-): Promise<ClientPdfExtractionResult> {
-  const fileName = (file.name || "reference.pdf").trim().slice(0, 240);
-  const type = (file.type || "").toLowerCase();
-  const maxBytes = maxResearchPdfBytes(origin);
-
-  if (!fileName.toLowerCase().endsWith(".pdf") || (type && type !== "application/pdf")) {
-    throw new Error("Only PDF reference files are supported.");
-  }
-  if (file.size <= 0) {
-    throw new Error("This file is empty.");
-  }
-  if (file.size > maxBytes) {
-    throw new Error(`This PDF exceeds the ${Math.round(maxBytes / 1024 / 1024)} MB ${origin} upload limit.`);
-  }
-
-  const headerText = new TextDecoder("ascii").decode(await file.slice(0, 5).arrayBuffer());
-  if (headerText !== "%PDF-") {
-    throw new Error("This file is not a valid PDF.");
-  }
-
-  onProgress?.("Reading PDF...");
-
+): Promise<{ pageCount: number | null; extractedText: string; hasText: boolean; clientError?: string }> {
   let pdfDocument: {
     numPages: number;
     getPage: (pageNum: number) => Promise<{
@@ -91,7 +66,6 @@ export async function inspectAndExtractPdfClient(
   } | null = null;
 
   try {
-    const buffer = await file.arrayBuffer();
     const data = new Uint8Array(buffer);
     const pdfjs = await import("pdfjs-dist");
     pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
@@ -131,8 +105,6 @@ export async function inspectAndExtractPdfClient(
     const plainChars = extractedText.replace(/\[page\s+\d+\]/gi, "").trim().length;
 
     return {
-      fileName,
-      sizeBytes: file.size,
       pageCount,
       extractedText: plainChars >= MIN_READABLE_TEXT_CHARS ? extractedText : "",
       hasText: plainChars >= MIN_READABLE_TEXT_CHARS,
@@ -145,18 +117,81 @@ export async function inspectAndExtractPdfClient(
     if (err?.message?.includes(`more than ${RESEARCH_SOURCE_MAX_PAGES} pages`)) {
       throw error;
     }
-    // If local parsing fails unexpectedly on a valid %PDF- file, allow upload to proceed
-    // and let server-side OCR handle it instead of blocking the user.
     return {
-      fileName,
-      sizeBytes: file.size,
       pageCount: null,
       extractedText: "",
       hasText: false,
+      clientError: err?.message ? err.message.slice(0, 240) : "Local PDF reader failed.",
     };
   } finally {
     if (pdfDocument) {
       await pdfDocument.destroy().catch(() => {});
     }
   }
+}
+
+/**
+ * Validates a PDF locally and extracts embedded text via pdfjs-dist so normal
+ * digital PDFs upload immediately without waiting on server-side AI OCR.
+ */
+export async function inspectAndExtractPdfClient(
+  file: File,
+  origin: ResearchSourceOrigin,
+  onProgress?: (label: string) => void
+): Promise<ClientPdfExtractionResult> {
+  const fileName = (file.name || "reference.pdf").trim().slice(0, 240);
+  const type = (file.type || "").toLowerCase();
+  const maxBytes = maxResearchPdfBytes(origin);
+
+  if (!fileName.toLowerCase().endsWith(".pdf") || (type && type !== "application/pdf")) {
+    throw new Error("Only PDF reference files are supported.");
+  }
+  if (file.size <= 0) {
+    throw new Error("This file is empty.");
+  }
+  if (file.size > maxBytes) {
+    throw new Error(`This PDF exceeds the ${Math.round(maxBytes / 1024 / 1024)} MB ${origin} upload limit.`);
+  }
+
+  const headerText = new TextDecoder("ascii").decode(await file.slice(0, 5).arrayBuffer());
+  if (headerText !== "%PDF-") {
+    throw new Error("This file is not a valid PDF.");
+  }
+
+  onProgress?.("Reading PDF...");
+  const buffer = await file.arrayBuffer();
+  const result = await extractTextFromPdfBuffer(buffer, onProgress);
+  return {
+    fileName,
+    sizeBytes: file.size,
+    ...result,
+  };
+}
+
+/**
+ * Downloads an already-stored source PDF over same-origin streaming and extracts
+ * embedded text locally with pdfjs-dist (used by Retry/Extract before trying OCR).
+ */
+export async function extractStoredSourcePdfClient(
+  sourceId: string,
+  onProgress?: (label: string) => void
+): Promise<{ pageCount: number | null; extractedText: string; hasText: boolean; clientError?: string }> {
+  onProgress?.("Loading PDF...");
+  const response = await fetch(`/api/research/sources/${sourceId}?stream=1`, {
+    credentials: "same-origin",
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    let reason = "Could not load stored PDF.";
+    try {
+      const body = await response.json();
+      if (body?.error) reason = body.error;
+    } catch {
+      // keep default
+    }
+    throw new Error(reason);
+  }
+  const buffer = await response.arrayBuffer();
+  onProgress?.("Reading PDF...");
+  return extractTextFromPdfBuffer(buffer, onProgress);
 }

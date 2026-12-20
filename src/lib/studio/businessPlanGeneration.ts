@@ -249,12 +249,17 @@ async function callGroq(
   throw new Error(`Groq request failed: ${(lastError || "Rate-limit or network error").slice(0, 300)}`);
 }
 
-export async function extractPdfTextWithGemini(
+export async function extractPdfTextWithGeminiDetailed(
   base64Pdf: string,
   options: { timeoutMs?: number; maxModels?: number } = {}
-): Promise<string | null> {
+): Promise<{ text: string | null; error: string | null }> {
   const apiKey = normalizeApiKey(process.env.GEMINI_API_KEY);
-  if (!hasConfiguredApiKey(apiKey) || !base64Pdf) return null;
+  if (!hasConfiguredApiKey(apiKey)) {
+    return { text: null, error: "GEMINI_API_KEY is not configured on the server." };
+  }
+  if (!base64Pdf) {
+    return { text: null, error: "No PDF data was provided for OCR." };
+  }
 
   const configuredModel = process.env.GEMINI_MODEL?.trim();
   const allModels = configuredModel
@@ -269,6 +274,7 @@ export async function extractPdfTextWithGemini(
     "Do not summarize, rewrite, or invent missing text.",
   ].join(" ");
 
+  let lastError = "";
   for (const model of models) {
     try {
       const response = await fetch(
@@ -295,6 +301,9 @@ export async function extractPdfTextWithGemini(
         }
       );
       if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        const message = body?.error?.message;
+        lastError = typeof message === "string" ? message : `HTTP ${response.status}`;
         if (response.status === 400 || response.status === 401 || response.status === 403 || response.status === 413) {
           break;
         }
@@ -302,12 +311,21 @@ export async function extractPdfTextWithGemini(
       }
       const data = (await response.json()) as Record<string, unknown>;
       const extracted = readGeminiText(data);
-      if (extracted) return extracted;
-    } catch {
-      // try next configured model
+      if (extracted) return { text: extracted, error: null };
+      lastError = "Gemini returned an empty response.";
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : "Gemini request timed out.";
     }
   }
-  return null;
+  return { text: null, error: lastError ? `OCR failed: ${lastError.slice(0, 300)}` : null };
+}
+
+export async function extractPdfTextWithGemini(
+  base64Pdf: string,
+  options: { timeoutMs?: number; maxModels?: number } = {}
+): Promise<string | null> {
+  const result = await extractPdfTextWithGeminiDetailed(base64Pdf, options);
+  return result.text;
 }
 
 function readGroqText(data: Record<string, unknown>): string {

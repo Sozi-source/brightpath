@@ -3,10 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient, getServerDbClient } from "@/lib/supabase/admin";
-import { extractPdfTextWithGemini, generateJson, type BusinessPlanAIProvider } from "@/lib/studio/businessPlanGeneration";
+import { extractPdfTextWithGeminiDetailed, generateJson, type BusinessPlanAIProvider } from "@/lib/studio/businessPlanGeneration";
 import {
   buildResearchStoragePath,
   chunkResearchText,
+  extractResearchQueryTerms,
   isValidResearchSourceId,
   maxResearchPdfBytes,
   rankResearchChunks,
@@ -50,7 +51,11 @@ export interface ResearchCitation {
   status: string;
 }
 
-const CHUNK_INSERT_BATCH_SIZE = 100;
+const CHUNK_INSERT_BATCH_SIZE = 200;
+
+function isPageCountConstraintError(message?: string | null): boolean {
+  return Boolean(message && /page_count/i.test(message));
+}
 
 function cleanTitle(value: string, fallback: string) {
   const title = value.trim().replace(/\s+/g, " ");
@@ -265,7 +270,7 @@ export async function finalizeResearchSourceUploadAction(input: {
     let extractionStatus: ResearchSourceExtractionStatus = chunks.length ? "ready" : "pending";
     let extractionError: string | null = null;
 
-    const { error: insertError } = await admin.from("research_sources").insert({
+    const rowPayload = {
       id: input.sourceId,
       workspace_id: workspaceId,
       institution_id: workspace?.institution_id || profile.institution_id || null,
@@ -281,7 +286,11 @@ export async function finalizeResearchSourceUploadAction(input: {
       size_bytes: validatedMeta.sizeBytes,
       page_count: validatedMeta.pageCount,
       extracted_text: normalizedText || null,
-    });
+    };
+    let { error: insertError } = await admin.from("research_sources").insert(rowPayload);
+    if (insertError && isPageCountConstraintError(insertError.message)) {
+      ({ error: insertError } = await admin.from("research_sources").insert({ ...rowPayload, page_count: null }));
+    }
     if (insertError) {
       await admin.storage.from(RESEARCH_SOURCE_BUCKET).remove([storagePath]);
       return { success: false, error: insertError.message || "Could not register this source." };
@@ -316,6 +325,83 @@ export async function finalizeResearchSourceUploadAction(input: {
     };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : "Could not finalize this upload." };
+  }
+}
+
+export async function saveResearchSourceExtractionAction(input: {
+  sourceId: string;
+  extractedText: string;
+  pageCount?: number | null;
+}): Promise<ResearchActionResult> {
+  try {
+    const { user, profile } = await getActor();
+    if (!input.sourceId || !isValidResearchSourceId(input.sourceId)) {
+      return { success: false, error: "Invalid source." };
+    }
+    const admin = createAdminClient();
+    const { data: source } = await admin
+      .from("research_sources")
+      .select("id, workspace_id, uploaded_by, page_count")
+      .eq("id", input.sourceId)
+      .maybeSingle();
+    if (!source) return { success: false, error: "Source not found." };
+
+    let allowed = profile.role === "admin" || source.uploaded_by === user.id;
+    if (!allowed && source.workspace_id) {
+      await assertWorkspaceAccess(source.workspace_id, user.id, profile.role);
+      allowed = true;
+    }
+    if (!allowed) return { success: false, error: "You cannot update text for this source." };
+
+    const normalizedText = (input.extractedText || "").slice(0, RESEARCH_SOURCE_MAX_TEXT_CHARS).trim();
+    const chunks = chunkResearchText(normalizedText);
+    if (!chunks.length) {
+      return { success: false, error: "No readable text found in this PDF." };
+    }
+
+    await admin.from("research_source_chunks").delete().eq("source_id", input.sourceId);
+    const chunkResult = await insertResearchChunks(admin, input.sourceId, chunks);
+    if (chunkResult.error) {
+      await admin.from("research_sources").update({
+        extraction_status: "failed",
+        extraction_error: chunkResult.error.slice(0, 500),
+        updated_at: new Date().toISOString(),
+      }).eq("id", input.sourceId);
+      revalidateSourcePaths(source.workspace_id);
+      return { success: false, error: chunkResult.error };
+    }
+
+    const nextPageCount =
+      typeof input.pageCount === "number" && Number.isInteger(input.pageCount) && input.pageCount > 0
+        ? input.pageCount
+        : source.page_count;
+    const updatePayload = {
+      extraction_status: "ready" as const,
+      extracted_text: normalizedText,
+      extraction_error: null,
+      page_count: nextPageCount,
+      updated_at: new Date().toISOString(),
+    };
+    let { error: updateError } = await admin.from("research_sources").update(updatePayload).eq("id", input.sourceId);
+    if (updateError && isPageCountConstraintError(updateError.message)) {
+      ({ error: updateError } = await admin.from("research_sources").update({
+        ...updatePayload,
+        page_count: source.page_count,
+      }).eq("id", input.sourceId));
+    }
+    if (updateError) {
+      return { success: false, error: updateError.message || "Could not save extracted text." };
+    }
+
+    revalidateSourcePaths(source.workspace_id);
+    return {
+      success: true,
+      sourceId: input.sourceId,
+      extractionStatus: "ready",
+      message: `Indexed ${chunks.length} searchable passages.`,
+    };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Could not save extracted text." };
   }
 }
 
@@ -360,9 +446,10 @@ export async function extractResearchSourceOcrAction(sourceId: string): Promise<
         } else {
           try {
             const buffer = Buffer.from(await blob.arrayBuffer());
-            extractedText = (await extractPdfTextWithGemini(buffer.toString("base64"), { timeoutMs: 25000, maxModels: 2 })) || "";
+            const ocrResult = await extractPdfTextWithGeminiDetailed(buffer.toString("base64"), { timeoutMs: 25000, maxModels: 2 });
+            extractedText = ocrResult.text || "";
             if (!extractedText.trim()) {
-              extractionError = "No readable text was extracted from this scanned PDF.";
+              extractionError = ocrResult.error || "No readable text was extracted from this PDF.";
             }
           } catch (error) {
             extractionError = error instanceof Error ? error.message.slice(0, 500) : "PDF extraction failed.";
@@ -539,9 +626,33 @@ export async function askResearchDeskAction(formData: FormData): Promise<Researc
     const sources = [...(globalSources || []), ...(workspaceSources || [])];
     if (!sources.length) return { success: false, error: "Upload a readable PDF source before asking a factual question." };
     const sourceIds = sources.map((source) => source.id);
-    const { data: chunks } = await admin.from("research_source_chunks").select("source_id, chunk_index, page_number, content").in("source_id", sourceIds).limit(240);
+    type ChunkRow = { source_id: string; chunk_index: number; page_number: number | null; content: string };
+    let ranked: ChunkRow[] = [];
+
+    const { data: ftsChunks, error: ftsError } = await admin.rpc("search_research_source_chunks", {
+      p_source_ids: sourceIds,
+      p_query: question,
+      p_limit: 10,
+    });
+
+    if (!ftsError && Array.isArray(ftsChunks)) {
+      ranked = ftsChunks as ChunkRow[];
+    } else {
+      // Fallback before the FTS migration is applied: filter by query terms in SQL so
+      // later pages of large PDFs are still reachable instead of taking the first 240 rows.
+      const terms = extractResearchQueryTerms(question, 12);
+      let queryBuilder = admin
+        .from("research_source_chunks")
+        .select("source_id, chunk_index, page_number, content")
+        .in("source_id", sourceIds);
+      if (terms.length) {
+        queryBuilder = queryBuilder.or(terms.map((term) => `content.ilike.%${term}%`).join(","));
+      }
+      const { data: chunks } = await queryBuilder.limit(240);
+      ranked = rankResearchChunks((chunks || []) as ChunkRow[], question, 10);
+    }
+
     const sourceMap = new Map(sources.map((source) => [source.id, source]));
-    const ranked = rankResearchChunks(chunks || [], question, 10);
     if (!ranked.length) return { success: false, error: "The available sources do not contain a matching passage. Try a more specific question or upload another source." };
 
     const evidence = ranked.map((chunk, index) => {
