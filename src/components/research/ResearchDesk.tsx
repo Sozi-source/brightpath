@@ -40,6 +40,31 @@ function messageFrom(result: ResearchActionResult) {
   return result.success ? result.message || "Saved." : result.error;
 }
 
+const STALE_ACTION_RE = /failed to find server action|server action .* was not found/i;
+const STALE_RELOAD_KEY = "bp_research_action_reload_at";
+
+function isStaleServerActionMessage(value: string) {
+  return STALE_ACTION_RE.test(value);
+}
+
+function tryReloadForStaleAction(): boolean {
+  const now = Date.now();
+  let lastReload = 0;
+  try {
+    lastReload = Number(window.sessionStorage.getItem(STALE_RELOAD_KEY) || 0);
+  } catch {
+    // ignore storage errors
+  }
+  if (now - lastReload <= 10_000) return false;
+  try {
+    window.sessionStorage.setItem(STALE_RELOAD_KEY, String(now));
+  } catch {
+    // ignore storage errors
+  }
+  window.setTimeout(() => window.location.reload(), 400);
+  return true;
+}
+
 export function ResearchDesk({ workspaceId, sources, role, userId, title = "Research Desk", allowGlobalUpload = false }: ResearchDeskProps) {
   const router = useRouter();
   const [busy, startTransition] = useTransition();
@@ -53,12 +78,33 @@ export function ResearchDesk({ workspaceId, sources, role, userId, title = "Rese
   const [question, setQuestion] = useState("");
   const [scope, setScope] = useState<"workspace" | "global">(allowGlobalUpload ? "global" : "workspace");
 
+  function showError(error: unknown, fallback: string) {
+    const text = error instanceof Error ? error.message : typeof error === "string" ? error : fallback;
+    if (isStaleServerActionMessage(text)) {
+      setMessage(
+        tryReloadForStaleAction()
+          ? "App updated — refreshing..."
+          : "App updated — please hard refresh (Ctrl+Shift+R)."
+      );
+      return;
+    }
+    setMessage(text || fallback);
+  }
+
   function run(action: () => Promise<ResearchActionResult>, onSuccess?: (result: ResearchActionResult) => void) {
     setMessage(null);
     startTransition(async () => {
-      const result = await action();
-      setMessage(messageFrom(result));
-      onSuccess?.(result);
+      try {
+        const result = await action();
+        if (!result.success && isStaleServerActionMessage(result.error)) {
+          showError(result.error, "Action failed.");
+          return;
+        }
+        setMessage(messageFrom(result));
+        onSuccess?.(result);
+      } catch (error) {
+        showError(error, "Action failed.");
+      }
     });
   }
 
@@ -67,10 +113,14 @@ export function ResearchDesk({ workspaceId, sources, role, userId, title = "Rese
     setExtractingPhase("Running OCR...");
     try {
       const result = await extractResearchSourceOcrAction(sourceId);
+      if (!result.success && isStaleServerActionMessage(result.error)) {
+        showError(result.error, "Could not extract source text.");
+        return;
+      }
       setMessage(messageFrom(result));
       router.refresh();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not extract source text.");
+      showError(error, "Could not extract source text.");
     } finally {
       setExtractingId((current) => (current === sourceId ? null : current));
       setExtractingPhase(null);
@@ -90,6 +140,10 @@ export function ResearchDesk({ workspaceId, sources, role, userId, title = "Rese
           extractedText: extracted.extractedText,
           pageCount: extracted.pageCount,
         });
+        if (!saved.success && isStaleServerActionMessage(saved.error)) {
+          showError(saved.error, "Could not save extracted text.");
+          return;
+        }
         setMessage(messageFrom(saved));
         router.refresh();
         return;
@@ -100,10 +154,14 @@ export function ResearchDesk({ workspaceId, sources, role, userId, title = "Rese
       }
       setExtractingPhase("Running OCR...");
       const result = await extractResearchSourceOcrAction(sourceId);
+      if (!result.success && isStaleServerActionMessage(result.error)) {
+        showError(result.error, "Could not extract source text.");
+        return;
+      }
       setMessage(messageFrom(result));
       router.refresh();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not extract source text.");
+      showError(error, "Could not extract source text.");
     } finally {
       setExtractingId((current) => (current === sourceId ? null : current));
       setExtractingPhase(null);
@@ -139,7 +197,7 @@ export function ResearchDesk({ workspaceId, sources, role, userId, title = "Rese
         workspaceId: workspaceId || null,
       });
       if (!prepared.success) {
-        setMessage(prepared.error);
+        showError(prepared.error, "Could not prepare upload.");
         return;
       }
 
@@ -165,8 +223,11 @@ export function ResearchDesk({ workspaceId, sources, role, userId, title = "Rese
         pageCount: inspected.pageCount,
         extractedText: inspected.extractedText,
       });
+      if (!finalized.success) {
+        showError(finalized.error, "Could not finalize this upload.");
+        return;
+      }
       setMessage(messageFrom(finalized));
-      if (!finalized.success) return;
 
       formElement.reset();
       router.refresh();
@@ -177,7 +238,7 @@ export function ResearchDesk({ workspaceId, sources, role, userId, title = "Rese
         void runOcr(finalized.sourceId);
       }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not upload this source.");
+      showError(error, "Could not upload this source.");
     } finally {
       setUploading(false);
       setUploadPhase(null);
