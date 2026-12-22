@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   X,
-  CreditCard,
   Smartphone,
   Loader2,
   AlertCircle,
@@ -88,7 +87,7 @@ function GuestEmailField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="you@example.com"
-        className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
+        className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/15"
       />
     </div>
   );
@@ -97,7 +96,7 @@ function GuestEmailField({
 export function CheckoutPaymentModal(props: CheckoutPaymentModalProps) {
   if (!props.isOpen || typeof document === "undefined") return null;
   return createPortal(
-    <CheckoutPaymentModalBody key={props.initialMethod || "paystack"} {...props} />,
+    <CheckoutPaymentModalBody key={`${props.projectId || props.workspaceId || "cart"}`} {...props} />,
     document.body,
   );
 }
@@ -106,7 +105,6 @@ function CheckoutPaymentModalBody({
   onClose,
   title,
   amountKes,
-  initialMethod = "paystack",
   projectId,
   projectIds,
   workspaceId,
@@ -124,12 +122,10 @@ function CheckoutPaymentModalBody({
   const needsGuestEmail = !isAuthChecking && !hasAccount;
 
   const initialCached = readCachedConfig();
-  const [method, setMethod] = useState<"paystack" | "till">(initialMethod);
   const [config, setConfig] = useState<PublicTillConfig | null>(initialCached);
   const [loadingConfig, setLoadingConfig] = useState(!initialCached);
 
-  const [isProcessingPaystack, setIsProcessingPaystack] = useState(false);
-  const [paystackPopupOpen, setPaystackPopupOpen] = useState(false);
+  const [isClaimingFree, setIsClaimingFree] = useState(false);
   const [isSubmittingTill, setIsSubmittingTill] = useState(false);
   const [isCheckingStatus, setIsCheckingStatus] = useState(false);
 
@@ -152,17 +148,12 @@ function CheckoutPaymentModalBody({
     }
   }, []);
 
-  // Keep native <dialog> in the top layer, but temporarily close it while Paystack's inline iframe is open
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    if (paystackPopupOpen) {
-      if (dialog.open) dialog.close();
-    } else if (!dialog.open) {
+    if (dialog && !dialog.open) {
       dialog.showModal();
     }
-  }, [paystackPopupOpen]);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -199,9 +190,7 @@ function CheckoutPaymentModalBody({
     : formatBriefTitle(title);
 
   const formattedAmount = Math.round(amountKes).toLocaleString();
-  const isBusy = isProcessingPaystack || isSubmittingTill || Boolean(stkWaitingMessage);
-  const showTillTab = Boolean(config?.darajaEnabled) || initialMethod === "till";
-  const activeMethod: "paystack" | "till" = showTillTab ? method : "paystack";
+  const isBusy = isClaimingFree || isSubmittingTill || Boolean(stkWaitingMessage);
 
   function handleSafeClose() {
     if (isBusy) return;
@@ -249,7 +238,7 @@ function CheckoutPaymentModalBody({
         stopPolling();
         activeStkRef.current = null;
         setStkWaitingMessage(null);
-        setError("M-Pesa payment was cancelled or failed. You can retry or use M-Pesa / Card.");
+        setError("M-Pesa payment was cancelled or failed. Please try again.");
         return "failed";
       }
 
@@ -264,14 +253,14 @@ function CheckoutPaymentModalBody({
     }
   }, [needsGuestEmail, onClose, onPaystackSuccess, router, stopPolling, workspaceAccess, workspaceId, workspacePassDays]);
 
-  async function handlePaystackCheckout() {
+  async function handleFreeResourceClaim() {
     setError(null);
     const trimmedEmail = email.trim();
     if (needsGuestEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setError("Enter a valid email address to receive your purchase access.");
       return;
     }
-    setIsProcessingPaystack(true);
+    setIsClaimingFree(true);
     try {
       const targetPayload = workspaceId
         ? { workspaceId, ...(workspaceAccess ? { workspaceAccess, workspacePassDays } : {}) }
@@ -290,50 +279,13 @@ function CheckoutPaymentModalBody({
 
       if (res.status === 401) {
         onClose();
-        router.push("/login?message=Please sign in to complete your payment.");
+        router.push("/login?message=Please sign in to claim this resource.");
         return;
       }
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || data.message || "Failed to initialize Paystack.");
-      }
-
-      if (data.access_code) {
-        const PaystackPop = (await import("@paystack/inline-js")).default;
-        const popup = new PaystackPop();
-        setPaystackPopupOpen(true);
-        popup.resumeTransaction(data.access_code, {
-          onSuccess: (trx) => {
-            const ref = trx?.reference || data.reference;
-            setPaystackPopupOpen(false);
-            setIsProcessingPaystack(false);
-            onClose();
-            if (onPaystackSuccess) {
-              onPaystackSuccess(ref);
-            } else if (workspaceId) {
-              router.push(
-                ref
-                  ? `/studio/${workspaceId}?reference=${encodeURIComponent(ref)}&${workspaceAccess === "production_pass" ? "production=true" : "unlocked=true"}`
-                  : `/studio/${workspaceId}?${workspaceAccess === "production_pass" ? "production=true" : "unlocked=true"}`
-              );
-              router.refresh();
-            } else {
-              router.push(ref ? `/checkout/success?reference=${encodeURIComponent(ref)}` : "/checkout/success");
-              router.refresh();
-            }
-          },
-          onCancel: () => {
-            setPaystackPopupOpen(false);
-            setIsProcessingPaystack(false);
-          },
-          onError: (err) => {
-            setPaystackPopupOpen(false);
-            setIsProcessingPaystack(false);
-            setError(err?.message || "Payment failed. Please try again.");
-          },
-        });
-        return;
+        throw new Error(data.error || data.message || "Could not claim free resource.");
       }
 
       if (data.authorization_url) {
@@ -342,10 +294,10 @@ function CheckoutPaymentModalBody({
         return;
       }
 
-      throw new Error("No payment authorization returned from Paystack.");
+      throw new Error("Could not complete free resource claim.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not connect to payment gateway.");
-      setIsProcessingPaystack(false);
+      setError(err instanceof Error ? err.message : "Could not claim free resource.");
+      setIsClaimingFree(false);
     }
   }
 
@@ -407,7 +359,7 @@ function CheckoutPaymentModalBody({
           stopPolling();
           activeStkRef.current = null;
           setStkWaitingMessage(null);
-          setError("Still waiting for confirmation. Please retry or use M-Pesa / Card.");
+          setError("Still waiting for confirmation. Please check your M-Pesa messages and retry if needed.");
         }
       }, 3000);
     } catch (err) {
@@ -448,9 +400,10 @@ function CheckoutPaymentModalBody({
 
         {/* Modal Header */}
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Checkout
-          </span>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <Smartphone className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+            <span>M-Pesa Checkout</span>
+          </div>
           <button
             type="button"
             onClick={handleSafeClose}
@@ -490,7 +443,7 @@ function CheckoutPaymentModalBody({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              handlePaystackCheckout();
+              handleFreeResourceClaim();
             }}
             className="space-y-3.5"
           >
@@ -504,10 +457,10 @@ function CheckoutPaymentModalBody({
             )}
             <button
               type="submit"
-              disabled={isProcessingPaystack}
+              disabled={isClaimingFree}
               className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 cursor-pointer disabled:opacity-60"
             >
-              {isProcessingPaystack ? (
+              {isClaimingFree ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
                   <span>Processing...</span>
@@ -519,226 +472,102 @@ function CheckoutPaymentModalBody({
                 </>
               )}
             </button>
-            {error && (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800"
-              >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-                <span>{error}</span>
-              </div>
-            )}
           </form>
+        ) : loadingConfig ? (
+          <div className="flex items-center justify-center gap-2 py-8 text-xs text-slate-500">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            <span>Preparing M-Pesa checkout...</span>
+          </div>
+        ) : !config?.darajaEnabled ? (
+          <div className="space-y-1.5 rounded-lg border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-slate-800">
+            <div className="font-semibold text-slate-900">M-Pesa checkout unavailable</div>
+            <p className="text-slate-600">
+              Please try again shortly while M-Pesa Till is being configured.
+            </p>
+          </div>
+        ) : stkWaitingMessage ? (
+          <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 text-center">
+            <Clock className="mx-auto h-5 w-5 animate-pulse text-emerald-700" aria-hidden="true" />
+            <div className="space-y-1">
+              <div className="text-xs font-semibold text-emerald-900">
+                Waiting for M-Pesa Confirmation
+              </div>
+              <p className="text-[11px] text-slate-700">{stkWaitingMessage}</p>
+            </div>
+            <div className="flex items-center justify-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => checkStkStatus(true)}
+                disabled={isCheckingStatus}
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer disabled:opacity-60"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${isCheckingStatus ? "animate-spin" : ""}`} />
+                <span>{isCheckingStatus ? "Checking..." : "I've paid — check now"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleCancelStkWait}
+                className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
         ) : (
-          <>
-            {/* Payment Method Tabs (shown only when Till is enabled or explicitly requested) */}
-            {showTillTab && (
-              <div
-                role="tablist"
-                aria-label="Payment method"
-                className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-slate-100/80 p-1"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeMethod === "paystack"}
-                  disabled={isBusy}
-                  onClick={() => {
-                    setMethod("paystack");
-                    setError(null);
-                  }}
-                  className={`flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors cursor-pointer ${
-                    activeMethod === "paystack"
-                      ? "bg-white text-indigo-700 shadow-xs border border-slate-200/80"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>M-Pesa / Card</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeMethod === "till"}
-                  disabled={isBusy}
-                  onClick={() => {
-                    setMethod("till");
-                    setError(null);
-                  }}
-                  className={`flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors cursor-pointer ${
-                    activeMethod === "till"
-                      ? "bg-white text-emerald-700 shadow-xs border border-emerald-200"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>M-Pesa Till</span>
-                </button>
-              </div>
+          <form onSubmit={handleDarajaStkPush} className="space-y-3.5">
+            {needsGuestEmail && (
+              <GuestEmailField
+                id={emailFieldId}
+                value={email}
+                onChange={setEmail}
+                onSignInClick={handleSafeClose}
+              />
             )}
+            <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
+              M-Pesa Phone Number
+              <input
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                required
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="0712 345 678"
+                className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-mono text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/15"
+              />
+            </label>
+            <button
+              type="submit"
+              disabled={isSubmittingTill}
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 active:bg-emerald-800 cursor-pointer disabled:opacity-60"
+            >
+              {isSubmittingTill ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Sending Prompt...</span>
+                </>
+              ) : (
+                <>
+                  <span>Pay KES {formattedAmount} with M-Pesa</span>
+                  <ArrowRight className="h-4 w-4" />
+                </>
+              )}
+            </button>
+            <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
+              <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>M-Pesa STK prompt · Instant access after payment</span>
+            </p>
+          </form>
+        )}
 
-            {activeMethod === "paystack" ? (
-              <div className="space-y-3.5">
-                {needsGuestEmail && (
-                  <GuestEmailField
-                    id={emailFieldId}
-                    value={email}
-                    onChange={setEmail}
-                    onSignInClick={handleSafeClose}
-                  />
-                )}
-
-                {/* Compact Payment Method Badges */}
-                <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-                  <div className="flex items-center gap-1.5">
-                    <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-800">
-                      M-Pesa
-                    </span>
-                    <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10.5px] font-semibold text-slate-700">
-                      Visa
-                    </span>
-                    <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10.5px] font-semibold text-slate-700">
-                      Mastercard
-                    </span>
-                  </div>
-                  <span className="text-[10.5px] font-medium text-slate-500">
-                    via Paystack
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handlePaystackCheckout}
-                  disabled={isProcessingPaystack}
-                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 active:bg-indigo-800 cursor-pointer disabled:opacity-60"
-                >
-                  {isProcessingPaystack ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Opening Checkout...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Continue to Pay · KES {formattedAmount}</span>
-                      <ArrowRight className="h-4 w-4" />
-                    </>
-                  )}
-                </button>
-
-                <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
-                  <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  <span>Secured checkout · Instant access after payment</span>
-                </p>
-              </div>
-            ) : loadingConfig ? (
-              <div className="flex items-center justify-center gap-2 py-8 text-xs text-slate-500">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Loading M-Pesa Till...</span>
-              </div>
-            ) : !config?.darajaEnabled ? (
-              <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-slate-800">
-                <div className="font-semibold text-slate-900">M-Pesa Till prompt unavailable</div>
-                <p className="text-slate-600">
-                  Complete your payment instantly using M-Pesa or card checkout instead.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMethod("paystack");
-                    setError(null);
-                  }}
-                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer"
-                >
-                  <span>Switch to M-Pesa / Card</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {stkWaitingMessage ? (
-                  <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 text-center">
-                    <Clock className="mx-auto h-5 w-5 animate-pulse text-emerald-700" aria-hidden="true" />
-                    <div className="space-y-1">
-                      <div className="text-xs font-semibold text-emerald-900">
-                        Waiting for M-Pesa Confirmation
-                      </div>
-                      <p className="text-[11px] text-slate-700">{stkWaitingMessage}</p>
-                    </div>
-                    <div className="flex items-center justify-center gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => checkStkStatus(true)}
-                        disabled={isCheckingStatus}
-                        className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer disabled:opacity-60"
-                      >
-                        <RefreshCw className={`h-3.5 w-3.5 ${isCheckingStatus ? "animate-spin" : ""}`} />
-                        <span>{isCheckingStatus ? "Checking..." : "I've paid — check now"}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleCancelStkWait}
-                        className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <form onSubmit={handleDarajaStkPush} className="space-y-3">
-                    {needsGuestEmail && (
-                      <GuestEmailField
-                        id={emailFieldId}
-                        value={email}
-                        onChange={setEmail}
-                        onSignInClick={handleSafeClose}
-                      />
-                    )}
-                    <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
-                      M-Pesa Phone Number
-                      <input
-                        type="tel"
-                        inputMode="tel"
-                        autoComplete="tel"
-                        required
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="0712 345 678"
-                        className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-mono text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/15"
-                      />
-                    </label>
-                    <button
-                      type="submit"
-                      disabled={isSubmittingTill}
-                      className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 cursor-pointer disabled:opacity-60"
-                    >
-                      {isSubmittingTill ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          <span>Sending Prompt...</span>
-                        </>
-                      ) : (
-                        <span>Send KES {formattedAmount} Prompt</span>
-                      )}
-                    </button>
-                    <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
-                      <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
-                      <span>M-Pesa STK prompt · Instant access after payment</span>
-                    </p>
-                  </form>
-                )}
-              </div>
-            )}
-
-            {error && (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800"
-              >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-                <span>{error}</span>
-              </div>
-            )}
-          </>
+        {error && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+            <span>{error}</span>
+          </div>
         )}
       </div>
     </dialog>
