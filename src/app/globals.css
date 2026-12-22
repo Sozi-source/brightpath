@@ -282,73 +282,16 @@ dialog::backdrop {
   border-color: #059669;
 }
 
-/* Scrollable chip rails: hide bulky OS scrollbars + show edge fade cues */
-@property --fade-start {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-
-@property --fade-end {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-
+/* Clean scrollbar-free horizontal chip rail (no blur mask over active pills) */
 .bp-chip-rail {
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
   -ms-overflow-style: none;
-  scroll-padding-inline: 2.25rem;
-  --fade-size: 2.25rem;
-  --fade-dir: right;
-  --fade-start-pos: 0;
-  --fade-end-pos: 100%;
 }
 
 .bp-chip-rail::-webkit-scrollbar {
   display: none;
-}
-
-@supports (animation-timeline: scroll()) {
-  .bp-chip-rail {
-    mask:
-      linear-gradient(black, black) no-clip subtract,
-      linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
-      linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
-    animation: bp-reveal-fade-start linear both, bp-hide-fade-end linear both;
-    animation-timeline: scroll(self inline);
-    animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
-  }
-}
-
-@supports not (animation-timeline: scroll()) {
-  .bp-chip-rail {
-    mask:
-      linear-gradient(black, black) no-clip subtract,
-      linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
-      linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
-    transition: --fade-start 0.2s, --fade-end 0.2s;
-  }
-  .bp-chip-rail.more-start {
-    --fade-start: var(--fade-size);
-  }
-  .bp-chip-rail.more-end {
-    --fade-end: var(--fade-size);
-  }
-}
-
-@keyframes bp-reveal-fade-start {
-  to {
-    --fade-start: var(--fade-size);
-  }
-}
-
-@keyframes bp-hide-fade-end {
-  from {
-    --fade-end: var(--fade-size);
-  }
 }
 
 @media (max-width: 639px) {

@@ -3,7 +3,7 @@
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Check, ChevronRight, Layers, Search, SlidersHorizontal, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Layers, Search, SlidersHorizontal, X } from "lucide-react";
 import type { Project } from "@/types/database";
 import { formatBriefTitle, getMaterialTypeLabel } from "@/lib/marketplace";
 import { MarketplaceProjectCard } from "./MarketplaceProjectCard";
@@ -66,6 +66,8 @@ export function ProjectsCatalogClient({
   const [selectedType, setSelectedType] = useState(initialType);
   const [sort, setSort] = useState(initialSort);
   const [page, setPage] = useState(initialPage);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
 
   // Sync state when URL searchParams change via external Links (e.g. AppShell sidebar)
   useEffect(() => {
@@ -83,31 +85,30 @@ export function ProjectsCatalogClient({
     });
   }, [searchParams]);
 
-  // Progressive fallback fade indicators for browsers without scroll-driven animations
+  // Track horizontal overflow on the category chip rail for crisp scroll chevrons
   useEffect(() => {
     const scroller = chipRailRef.current;
     if (!scroller) return;
-    if (typeof CSS !== "undefined" && CSS.supports("animation-timeline", "scroll()")) return;
-    const first = scroller.firstElementChild;
-    const last = scroller.lastElementChild;
-    if (!first || !last) return;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const { target, intersectionRatio } of entries) {
-          if (target === first) {
-            scroller.classList.toggle("more-start", intersectionRatio < 1);
-          } else if (target === last) {
-            scroller.classList.toggle("more-end", intersectionRatio < 1);
-          }
-        }
-      },
-      { root: scroller, threshold: 1, rootMargin: "1px" }
-    );
-    observer.observe(first);
-    observer.observe(last);
-    return () => observer.disconnect();
+    const updateScrollState = () => {
+      setCanScrollLeft(scroller.scrollLeft > 4);
+      setCanScrollRight(scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 4);
+    };
+
+    updateScrollState();
+    scroller.addEventListener("scroll", updateScrollState, { passive: true });
+    window.addEventListener("resize", updateScrollState, { passive: true });
+    return () => {
+      scroller.removeEventListener("scroll", updateScrollState);
+      window.removeEventListener("resize", updateScrollState);
+    };
   }, [browseCategories.length]);
+
+  function scrollChips(direction: "left" | "right") {
+    const scroller = chipRailRef.current;
+    if (!scroller) return;
+    scroller.scrollBy({ left: direction === "right" ? 180 : -180, behavior: "smooth" });
+  }
 
   const ratingByProject = useMemo(() => new Map(ratingEntries), [ratingEntries]);
 
@@ -332,46 +333,70 @@ export function ProjectsCatalogClient({
         )}
       </form>
 
-      {/* Scrollbar-Free Category Chip Rail with Edge Fade Affordance */}
-      <div
-        ref={chipRailRef}
-        role="region"
-        aria-label="Filter by material category"
-        className="bp-chip-rail mb-4 sm:mb-6 flex items-center gap-1.5 py-0.5"
-      >
-        {filterCategories.map((cat) => {
-          const isActive = selectedType === cat.value;
-          const isAll = !cat.value;
-          return (
-            <button
-              key={cat.label}
-              type="button"
-              onClick={() => applyFilters({ type: cat.value, category: "", page: 1 })}
-              aria-pressed={isActive}
-              className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11.5px] sm:px-3 sm:text-xs font-semibold transition-colors ${
-                isActive
-                  ? "bg-indigo-600 text-white shadow-xs"
-                  : "border border-slate-200/90 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300"
-              }`}
-            >
-              {isAll ? (
-                <>
-                  <span className="sm:hidden">All</span>
-                  <span className="hidden sm:inline">{cat.label}</span>
-                </>
-              ) : (
-                <span>{cat.label}</span>
-              )}
-              <span
-                className={`font-mono text-[10.5px] tabular-nums ${
-                  isActive ? "text-indigo-100" : "text-slate-500"
+      {/* Crisp Scrollbar-Free Category Chip Rail (wraps on tablet/desktop, peeks + optional chevrons on mobile) */}
+      <div className="relative mb-4 sm:mb-6">
+        {canScrollLeft && (
+          <button
+            type="button"
+            onClick={() => scrollChips("left")}
+            aria-label="Scroll categories left"
+            className="absolute left-0 top-1/2 z-10 inline-flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 sm:hidden"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        )}
+
+        <div
+          ref={chipRailRef}
+          role="region"
+          aria-label="Filter by material category"
+          className="bp-chip-rail flex items-center gap-1.5 py-0.5 sm:flex-wrap sm:overflow-visible"
+        >
+          {filterCategories.map((cat) => {
+            const isActive = selectedType === cat.value;
+            const isAll = !cat.value;
+            return (
+              <button
+                key={cat.label}
+                type="button"
+                onClick={() => applyFilters({ type: cat.value, category: "", page: 1 })}
+                aria-pressed={isActive}
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11.5px] sm:px-3 sm:text-xs font-semibold transition-colors ${
+                  isActive
+                    ? "bg-indigo-600 text-white shadow-xs"
+                    : "border border-slate-200/90 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300"
                 }`}
               >
-                {cat.count}
-              </span>
-            </button>
-          );
-        })}
+                {isAll ? (
+                  <>
+                    <span className="sm:hidden">All</span>
+                    <span className="hidden sm:inline">{cat.label}</span>
+                  </>
+                ) : (
+                  <span>{cat.label}</span>
+                )}
+                <span
+                  className={`font-mono text-[10.5px] tabular-nums ${
+                    isActive ? "text-indigo-100" : "text-slate-500"
+                  }`}
+                >
+                  {cat.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {canScrollRight && (
+          <button
+            type="button"
+            onClick={() => scrollChips("right")}
+            aria-label="Scroll categories right"
+            className="absolute right-0 top-1/2 z-10 inline-flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 sm:hidden"
+          >
+            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       {/* Removable Applied-Filter Chips (shown only when filtered or non-default sorted) */}
