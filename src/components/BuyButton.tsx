@@ -73,9 +73,9 @@ export function BuyButton({
         disabled={loading || isOwner}
         className={`inline-flex items-center justify-center whitespace-nowrap shrink-0 rounded-lg border font-sans font-semibold transition-all active:scale-[0.98] cursor-pointer disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 disabled:opacity-100 ${
           compact
-            ? "h-7 gap-1 px-2.5 py-1 text-[11px] bg-slate-100 hover:bg-slate-900 active:bg-slate-950 border-slate-300/80 hover:border-slate-900 text-slate-800 hover:text-white shadow-none"
+            ? "gap-1 py-1 text-[11px] bg-slate-100 hover:bg-slate-900 active:bg-slate-950 border-slate-300/80 hover:border-slate-900 text-slate-800 hover:text-white shadow-none"
             : "gap-1.5 px-3.5 py-2 text-xs bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 border-indigo-600 hover:border-indigo-700 text-white shadow-2xs hover:shadow-xs"
-        } ${className}`}
+        } ${className || (compact ? "h-7 px-2.5" : "")}`}
       >
         {loading ? (
           <>

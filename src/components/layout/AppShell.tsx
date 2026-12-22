@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logout } from "@/app/(auth)/actions";
@@ -70,12 +70,12 @@ function CartNavButton() {
       type="button"
       onClick={() => setIsOpen(true)}
       aria-label={`Open cart (${items.length} items)`}
-      className="relative inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 hover:border-[#092B68] hover:bg-slate-50 shadow-2xs transition-colors cursor-pointer"
+      className="relative inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2 sm:h-auto sm:px-2.5 sm:py-1.5 text-xs font-semibold text-slate-900 hover:border-[#092B68] hover:bg-slate-50 shadow-2xs transition-colors cursor-pointer"
     >
       <ShoppingCart className="h-4 w-4 text-[#092B68]" />
       <span className="hidden sm:inline">Cart</span>
       {items.length > 0 && (
-        <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F5A000] px-1 text-[10px] font-bold text-[#092B68] tabular-nums">
+        <span className="absolute -right-1.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F5A000] px-1 text-[10px] font-bold text-[#092B68] tabular-nums sm:static">
           {items.length}
         </span>
       )}
@@ -96,7 +96,33 @@ export function AppShell({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [appLauncherOpen, setAppLauncherOpen] = useState(false);
   const [activeProjectsOpen, setActiveProjectsOpen] = useState(false);
+  const [mobileHeaderHidden, setMobileHeaderHidden] = useState(false);
   const pathname = usePathname();
+
+  useEffect(() => {
+    let lastY = window.scrollY;
+    let ticking = false;
+
+    const handleScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const y = Math.max(0, Math.min(window.scrollY, maxScroll));
+        if (Math.abs(y - lastY) > 6) {
+          setMobileHeaderHidden(y > lastY && y > 64);
+          lastY = y;
+        } else if (y <= 16) {
+          setMobileHeaderHidden(false);
+          lastY = y;
+        }
+        ticking = false;
+      });
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   const isRoleAdmin = profile?.role === "admin";
   const isRoleSupervisor = profile?.role === "supervisor" || isRoleAdmin;
@@ -149,10 +175,13 @@ export function AppShell({
     .join("") || "TH";
 
   return (
-    <div className="min-h-screen bg-[#f4f7fb] pt-16 text-slate-800 font-sans">
-      {/* 1. Global Institutional Top Bar (KEC White Bar with App Launcher) */}
-      <header className="fixed inset-x-0 top-0 z-40 flex h-16 min-w-0 items-center justify-between gap-2 border-b border-slate-200/90 bg-white px-4 sm:px-6">
-        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3.5">
+    <div className="min-h-screen bg-[#f4f7fb] pt-14 sm:pt-16 text-slate-800 font-sans">
+      {/* 1. Global Institutional Top Bar (Compact 56px on Android, 64px on desktop) */}
+      <header
+        data-hidden={mobileHeaderHidden && !sidebarOpen ? "true" : "false"}
+        className="fixed inset-x-0 top-0 z-40 flex h-14 sm:h-16 min-w-0 items-center justify-between gap-2 border-b border-slate-200/90 bg-white px-2.5 sm:px-6 transition-transform duration-200 ease-out will-change-transform max-md:data-[hidden=true]:-translate-y-full focus-within:translate-y-0"
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3.5">
           {/* Mobile Menu Toggle */}
           {!fullScreenWorkspace && <button
             type="button"
@@ -240,7 +269,7 @@ export function AppShell({
 
           {/* Official Portal Branding */}
           <Link href="/" className="flex min-w-0 items-center">
-            <BrandLogo size="sm" />
+            <BrandLogo size="sm" compactMobile />
           </Link>
 
           <Link
@@ -269,13 +298,13 @@ export function AppShell({
               </div>
 
               <div
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-cyan-600 text-xs font-semibold text-white shadow-xs"
+                className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-cyan-600 text-[11px] sm:text-xs font-semibold text-white shadow-xs"
                 aria-label={`${displayName} profile`}
               >
                 {userInitials}
               </div>
 
-              <form action={logout}>
+              <form action={logout} className="hidden sm:block">
                 <button
                   type="submit"
                   className="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-slate-100 transition-colors cursor-pointer"
@@ -288,7 +317,7 @@ export function AppShell({
           ) : (
             <Link
               href="/login"
-              className="whitespace-nowrap shrink-0 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-indigo-700"
+              className="whitespace-nowrap shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 sm:px-4 sm:py-2 text-xs font-semibold text-white transition-colors hover:bg-indigo-700"
             >
               Sign In
             </Link>
@@ -301,7 +330,7 @@ export function AppShell({
         {!fullScreenWorkspace && <>
         <aside
           aria-label="Portal navigation"
-          className={`fixed bottom-0 left-0 top-16 z-30 flex w-60 flex-col border-r border-slate-200/80 bg-white text-slate-800 shadow-xl transition-transform duration-200 ease-in-out md:w-60 md:translate-x-0 md:shadow-none ${
+          className={`fixed bottom-0 left-0 top-14 sm:top-16 z-30 flex w-60 flex-col border-r border-slate-200/80 bg-white text-slate-800 shadow-xl transition-transform duration-200 ease-in-out md:w-60 md:translate-x-0 md:shadow-none ${
             sidebarOpen ? "translate-x-0" : "-translate-x-full"
           }`}
         >
@@ -711,8 +740,8 @@ export function AppShell({
 
         {/* 3. Main Content Stage */}
         <main className={fullScreenWorkspace
-          ? "h-[calc(100vh-4rem)] min-w-0 flex-1 overflow-y-auto pb-16 md:pb-0"
-          : "min-w-0 w-full flex-1 px-3 py-3 pb-20 sm:px-5 sm:py-5 md:ml-60 md:pb-6 lg:px-7 lg:py-6 xl:px-8 2xl:px-10 space-y-3.5 sm:space-y-5"}>
+          ? "h-[calc(100vh-3.5rem)] sm:h-[calc(100vh-4rem)] min-w-0 flex-1 overflow-y-auto pb-16 md:pb-0"
+          : "min-w-0 w-full flex-1 px-2.5 py-2.5 pb-20 sm:px-5 sm:py-5 md:ml-60 md:pb-6 lg:px-7 lg:py-6 xl:px-8 2xl:px-10 space-y-3 sm:space-y-5"}>
           <div className="flex min-h-full flex-col">
             <div className="min-w-0 flex-1">{children}</div>
             <footer className="mt-8 border-t border-slate-200/90 py-4 text-[11px] text-slate-500">
@@ -756,7 +785,7 @@ function MobileBottomNav({
   return (
     <nav
       aria-label="Mobile navigation"
-      className="fixed bottom-0 inset-x-0 z-30 flex items-center border-t border-slate-200 bg-white/95 backdrop-blur md:hidden shadow-[0_-4px_16px_rgba(15,23,42,0.06)]"
+      className="fixed bottom-0 inset-x-0 z-30 flex items-center border-t border-slate-200 bg-white/95 backdrop-blur md:hidden shadow-[0_-4px_16px_rgba(15,23,42,0.06)] pb-[env(safe-area-inset-bottom,0px)]"
     >
       <Link href="/" className={navClass(pathname === "/")}>
         <Home className={`h-4 w-4 ${pathname === "/" ? "text-indigo-600" : ""}`} />
