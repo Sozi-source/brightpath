@@ -87,7 +87,7 @@ function GuestEmailField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="you@example.com"
-        className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/15"
+        className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-green-700 focus:outline-none focus:ring-2 focus:ring-green-700/15"
       />
     </div>
   );
@@ -394,14 +394,11 @@ function CheckoutPaymentModalBody({
         <div className="w-[40%] bg-amber-400" />
       </div>
 
-      <div className="max-h-[calc(90dvh-4px)] overflow-y-auto px-4 pt-2 pb-[max(1.125rem,env(safe-area-inset-bottom,0px))] sm:p-5 space-y-4">
-        {/* Mobile Drag Handle */}
-        <div className="mx-auto h-1 w-10 rounded-full bg-slate-300 sm:hidden" aria-hidden="true" />
-
+      <div className="max-h-[calc(90dvh-4px)] overflow-y-auto px-4 pt-3.5 pb-[max(1.125rem,env(safe-area-inset-bottom,0px))] sm:p-5 space-y-4">
         {/* Modal Header */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            <Smartphone className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+            <Smartphone className="h-3.5 w-3.5 text-green-700" aria-hidden="true" />
             <span>M-Pesa Checkout</span>
           </div>
           <button
@@ -486,10 +483,10 @@ function CheckoutPaymentModalBody({
             </p>
           </div>
         ) : stkWaitingMessage ? (
-          <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 text-center">
-            <Clock className="mx-auto h-5 w-5 animate-pulse text-emerald-700" aria-hidden="true" />
+          <div className="space-y-3 rounded-xl border border-green-200 bg-green-50/50 p-4 text-center">
+            <Clock className="mx-auto h-5 w-5 animate-pulse text-green-700" aria-hidden="true" />
             <div className="space-y-1">
-              <div className="text-xs font-semibold text-emerald-900">
+              <div className="text-xs font-semibold text-green-900">
                 Waiting for M-Pesa Confirmation
               </div>
               <p className="text-[11px] text-slate-700">{stkWaitingMessage}</p>
@@ -499,7 +496,7 @@ function CheckoutPaymentModalBody({
                 type="button"
                 onClick={() => checkStkStatus(true)}
                 disabled={isCheckingStatus}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer disabled:opacity-60"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-green-700 px-3 text-xs font-semibold text-white hover:bg-green-800 cursor-pointer disabled:opacity-60"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${isCheckingStatus ? "animate-spin" : ""}`} />
                 <span>{isCheckingStatus ? "Checking..." : "I've paid — check now"}</span>
@@ -533,13 +530,13 @@ function CheckoutPaymentModalBody({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="0712 345 678"
-                className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-mono text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/15"
+                className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-mono text-slate-900 placeholder:text-slate-400 focus:border-green-700 focus:outline-none focus:ring-2 focus:ring-green-700/15"
               />
             </label>
             <button
               type="submit"
               disabled={isSubmittingTill}
-              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 active:bg-emerald-800 cursor-pointer disabled:opacity-60"
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-green-700 px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-green-800 active:bg-green-900 cursor-pointer disabled:opacity-60"
             >
               {isSubmittingTill ? (
                 <>
