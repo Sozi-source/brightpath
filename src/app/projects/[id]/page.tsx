@@ -248,16 +248,16 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
                   )}
                   <span className="inline-flex items-center gap-1 text-[#565959]"><FileText className="h-3.5 w-3.5 text-slate-400" />{extension}</span>
                 </div>
-                <div className="mt-5 border-t border-slate-100 pt-4">
+                <div className="mt-3.5 border-t border-slate-100 pt-3">
                   <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">About</h2>
                   <StructuredDescription
                     text={product.description}
                     fallback="A verified digital resource for TVET learners."
                     hidePrivateFields
-                    className="mt-2"
+                    className="mt-1.5"
                   />
                 </div>
-                <div className="mt-auto flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-4">
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-3">
                   <div>
                     <span className="block text-[10px] font-medium uppercase tracking-wider text-[#565959]">Price</span>
                     <AmazonPrice
