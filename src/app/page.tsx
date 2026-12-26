@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { logout } from "@/app/(auth)/actions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { SITE_URL, SITE_NAME, SITE_DESCRIPTION } from "@/lib/seo";
+import { formatBriefTitle, getMaterialTypeLabel } from "@/lib/marketplace";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { AppShell } from "@/components/layout/AppShell";
 import { ContentCard } from "@/components/layout/ContentCard";
@@ -43,8 +44,8 @@ const pathways = [
     eyebrow: "For trainers",
     title: "Teach and publish",
     description: "Create lessons, share resources, and support learner progress.",
-    href: "/trainer",
-    action: "Open Trainer Studio",
+    href: "/studio",
+    action: "Open Project Studio",
     accent: "border-t-blue-500 bg-blue-50 text-blue-700",
   },
   {
@@ -91,7 +92,7 @@ const featuredResources = [
 void featuredResources;
 
 const heroServices = [
-  { icon: BookMarked, title: "Notes", detail: "Study guides", href: "/projects?q=notes" },
+  { icon: BookMarked, title: "Notes", detail: "Study guides", href: "/projects?type=lecture_notes" },
   { icon: FileCheck2, title: "Past papers", detail: "Revision sets", href: "/projects?type=past_paper" },
   { icon: GraduationCap, title: "Research projects", detail: "Guided chapters", href: "/projects?type=research_project" },
   { icon: Building2, title: "Business plans", detail: "Ready templates", href: "/projects?type=business_plan" },
@@ -286,12 +287,29 @@ export default async function HomePage() {
     data: { user },
   } = await supabase.auth.getUser();
   let resourceCount = 0;
+  let featuredResourcesList: Array<{
+    id: string;
+    title: string;
+    material_type: string;
+    category: string | null;
+    price_kes: number;
+  }> = [];
   try {
-    const { count } = await createAdminClient()
-      .from("projects")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "published");
+    const admin = createAdminClient();
+    const [{ count }, { data: latest }] = await Promise.all([
+      admin
+        .from("projects")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "published"),
+      admin
+        .from("projects")
+        .select("id, title, material_type, category, price_kes")
+        .eq("status", "published")
+        .order("created_at", { ascending: false })
+        .limit(8),
+    ]);
     resourceCount = count || 0;
+    featuredResourcesList = latest || [];
   } catch {}
   let userRole: string | null = null;
   let fullName: string | null = null;
@@ -349,6 +367,20 @@ export default async function HomePage() {
           "query-input": "required name=search_term_string",
         },
       },
+      ...(featuredResourcesList.length > 0
+        ? [
+            {
+              "@type": "ItemList",
+              name: "Latest TVET Hub Learning Resources",
+              itemListElement: featuredResourcesList.map((item, idx) => ({
+                "@type": "ListItem",
+                position: idx + 1,
+                name: formatBriefTitle(item.title),
+                url: `${SITE_URL}/projects/${item.id}`,
+              })),
+            },
+          ]
+        : []),
     ],
   };
 
@@ -509,6 +541,51 @@ export default async function HomePage() {
             </div>
           </div>
         </section>
+
+        {/* Latest verified resources — direct crawlable catalog links */}
+        {featuredResourcesList.length > 0 && (
+          <section className="border-b border-slate-200 bg-[#f4f7fb]">
+            <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <h2 className="text-base sm:text-lg font-semibold tracking-tight text-slate-900">
+                  Latest resources
+                </h2>
+                <Link
+                  href="/projects"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#092B68] hover:underline"
+                >
+                  Browse all <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {featuredResourcesList.map((item) => (
+                  <Link
+                    key={item.id}
+                    href={`/projects/${item.id}`}
+                    className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-sm"
+                  >
+                    <div>
+                      <span className="inline-block rounded bg-blue-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#092B68]">
+                        {getMaterialTypeLabel(item.material_type)}
+                      </span>
+                      <h3 className="mt-2 line-clamp-2 text-sm font-semibold tracking-tight text-slate-900 group-hover:text-[#092B68]">
+                        {formatBriefTitle(item.title)}
+                      </h3>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs">
+                      <span className="truncate text-slate-500">
+                        {item.category || "TVET"}
+                      </span>
+                      <span className="shrink-0 font-mono font-semibold tabular-nums text-[#092B68]">
+                        KES {Number(item.price_kes || 0).toLocaleString()}
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Trust signals */}
         <section className="landing-trust-section border-b border-slate-200 bg-[#f4f7fb]">

@@ -14,7 +14,7 @@ import { StructuredDescription } from "@/components/ui/StructuredDescription";
 import { createClient } from "@/lib/supabase/server";
 import { getMaterialTypeLabel, formatBriefTitle } from "@/lib/marketplace";
 import { getCanvasPalette } from "@/lib/canvasTheme";
-import { SITE_URL } from "@/lib/seo";
+import { SITE_URL, truncateSeoText } from "@/lib/seo";
 import type { UserProfile } from "@/types/database";
 
 type MarketplaceProductPageProps = { params: Promise<{ id: string }> };
@@ -39,30 +39,40 @@ export async function generateMetadata({
 
   const briefTitle = formatBriefTitle(product.title);
   const typeLabel = getMaterialTypeLabel(product.material_type);
-  const description = (
+  const description = truncateSeoText(
     product.description ||
-    `${briefTitle} — Verified Kenya TVET ${typeLabel} available for instant download on TVET Hub.`
-  )
-    .replace(/\s+/g, " ")
-    .slice(0, 160);
-  const coverUrl = product.cover_path ? `${SITE_URL}/api/projects/${product.id}/cover` : undefined;
+      `${briefTitle} — Verified Kenya TVET ${typeLabel} available for instant download on TVET Hub.`,
+    158
+  );
+  const coverUrl = product.cover_path
+    ? `${SITE_URL}/api/projects/${product.id}/cover`
+    : `${SITE_URL}/opengraph-image`;
 
   return {
     title: `${briefTitle} — ${typeLabel}`,
     description,
+    keywords: [
+      briefTitle,
+      typeLabel,
+      product.category || "TVET",
+      "Kenya TVET",
+      "KNEC",
+      "KMTC",
+      "TVET Hub",
+    ],
     alternates: { canonical: `/projects/${product.id}` },
     openGraph: {
-      title: briefTitle,
+      title: `${briefTitle} — ${typeLabel}`,
       description,
       url: `${SITE_URL}/projects/${product.id}`,
       type: "website",
-      ...(coverUrl ? { images: [{ url: coverUrl, alt: briefTitle }] } : {}),
+      images: [{ url: coverUrl, alt: briefTitle }],
     },
     twitter: {
-      card: coverUrl ? "summary_large_image" : "summary",
-      title: briefTitle,
+      card: "summary_large_image",
+      title: `${briefTitle} — ${typeLabel}`,
       description,
-      ...(coverUrl ? { images: [coverUrl] } : {}),
+      images: [coverUrl],
     },
   };
 }
@@ -129,32 +139,57 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
   const hasGeneratedPreview = ["business_plan", "research_project", "technical_project"].includes(product.material_type) && product.file_path.startsWith("workspace-export:");
   const hasPreview = Boolean(product.preview_path || hasGeneratedPreview);
 
+  const productImageUrl = product.cover_path
+    ? `${SITE_URL}/api/projects/${product.id}/cover`
+    : `${SITE_URL}/opengraph-image`;
+
   const productJsonLd = {
     "@context": "https://schema.org",
-    "@type": "Product",
-    name: briefTitle,
-    description: (product.description || `${briefTitle} — Verified Kenya TVET learning resource.`)
-      .replace(/\s+/g, " ")
-      .slice(0, 500),
-    category: product.category || getMaterialTypeLabel(product.material_type),
-    url: `${SITE_URL}/projects/${product.id}`,
-    ...(product.cover_path ? { image: `${SITE_URL}/api/projects/${product.id}/cover` } : {}),
-    offers: {
-      "@type": "Offer",
-      priceCurrency: "KES",
-      price: Number(product.price_kes || 0),
-      availability: "https://schema.org/InStock",
-      url: `${SITE_URL}/projects/${product.id}`,
-    },
-    ...(reviewCount > 0
-      ? {
-          aggregateRating: {
-            "@type": "AggregateRating",
-            ratingValue: Number(average.toFixed(1)),
-            reviewCount,
+    "@graph": [
+      {
+        "@type": "Product",
+        name: briefTitle,
+        sku: product.id,
+        brand: { "@type": "Brand", name: "TVET Hub" },
+        description: truncateSeoText(
+          product.description || `${briefTitle} — Verified Kenya TVET learning resource.`,
+          1200
+        ),
+        category: product.category || getMaterialTypeLabel(product.material_type),
+        url: `${SITE_URL}/projects/${product.id}`,
+        image: productImageUrl,
+        offers: {
+          "@type": "Offer",
+          priceCurrency: "KES",
+          price: Number(product.price_kes || 0),
+          availability: "https://schema.org/InStock",
+          url: `${SITE_URL}/projects/${product.id}`,
+          seller: { "@type": "Organization", name: "TVET Hub" },
+        },
+        ...(reviewCount > 0
+          ? {
+              aggregateRating: {
+                "@type": "AggregateRating",
+                ratingValue: Number(average.toFixed(1)),
+                reviewCount,
+              },
+            }
+          : {}),
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+          { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/projects` },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: briefTitle,
+            item: `${SITE_URL}/projects/${product.id}`,
           },
-        }
-      : {}),
+        ],
+      },
+    ],
   };
 
   return (

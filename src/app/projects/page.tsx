@@ -3,7 +3,8 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/layout/AppShell";
 import type { Project, UserProfile } from "@/types/database";
-import { getMaterialTypeLabel } from "@/lib/marketplace";
+import { getMaterialTypeLabel, formatBriefTitle } from "@/lib/marketplace";
+import { SITE_URL } from "@/lib/seo";
 import { ProjectsCatalogClient, type BrowseCategory, type RatingStat } from "./ProjectsCatalogClient";
 
 type ProjectsPageProps = {
@@ -12,10 +13,11 @@ type ProjectsPageProps = {
 
 export async function generateMetadata({ searchParams }: ProjectsPageProps): Promise<Metadata> {
   const filters = await searchParams;
-  const typeLabel = filters.type
-    ? filters.type === "study_resources"
+  const typeValue = filters.type?.trim() || "";
+  const typeLabel = typeValue
+    ? typeValue === "study_resources"
       ? "Study Resources"
-      : getMaterialTypeLabel(filters.type)
+      : getMaterialTypeLabel(typeValue)
     : "";
   const category = filters.category?.trim() || "";
   const q = filters.q?.trim() || "";
@@ -23,22 +25,42 @@ export async function generateMetadata({ searchParams }: ProjectsPageProps): Pro
   const title = q
     ? `Search "${q}" — Learning Catalog`
     : typeLabel
-    ? `${typeLabel} — Learning Catalog`
+    ? `${typeLabel} — Kenya TVET & KMTC Resources`
     : category
     ? `${category} — Learning Catalog`
     : "Learning Catalog — TVET Business Plans, Notes & Past Papers";
 
+  const descriptionByType: Record<string, string> = {
+    lecture_notes:
+      "Download verified Kenya TVET & KMTC lecture notes covering Diet Therapy, Primary Health Care, Nutrition in the Lifespan, Biochemistry, and Epidemiology.",
+    business_plan:
+      "Browse complete 5-chapter KNEC & TVET Diploma and Craft Certificate business plans with financial projections and instant Word & PDF downloads.",
+    research_project:
+      "Explore complete 5-chapter Kenya TVET & KMTC research projects with data analysis, APA 7th references, and editable Word exports.",
+    past_paper:
+      "Access KNEC and TVET past examination papers and revision sets for Diploma and Certificate courses.",
+    technical_project:
+      "Browse guided Kenya TVET technical trade projects with diagrams, documentation, and editable Word downloads.",
+  };
+
   const description =
-    "Browse verified Kenya TVET learning materials, 5-chapter business plans, lecture notes, and past papers with instant Word & PDF downloads.";
+    (typeValue && descriptionByType[typeValue]) ||
+    "Browse verified Kenya TVET learning materials, 5-chapter business plans, lecture notes, research projects, and past papers with instant Word & PDF downloads.";
+
+  const canonicalParams = new URLSearchParams();
+  if (!q && typeValue) canonicalParams.set("type", typeValue);
+  else if (!q && category) canonicalParams.set("category", category);
+  const canonicalPath = `/projects${canonicalParams.size ? `?${canonicalParams.toString()}` : ""}`;
 
   return {
     title,
     description,
-    alternates: { canonical: "/projects" },
+    alternates: { canonical: canonicalPath },
+    ...(q ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title,
       description,
-      url: "/projects",
+      url: canonicalPath,
       type: "website",
     },
   };
@@ -108,8 +130,33 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
     active: selectedType === category.value,
   }));
 
+  const catalogJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: selectedType
+      ? `${getMaterialTypeLabel(selectedType)} — TVET Hub`
+      : "TVET Hub Learning Resource Catalog",
+    url: `${SITE_URL}/projects${selectedType ? `?type=${encodeURIComponent(selectedType)}` : ""}`,
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: projects.length,
+      itemListElement: projects.slice(0, 30).map((project, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: formatBriefTitle(project.title),
+        url: `${SITE_URL}/projects/${project.id}`,
+      })),
+    },
+  };
+
   return (
     <AppShell user={user} profile={profile} activeContextTitle="Resource Store" marketplaceCategories={sidebarCategories}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(catalogJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <ProjectsCatalogClient
         projects={projects}
         ratingEntries={ratingEntries}

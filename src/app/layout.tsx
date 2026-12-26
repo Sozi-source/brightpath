@@ -32,14 +32,24 @@ export const metadata: Metadata = {
   },
   description: SITE_DESCRIPTION,
   keywords: [
-    "TVET business plan",
-    "Kenya TVET projects",
     "TVET Hub",
+    "Kenya TVET projects",
+    "TVET business plan",
     "TVET craft certificate business plan",
-    "Nutrition and Dietetics business plan",
+    "KNEC diploma business plan",
+    "Nutrition and Dietetics lecture notes",
+    "KMTC lecture notes Kenya",
     "TVET past papers Kenya",
+    "TVET research project Kenya",
     "TVET lecture notes",
   ],
+  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? {
+        verification: {
+          google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION.trim(),
+        },
+      }
+    : {}),
   alternates: {
     canonical: "/",
   },

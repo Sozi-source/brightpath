@@ -4,29 +4,44 @@ import { SITE_URL } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
+const INDEXABLE_CATEGORY_TYPES = [
+  "lecture_notes",
+  "business_plan",
+  "research_project",
+  "past_paper",
+  "technical_project",
+];
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const now = new Date();
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: `${SITE_URL}/`,
-      lastModified: new Date(),
+      lastModified: now,
       changeFrequency: "weekly",
       priority: 1.0,
     },
     {
       url: `${SITE_URL}/projects`,
-      lastModified: new Date(),
+      lastModified: now,
       changeFrequency: "daily",
       priority: 0.9,
     },
+    ...INDEXABLE_CATEGORY_TYPES.map((type) => ({
+      url: `${SITE_URL}/projects?type=${type}`,
+      lastModified: now,
+      changeFrequency: "daily" as const,
+      priority: 0.85,
+    })),
     {
       url: `${SITE_URL}/privacy`,
-      lastModified: new Date(),
+      lastModified: now,
       changeFrequency: "monthly",
       priority: 0.4,
     },
     {
       url: `${SITE_URL}/terms`,
-      lastModified: new Date(),
+      lastModified: now,
       changeFrequency: "monthly",
       priority: 0.4,
     },
@@ -38,11 +53,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .from("projects")
       .select("id, created_at")
       .eq("status", "published")
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false })
+      .limit(1000);
 
     const projectRoutes: MetadataRoute.Sitemap = (publishedProjects || []).map((project) => ({
       url: `${SITE_URL}/projects/${project.id}`,
-      lastModified: project.created_at ? new Date(project.created_at) : new Date(),
+      lastModified: project.created_at ? new Date(project.created_at) : now,
       changeFrequency: "weekly",
       priority: 0.8,
     }));
