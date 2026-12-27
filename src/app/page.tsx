@@ -120,7 +120,7 @@ function HeroSection({ resourceCount }: { resourceCount: number }) {
         <div className="px-4 py-10 text-center sm:px-8 sm:py-12">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-indigo-700">BrightPath learning portal</p>
           <h1 className="bp-title mx-auto mt-2 max-w-4xl text-[1.65rem] font-semibold leading-[1.18] tracking-[-0.04em] text-slate-900 sm:text-[2rem] lg:text-[2.35rem]">
-            Digital resources for <span className="text-[#092B68]">TVET students.</span>
+            Digital resources for <span className="text-[#092B68]">TVET.</span>
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-sm sm:text-base text-slate-600">
             Notes, past papers, projects, lessons, and business plans in one place.
