@@ -60,6 +60,7 @@ export function ProjectsCatalogClient({
   const searchParams = useSearchParams();
   const filterDialogRef = useRef<HTMLDialogElement>(null);
   const chipRailRef = useRef<HTMLDivElement>(null);
+  const lastSyncedSearchRef = useRef<string | null>(null);
 
   const [queryInput, setQueryInput] = useState(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
@@ -71,6 +72,11 @@ export function ProjectsCatalogClient({
 
   // Sync state when URL searchParams change via external Links (e.g. AppShell sidebar)
   useEffect(() => {
+    const currentSearch = searchParams.toString();
+    if (lastSyncedSearchRef.current === currentSearch) {
+      lastSyncedSearchRef.current = null;
+      return;
+    }
     const nextQ = searchParams.get("q") || "";
     const nextCategory = searchParams.get("category") || "";
     const nextType = searchParams.get("type") || "";
@@ -132,8 +138,10 @@ export function ProjectsCatalogClient({
     if (sortVal && sortVal !== "newest") params.set("sort", sortVal);
     if (pageVal > 1) params.set("page", String(pageVal));
 
-    const nextUrl = `/projects${params.size ? `?${params.toString()}` : ""}`;
+    const nextSearch = params.toString();
+    const nextUrl = `/projects${nextSearch ? `?${nextSearch}` : ""}`;
     if (typeof window !== "undefined") {
+      lastSyncedSearchRef.current = nextSearch;
       window.history.replaceState(null, "", nextUrl);
     }
   }
@@ -166,6 +174,10 @@ export function ProjectsCatalogClient({
   }
 
   const normalizedQuery = queryInput.trim().toLowerCase();
+  const queryTokens = useMemo(
+    () => normalizedQuery.split(/\s+/).filter(Boolean),
+    [normalizedQuery]
+  );
   const selectedTypeLabel =
     selectedType === "study_resources" ? "Study resources" : getMaterialTypeLabel(selectedType);
   const currentSortLabel = SORT_OPTIONS.find((opt) => opt.value === sort)?.label || "Latest";
@@ -175,10 +187,22 @@ export function ProjectsCatalogClient({
 
   const visibleProjects = useMemo(() => {
     const filtered = projects.filter((project) => {
+      const searchableText = queryTokens.length
+        ? [
+            project.title,
+            formatBriefTitle(project.title),
+            project.description,
+            project.category,
+            getMaterialTypeLabel(project.material_type),
+            project.material_type?.replace(/_/g, " "),
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase()
+        : "";
       const matchesText =
-        !normalizedQuery ||
-        [project.title, formatBriefTitle(project.title), project.description, project.category, getMaterialTypeLabel(project.material_type)]
-          .some((value) => value?.toLowerCase().includes(normalizedQuery));
+        queryTokens.length === 0 ||
+        queryTokens.every((token) => searchableText.includes(token));
       const matchesCategory =
         !selectedCategory || (project.category || "General") === selectedCategory;
       const matchesType =
@@ -198,7 +222,7 @@ export function ProjectsCatalogClient({
       if (sort === "price_high") return Number(b.price_kes) - Number(a.price_kes);
       return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     });
-  }, [projects, normalizedQuery, selectedCategory, selectedType, sort, ratingByProject]);
+  }, [projects, queryTokens, selectedCategory, selectedType, sort, ratingByProject]);
 
   const resultCount = visibleProjects.length;
   const pageCount = Math.max(1, Math.ceil(resultCount / PAGE_SIZE));
