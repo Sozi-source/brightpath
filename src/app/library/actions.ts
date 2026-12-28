@@ -32,6 +32,7 @@ export async function submitProjectReview(formData: FormData) {
   if (error) throw new Error(error.message || "Could not save your review.");
   revalidatePath("/library");
   revalidatePath("/projects");
+  revalidatePath(`/projects/${projectId}`);
 }
 
 export async function updateStudentPersonalizationAction(formData: FormData) {

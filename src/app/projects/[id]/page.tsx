@@ -142,6 +142,9 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
   const productImageUrl = product.cover_path
     ? `${SITE_URL}/api/projects/${product.id}/cover`
     : `${SITE_URL}/opengraph-image`;
+  const writtenReviews = (reviews || []).filter(
+    (review) => typeof review.comment === "string" && review.comment.trim().length > 0
+  );
 
   const productJsonLd = {
     "@context": "https://schema.org",
@@ -166,13 +169,37 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
           url: `${SITE_URL}/projects/${product.id}`,
           seller: { "@type": "Organization", name: "TVET Hub" },
         },
-        ...(reviewCount > 0
+        ...(reviewCount > 0 && average > 0
           ? {
               aggregateRating: {
                 "@type": "AggregateRating",
                 ratingValue: Number(average.toFixed(1)),
-                reviewCount,
+                ratingCount: reviewCount,
+                ...(writtenReviews.length > 0 ? { reviewCount: writtenReviews.length } : {}),
+                bestRating: 5,
+                worstRating: 1,
               },
+            }
+          : {}),
+        ...(writtenReviews.length > 0
+          ? {
+              review: writtenReviews.map((review) => {
+                const parsedDate = new Date(review.created_at);
+                return {
+                  "@type": "Review",
+                  author: { "@type": "Person", name: "Verified buyer" },
+                  ...(!Number.isNaN(parsedDate.getTime())
+                    ? { datePublished: parsedDate.toISOString().split("T")[0] }
+                    : {}),
+                  reviewBody: review.comment.trim(),
+                  reviewRating: {
+                    "@type": "Rating",
+                    ratingValue: Number(review.rating),
+                    bestRating: 5,
+                    worstRating: 1,
+                  },
+                };
+              }),
             }
           : {}),
       },
