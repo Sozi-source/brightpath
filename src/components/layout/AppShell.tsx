@@ -754,6 +754,9 @@ export function AppShell({
                   <Link href="/terms" className="transition-colors hover:text-indigo-700">
                     Terms
                   </Link>
+                  <Link href="/returns" className="transition-colors hover:text-indigo-700">
+                    Refunds
+                  </Link>
                 </nav>
               </div>
             </footer>

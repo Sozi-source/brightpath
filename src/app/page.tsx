@@ -625,6 +625,9 @@ export default async function HomePage() {
             <Link href="/terms" className="hover:text-[#092B68]">
               Terms of Service
             </Link>
+            <Link href="/returns" className="hover:text-[#092B68]">
+              Refund Policy
+            </Link>
             <Link href="/login" className="hover:text-[#092B68]">
               Sign In
             </Link>
