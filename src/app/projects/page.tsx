@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/layout/AppShell";
@@ -170,6 +171,23 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
         initialSort={sort}
         initialPage={initialPage}
       />
+      <nav aria-label="Browse resources" className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <h2 className="text-sm font-semibold tracking-tight text-slate-900">
+          {selectedType ? `${getMaterialTypeLabel(selectedType)} for Kenya TVET & KMTC` : "All Kenya TVET & KMTC resources"}
+        </h2>
+        <ul className="mt-3 grid gap-x-6 gap-y-1.5 text-xs sm:grid-cols-2">
+          {projects
+            .filter((project) => !selectedType || selectedType === "study_resources" || project.material_type === selectedType)
+            .slice(0, 60)
+            .map((project) => (
+              <li key={project.id}>
+                <Link href={`/projects/${project.id}`} className="text-[#092B68] hover:underline">
+                  {formatBriefTitle(project.title)}
+                </Link>
+              </li>
+            ))}
+        </ul>
+      </nav>
     </AppShell>
   );
 }

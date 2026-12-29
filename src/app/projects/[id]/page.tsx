@@ -39,9 +39,15 @@ export async function generateMetadata({
 
   const briefTitle = formatBriefTitle(product.title);
   const typeLabel = getMaterialTypeLabel(product.material_type);
+  const isNotes = product.material_type === "lecture_notes";
+  const seoTitle = isNotes
+    ? `${briefTitle} Notes — KMTC & TVET Diploma Lecture Notes`
+    : `${briefTitle} — ${typeLabel}`;
   const description = truncateSeoText(
-    product.description ||
-      `${briefTitle} — Verified Kenya TVET ${typeLabel} available for instant download on TVET Hub.`,
+    isNotes
+      ? `${briefTitle} lecture notes for Kenya KMTC & TVET Diploma and Certificate students. ${product.description || "Instant download from TVET Hub."}`
+      : product.description ||
+          `${briefTitle} — Verified Kenya TVET ${typeLabel} available for instant download on TVET Hub.`,
     158
   );
   const coverUrl = product.cover_path
@@ -49,7 +55,7 @@ export async function generateMetadata({
     : `${SITE_URL}/opengraph-image`;
 
   return {
-    title: `${briefTitle} — ${typeLabel}`,
+    title: seoTitle,
     description,
     keywords: [
       briefTitle,
@@ -62,7 +68,7 @@ export async function generateMetadata({
     ],
     alternates: { canonical: `/projects/${product.id}` },
     openGraph: {
-      title: `${briefTitle} — ${typeLabel}`,
+      title: seoTitle,
       description,
       url: `${SITE_URL}/projects/${product.id}`,
       type: "website",
@@ -70,7 +76,7 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: `${briefTitle} — ${typeLabel}`,
+      title: seoTitle,
       description,
       images: [coverUrl],
     },
@@ -208,9 +214,10 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
           { "@type": "ListItem", position: 2, name: "Marketplace", item: `${SITE_URL}/projects` },
+          { "@type": "ListItem", position: 3, name: getMaterialTypeLabel(product.material_type), item: `${SITE_URL}/projects?type=${product.material_type}` },
           {
             "@type": "ListItem",
-            position: 3,
+            position: 4,
             name: briefTitle,
             item: `${SITE_URL}/projects/${product.id}`,
           },
@@ -375,6 +382,33 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
           <section id="preview" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#092B68]"><Eye className="h-5 w-5" /></span><div><h2 className="text-sm font-semibold tracking-tight text-slate-900">Preview</h2>{hasGeneratedPreview && <p className="text-[11px] text-slate-500">Sample values shown for editable fields</p>}</div></div></div>
             {hasPreview ? (hasGeneratedPreview ? <iframe title={`${product.title} sample preview`} src={`/api/projects/${product.id}/preview`} className="h-[520px] w-full bg-slate-50" /> : product.preview_path ? <SecurePdfViewer src={`/api/projects/${product.id}/preview`} title={`${product.title} sample preview`} /> : <iframe title={`${product.title} sample preview`} src={`/api/projects/${product.id}/preview`} className="h-[520px] w-full bg-slate-50" />) : <div className="flex min-h-44 flex-col items-center justify-center gap-2 bg-slate-50/50 px-5 text-center"><FileText className="h-7 w-7 text-slate-400" /><p className="text-xs text-slate-600">No preview available.</p></div>}
+          </section>
+
+          <section id="overview" className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+            <h2 className="text-sm font-semibold tracking-tight text-slate-900">{briefTitle}: Overview</h2>
+            <p className="mt-2 text-xs leading-5 text-slate-700">
+              {briefTitle} is a {getMaterialTypeLabel(product.material_type).toLowerCase()} resource for Kenya TVET and KMTC learners{product.category ? `, filed under ${product.category}` : ""}. It suits {levelLabel.toLowerCase()} students preparing for coursework, continuous assessment tests and KNEC or KMTC examinations.
+            </p>
+            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs sm:grid-cols-4">
+              <div><dt className="text-slate-500">Subject</dt><dd className="font-medium text-slate-900">{product.category || "General"}</dd></div>
+              <div><dt className="text-slate-500">Level</dt><dd className="font-medium text-slate-900">{levelLabel}</dd></div>
+              <div><dt className="text-slate-500">Format</dt><dd className="font-medium text-slate-900">{extension}</dd></div>
+              <div><dt className="text-slate-500">Price</dt><dd className="font-medium text-slate-900">KES {Number(product.price_kes || 0).toLocaleString()}</dd></div>
+            </dl>
+            <div className="mt-4 space-y-2 border-t border-slate-100 pt-3">
+              <details className="group text-xs">
+                <summary className="cursor-pointer font-semibold text-slate-900">How do I get {briefTitle}?</summary>
+                <p className="mt-1 leading-5 text-slate-700">Pay securely with M-Pesa or card. The download unlocks instantly and stays in your library for lifetime access.</p>
+              </details>
+              <details className="group text-xs">
+                <summary className="cursor-pointer font-semibold text-slate-900">Who is it for?</summary>
+                <p className="mt-1 leading-5 text-slate-700">Students at KMTC, TVET institutions and technical colleges in Kenya studying {product.category || "this subject"}.</p>
+              </details>
+              <details className="group text-xs">
+                <summary className="cursor-pointer font-semibold text-slate-900">Which file format is provided?</summary>
+                <p className="mt-1 leading-5 text-slate-700">{extension}, readable on phones, tablets and computers.</p>
+              </details>
+            </div>
           </section>
 
           <section id="reviews" className="rounded-xl border border-slate-200 bg-white shadow-xs">
