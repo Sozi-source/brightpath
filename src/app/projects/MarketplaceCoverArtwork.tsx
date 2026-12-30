@@ -110,7 +110,7 @@ const TECHNICAL_THEME: CoverTheme = {
 };
 
 const TYPE_PILL_CLASSES: Record<string, string> = {
-  business_plan: "bg-indigo-600 text-white",
+  business_plan: "bg-slate-800 text-white",
   lecture_notes: "bg-teal-700 text-white",
   research_project: "bg-[#092B68] text-white",
   past_paper: "bg-violet-700 text-white",
