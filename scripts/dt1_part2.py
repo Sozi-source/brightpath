@@ -509,7 +509,7 @@ def main() -> None:
         unit_code=unit["syllabus_code"],
         unit_title=unit["title"],
         module_label="Module I",
-        subtitle="Complete Digital Lecture Notes, Clinical Tables, Worked Calculations & Practical Guide",
+        subtitle="Complete Digital Study Notes, Clinical Tables, Worked Calculations & Practical Guide",
         hours_text=f"{unit['nominal_hours']} Nominal Hours  ({unit['theory_hours']} Theory  ·  {unit['practical_hours']} Practical)",
     )
     add_overview(hb, unit)

@@ -57,7 +57,7 @@ export default async function AdminUploadPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h1 className="text-xl font-semibold tracking-tight text-slate-900">Upload Material</h1>
-                <p className="mt-1 text-xs text-slate-500">Publish lecture notes, past papers, guides, and books.</p>
+                <p className="mt-1 text-xs text-slate-500">Publish study notes, past papers, guides, and books.</p>
               </div>
               <Link
                 href="/projects?type=lecture_notes"

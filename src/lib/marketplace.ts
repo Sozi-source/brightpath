@@ -1,5 +1,5 @@
 export const MARKETPLACE_MATERIAL_TYPES = [
-  { value: "lecture_notes", label: "Lecture notes" },
+  { value: "lecture_notes", label: "Study notes" },
   { value: "past_paper", label: "Past papers" },
   { value: "study_guide", label: "Study guides" },
   { value: "reference_book", label: "Reference books" },

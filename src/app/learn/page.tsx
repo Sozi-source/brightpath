@@ -22,7 +22,7 @@ import { formatBriefTitle } from "@/lib/marketplace";
 const resourceCards = [
   { title: "Business plans", description: "Ready examples and templates", href: "/projects?type=business_plan", icon: BriefcaseBusiness, tone: "bg-blue-50 text-[#092B68]", tag: "Plan" },
   { title: "Trade projects", description: "Practical project ideas", href: "/projects?type=technical_project", icon: ClipboardCheck, tone: "bg-blue-50 text-[#092B68]", tag: "Practice" },
-  { title: "Study notes", description: "Organised lecture notes", href: "/projects?type=lecture_notes", icon: BookOpen, tone: "bg-blue-50 text-[#092B68]", tag: "Learn" },
+  { title: "Study notes", description: "Organised study notes", href: "/projects?type=lecture_notes", icon: BookOpen, tone: "bg-blue-50 text-[#092B68]", tag: "Learn" },
   { title: "Revision papers", description: "Past exam papers", href: "/projects?type=past_paper", icon: FileText, tone: "bg-blue-50 text-[#092B68]", tag: "Revise" },
   { title: "Ebooks & guides", description: "References and study guides", href: "/projects?type=study_resources", icon: Library, tone: "bg-blue-50 text-[#092B68]", tag: "Read" },
   { title: "Short courses", description: "Focused practical lessons", href: "/projects?type=study_resources", icon: PlayCircle, tone: "bg-blue-50 text-[#092B68]", tag: "Grow" },

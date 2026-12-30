@@ -806,7 +806,7 @@ def main() -> None:
         unit_code="8.1.0",
         unit_title="Physical Science",
         module_label="Module I",
-        subtitle="Complete Digital Lecture Notes",
+        subtitle="Complete Digital Study Notes",
         hours_text="66 Nominal Hours",
     )
 

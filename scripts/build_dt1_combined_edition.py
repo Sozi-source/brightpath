@@ -304,7 +304,7 @@ def main() -> None:
         unit_code=unit["syllabus_code"],
         unit_title=unit["title"],
         module_label="Module I",
-        subtitle="Combined Lecture Notes Backbone  ·  Verified with Krause NCP, Kenya MoH & KFCT 2018",
+        subtitle="Complete Digital Study Notes  ·  Verified with Krause NCP, Kenya MoH & KFCT 2018",
         hours_text=f"{unit['nominal_hours']} Nominal Hours  ({unit['theory_hours']} Theory  ·  {unit['practical_hours']} Practical)",
     )
 

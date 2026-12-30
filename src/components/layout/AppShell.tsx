@@ -138,7 +138,7 @@ export function AppShell({
   const defaultCatalogLinks = [
     { label: "All materials", href: "/projects", dotColor: "bg-teal-500" },
     { label: "Business plans", href: "/projects?type=business_plan", dotColor: "bg-emerald-500" },
-    { label: "Lecture notes", href: "/projects?type=lecture_notes", dotColor: "bg-sky-500" },
+    { label: "Study notes", href: "/projects?type=lecture_notes", dotColor: "bg-sky-500" },
     { label: "Past papers", href: "/projects?type=past_paper", dotColor: "bg-amber-500" },
     { label: "Study resources", href: "/projects?type=study_resources", dotColor: "bg-orange-500" },
     { label: "Technical projects", href: "/projects?type=technical_project", dotColor: "bg-blue-600" },

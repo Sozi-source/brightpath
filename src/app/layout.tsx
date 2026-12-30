@@ -37,11 +37,11 @@ export const metadata: Metadata = {
     "TVET business plan",
     "TVET craft certificate business plan",
     "KNEC diploma business plan",
-    "Nutrition and Dietetics lecture notes",
-    "KMTC lecture notes Kenya",
+    "Nutrition and Dietetics study notes",
+    "KMTC study notes Kenya",
     "TVET past papers Kenya",
     "TVET research project Kenya",
-    "TVET lecture notes",
+    "TVET study notes",
   ],
   ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
     ? {

@@ -195,10 +195,10 @@ _SHORTHAND_REPLACEMENTS: list[tuple[re.Pattern, str]] = [
     (re.compile(r"\bMNT\b"), "Medical Nutrition Therapy"),
     (re.compile(r"\bCMPA\b"), "cow’s milk protein allergy"),
     (re.compile(r"\bBBB\b"), "blood–brain barrier"),
-    (re.compile(r"(?<!\w)K\+(?!\w)"), "potassium"),
+    (re.compile(r"(?<!Na\+/)(?<!\w)K\+(?!(?:\w|-ATPase))"), "potassium"),
     (re.compile(r"(?<!\w)Mg2\+(?!\w)"), "magnesium"),
     (re.compile(r"(?<!\w)Ca2\+(?!\w)"), "calcium"),
-    (re.compile(r"(?<!\w)Na\+(?!\w)"), "sodium"),
+    (re.compile(r"(?<!\w)Na\+(?!(?:\w|/K\+))"), "sodium"),
     (re.compile(r"(?<!\w)PO4(?!\w)"), "phosphate"),
     (re.compile(r"(?<!\w)Cl−(?!\w)"), "chloride"),
     (re.compile(r"\bCa citrate\b"), "calcium citrate"),
@@ -249,8 +249,11 @@ def polish_student_text(text: str, strip_citations: bool = True) -> str:
     return s.strip()
 
 
-def _add_rich_runs(p, text: str, size: float = 9.5, base_color=BODY) -> None:
-    """Render paragraph prose with restrained textbook bolding of key clinical terms (max once per term per para)."""
+def _add_rich_runs(p, text: str, size: float = 9.5, base_color=BODY, highlight_terms: bool = True) -> None:
+    """Render paragraph prose with optional restrained textbook bolding of key clinical terms."""
+    if not highlight_terms:
+        _set_run_font(p.add_run(text), size=size, color=base_color)
+        return
     seen: set[str] = set()
     pos = 0
     for m in _KEY_TERMS_PATTERN.finditer(text):
@@ -286,20 +289,14 @@ def add_accent_stripe(doc: Document, height_pt: int = 5, width_mm: float = 170.0
     trPr.append(parse_xml(f'<w:trHeight {nsdecls("w")} w:val="{height_pt * 20}" w:hRule="exact"/>'))
 
 
-def _apply_running_hf(section, unit_label: str, topic_label: str) -> None:
+def _apply_running_hf(section, unit_label: str, topic_label: str, ink_color=NAVY) -> None:
     section.header.is_linked_to_previous = False
     section.footer.is_linked_to_previous = False
     section.different_first_page_header_footer = False
 
+    # Keep header empty (user preference: no running header, retain footer)
     hp = section.header.paragraphs[0]
-    hp.paragraph_format.space_after = Pt(4)
-    pPr = hp._p.get_or_add_pPr()
-    pPr.append(parse_xml(f'<w:pBdr {nsdecls("w")}><w:bottom w:val="single" w:sz="4" w:space="3" w:color="{BORDER_HEX}"/></w:pBdr>'))
-    pPr.append(parse_xml(f'<w:tabs {nsdecls("w")}><w:tab w:val="right" w:pos="9638"/></w:tabs>'))
-    r1 = hp.add_run(unit_label)
-    _set_run_font(r1, size=7.8, bold=True, color=NAVY)
-    r2 = hp.add_run(f"\t{topic_label}")
-    _set_run_font(r2, size=7.8, color=MUTED)
+    hp.text = ""
 
     fp = section.footer.paragraphs[0]
     fp.paragraph_format.space_before = Pt(4)
@@ -313,7 +310,7 @@ def _apply_running_hf(section, unit_label: str, topic_label: str) -> None:
     fr2 = fp.add_run("\tPage ")
     _set_run_font(fr2, size=7.8, color=MUTED)
     r_pg = fp.add_run()
-    _set_run_font(r_pg, size=7.8, bold=True, color=NAVY)
+    _set_run_font(r_pg, size=7.8, bold=True, color=ink_color)
     _add_page_number_field(r_pg)
     fr3 = fp.add_run(" of ")
     _set_run_font(fr3, size=7.8, color=MUTED)
@@ -325,13 +322,19 @@ def _apply_running_hf(section, unit_label: str, topic_label: str) -> None:
 class BrightPathHandbook:
     """High-level builder for institutional BrightPath A4 DOCX handbooks."""
 
-    def __init__(self, unit_code: str, unit_title: str, module_label: str, subtitle: str, hours_text: str):
+    def __init__(self, unit_code: str, unit_title: str, module_label: str, subtitle: str, hours_text: str, hierarchical_indent: bool = False, plain_academic: bool = False):
         self.doc = Document()
         self.unit_code = unit_code
         self.unit_title = unit_title
         self.module_label = module_label
         self.subtitle = subtitle
         self.hours_text = hours_text
+        self.hierarchical_indent = hierarchical_indent
+        self.plain_academic = plain_academic
+        self._cur_depth = 2
+        self._h2_prefix = ""
+        self._h3_seq = 0
+        self._h4_seq = 0
 
         # Configure base Normal style
         normal = self.doc.styles["Normal"]
@@ -343,7 +346,7 @@ class BrightPathHandbook:
 
         # Configure document core properties
         cp = self.doc.core_properties
-        cp.title = f"{unit_code} {unit_title} — Complete Lecture Notes"
+        cp.title = f"{unit_code} {unit_title} — Complete Study Notes"
         cp.author = "BrightPath Learning Portal"
         cp.subject = f"KNEC Diploma in Nutrition and Dietetics — {module_label}"
         cp.category = "Nutrition & Dietetics"
@@ -355,8 +358,9 @@ class BrightPathHandbook:
         self._build_cover()
 
     def _build_cover(self) -> None:
+        # Always retain BrightPath brand Navy & Kenyan Gold styling on the cover page
         add_accent_stripe(self.doc, height_pt=6, width_mm=170.0)
-        self.add_spacer(130)
+        self.add_spacer(122)
 
         p = self.doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -368,7 +372,7 @@ class BrightPathHandbook:
         p2 = self.doc.add_paragraph()
         p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p2.paragraph_format.space_before = Pt(0)
-        p2.paragraph_format.space_after = Pt(70)
+        p2.paragraph_format.space_after = Pt(64)
         r2 = p2.add_run("Diploma in Nutrition and Dietetics")
         _set_run_font(r2, size=10.5, color=MUTED)
 
@@ -380,7 +384,7 @@ class BrightPathHandbook:
         rt = p_title.add_run(self.unit_title.upper())
         _set_run_font(rt, name="Georgia", size=34, bold=True, color=NAVY)
 
-        # Centered short gold accent rule
+        # Centered Kenyan Gold rule
         div = self.doc.add_table(rows=1, cols=1)
         div.alignment = WD_TABLE_ALIGNMENT.CENTER
         _set_table_fixed_width(div, 42.0)
@@ -400,11 +404,23 @@ class BrightPathHandbook:
         p_badge = self.doc.add_paragraph()
         p_badge.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p_badge.paragraph_format.space_before = Pt(0)
-        p_badge.paragraph_format.space_after = Pt(6)
-        rb = p_badge.add_run(f"Unit {self.unit_code}  ·  {self.module_label}")
+        p_badge.paragraph_format.space_after = Pt(4)
+        if self.unit_code and self.unit_code != self.module_label:
+            badge_txt = f"Unit {self.unit_code}  ·  {self.module_label}"
+        else:
+            badge_txt = f"Diploma in Nutrition and Dietetics  ·  {self.module_label}"
+        rb = p_badge.add_run(badge_txt)
         _set_run_font(rb, size=10.5, bold=True, color=GOLD_TEXT)
 
-        self.add_spacer(230)
+        if self.subtitle:
+            p_sub = self.doc.add_paragraph()
+            p_sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p_sub.paragraph_format.space_before = Pt(0)
+            p_sub.paragraph_format.space_after = Pt(4)
+            rs = p_sub.add_run(self.subtitle)
+            _set_run_font(rs, size=9.8, bold=True, color=NAVY)
+
+        self.add_spacer(200)
 
         p_foot = self.doc.add_paragraph()
         p_foot.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -425,155 +441,358 @@ class BrightPathHandbook:
     def new_section(self, topic_label: str) -> None:
         sec = self.doc.add_section(WD_SECTION.NEW_PAGE)
         _configure_a4_section(sec)
-        _apply_running_hf(sec, self.unit_title, topic_label)
+        _apply_running_hf(sec, self.unit_title, topic_label, ink_color=HEADING if self.plain_academic else NAVY)
+        self._cur_depth = 2
+        self._h2_prefix = ""
+        self._h3_seq = 0
+        self._h4_seq = 0
+
+    def _body_indents(self, role: str) -> tuple[float, float]:
+        """Return progressive (left_mm, first_line_mm) under the active heading depth."""
+        d = self._cur_depth
+        if role == "para":
+            return (0.0, 0.0) if d <= 2 else ((5.0, 0.0) if d == 3 else (9.5, 0.0))
+        if role == "list":
+            return (6.5, -4.5) if d <= 2 else ((11.0, -4.5) if d == 3 else (15.0, -4.5))
+        # sublist
+        return (11.5, -4.5) if d <= 2 else ((16.0, -4.5) if d == 3 else (19.5, -4.5))
 
     def add_topic_banner(self, code: str, title: str, meta_line: str) -> None:
-        add_accent_stripe(self.doc, height_pt=4)
-        self.add_spacer(6)
+        ink = HEADING if self.plain_academic else NAVY
+        if not self.plain_academic:
+            add_accent_stripe(self.doc, height_pt=4)
+            self.add_spacer(4)
+        if code and code.strip():
+            p_k = self.doc.add_paragraph()
+            p_k.alignment = WD_ALIGN_PARAGRAPH.LEFT
+            p_k.paragraph_format.space_before = Pt(3)
+            p_k.paragraph_format.space_after = Pt(1)
+            p_k.paragraph_format.keep_with_next = True
+            _set_run_font(p_k.add_run(code.upper()), size=8.5, bold=True, color=MUTED if self.plain_academic else GOLD_TEXT)
         p_t = self.doc.add_paragraph()
-        p_t.paragraph_format.space_before = Pt(2)
+        p_t.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        p_t.paragraph_format.space_before = Pt(1)
         p_t.paragraph_format.space_after = Pt(8)
         p_t.paragraph_format.keep_with_next = True
-        _set_run_font(p_t.add_run(title), size=16.5, bold=True, color=NAVY)
+        _set_run_font(p_t.add_run(title), size=17.5, bold=True, color=ink)
         pPr = p_t._p.get_or_add_pPr()
         pPr.append(parse_xml(f'<w:pBdr {nsdecls("w")}><w:bottom w:val="single" w:sz="8" w:space="4" w:color="{BORDER_HEX}"/></w:pBdr>'))
 
     def add_h2(self, text: str) -> None:
         text = polish_student_text(text)
+        ink = HEADING if self.plain_academic else NAVY
+        m_h2 = re.match(r"^(\d+\.\d+)\b", text.strip())
+        self._h2_prefix = m_h2.group(1) if m_h2 else ""
+        self._h3_seq = 0
+        self._h4_seq = 0
+        self._cur_depth = 2
         p = self.doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.LEFT
         p.paragraph_format.left_indent = Mm(0)
         p.paragraph_format.first_line_indent = Mm(0)
-        p.paragraph_format.space_before = Pt(14)
+        p.paragraph_format.space_before = Pt(15)
         p.paragraph_format.space_after = Pt(5)
         p.paragraph_format.keep_with_next = True
-        _set_run_font(p.add_run(text.upper()), size=11.0, bold=True, color=NAVY)
+        _set_run_font(p.add_run(text.upper()), size=11.4, bold=True, color=ink)
         pPr = p._p.get_or_add_pPr()
         pPr.append(parse_xml(f'<w:pBdr {nsdecls("w")}><w:bottom w:val="single" w:sz="4" w:space="2" w:color="{BORDER_HEX}"/></w:pBdr>'))
 
     def add_h3(self, text: str) -> None:
         text = polish_student_text(text)
+        ink = HEADING if self.plain_academic else NAVY
+        self._h3_seq += 1
+        self._h4_seq = 0
+        self._cur_depth = 3
         p = self.doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-        p.paragraph_format.left_indent = Mm(0)
-        p.paragraph_format.first_line_indent = Mm(0)
-        p.paragraph_format.space_before = Pt(10.0)
+        p.paragraph_format.space_before = Pt(10.5)
         p.paragraph_format.space_after = Pt(3.0)
         p.paragraph_format.keep_with_next = True
-        _set_run_font(p.add_run("▸  "), size=8.5, bold=True, color=GOLD_TEXT)
-        _set_run_font(p.add_run(text), size=10.2, bold=True, color=NAVY)
+        if self.hierarchical_indent:
+            p.paragraph_format.left_indent = Mm(2.0)
+            p.paragraph_format.first_line_indent = Mm(0)
+            m_pre = re.match(r"^(\d+\.\d+\.\d+)\s+(.+)$", text.strip())
+            if m_pre:
+                lbl, title = m_pre.group(1), m_pre.group(2)
+            elif self._h2_prefix:
+                lbl, title = f"{self._h2_prefix}.{self._h3_seq}", text.strip()
+            else:
+                lbl, title = f"{self._h3_seq}.", text.strip()
+            _set_run_font(p.add_run(f"{lbl}  "), size=10.1, bold=True, color=ink)
+            _set_run_font(p.add_run(title), size=10.1, bold=True, color=ink)
+        else:
+            p.paragraph_format.left_indent = Mm(3.8)
+            p.paragraph_format.first_line_indent = Mm(-3.8)
+            _set_run_font(p.add_run("▸  "), size=8.6, bold=True, color=MUTED if self.plain_academic else GOLD_TEXT)
+            _set_run_font(p.add_run(text), size=10.2, bold=True, color=ink)
 
     def add_h4(self, text: str) -> None:
-        """Minor nested sub-heading (e.g. Symptoms, Causes, Management, Advantages) with softer weight than H3."""
+        """Minor nested sub-heading (e.g. Symptoms, Causes, Management, Advantages) indented clearly under H3."""
         text = polish_student_text(text)
+        ink = HEADING if self.plain_academic else NAVY
+        self._h4_seq += 1
+        self._cur_depth = 4
         p = self.doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-        p.paragraph_format.left_indent = Mm(0)
-        p.paragraph_format.first_line_indent = Mm(0)
         p.paragraph_format.space_before = Pt(7.0)
-        p.paragraph_format.space_after = Pt(2.5)
+        p.paragraph_format.space_after = Pt(2.2)
         p.paragraph_format.keep_with_next = True
-        _set_run_font(p.add_run(text), size=9.6, bold=True, italic=False, color=RGBColor(0x1E, 0x29, 0x3B))
+        if self.hierarchical_indent:
+            idx = self._h4_seq - 1
+            alpha = chr(97 + (idx % 26)) if idx < 26 else f"{chr(97 + (idx // 26) - 1)}{chr(97 + (idx % 26))}"
+            p.paragraph_format.left_indent = Mm(9.5)
+            p.paragraph_format.first_line_indent = Mm(-4.5)
+            _set_run_font(p.add_run(f"({alpha})  "), size=9.2, bold=True, color=ink)
+            _set_run_font(p.add_run(text), size=9.5, bold=True, italic=False, color=HEADING)
+        else:
+            p.paragraph_format.left_indent = Mm(3.8)
+            p.paragraph_format.first_line_indent = Mm(0)
+            _set_run_font(p.add_run(text), size=9.5, bold=True, italic=False, color=HEADING if self.plain_academic else RGBColor(0x92, 0x40, 0x0E))
 
     def add_table_caption(self, text: str) -> None:
         text = polish_student_text(text)
+        ink = HEADING if self.plain_academic else NAVY
         p = self.doc.add_paragraph()
         p.paragraph_format.space_before = Pt(7.5)
         p.paragraph_format.space_after = Pt(2.5)
         p.paragraph_format.keep_with_next = True
         if ":" in text:
             lead, rest = text.split(":", 1)
-            _set_run_font(p.add_run(lead + ":"), size=8.8, bold=True, color=NAVY)
+            _set_run_font(p.add_run(lead + ":"), size=8.8, bold=True, color=ink)
             _set_run_font(p.add_run(rest), size=8.8, bold=True, color=HEADING)
         else:
-            _set_run_font(p.add_run(text), size=8.8, bold=True, color=NAVY)
+            _set_run_font(p.add_run(text), size=8.8, bold=True, color=ink)
 
-    def add_numbered_raw(self, label: str, text: str) -> None:
+    def add_numbered_raw(self, label: str, text: str, bold_lead: bool = True) -> None:
         """Render a single numbered item preserving its exact original number/letter (never resets to 1.)."""
         text = polish_student_text(text)
+        ink = HEADING if self.plain_academic else NAVY
+        li, fl = self._body_indents("list") if self.hierarchical_indent else (5.2, -5.2)
         p = self.doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-        p.paragraph_format.left_indent = Mm(5.2)
-        p.paragraph_format.first_line_indent = Mm(-5.2)
+        p.paragraph_format.left_indent = Mm(li)
+        p.paragraph_format.first_line_indent = Mm(fl)
         p.paragraph_format.space_before = Pt(0)
         p.paragraph_format.space_after = Pt(2.8)
         p.paragraph_format.line_spacing = 1.15
-        _set_run_font(p.add_run(f"{label}  "), size=9.3, bold=True, color=NAVY)
-        if ":" in text and len(text.split(":", 1)[0]) <= 45 and not text.split(":", 1)[0].startswith("http"):
+        _set_run_font(p.add_run(f"{label}  "), size=9.3, bold=True, color=ink)
+        if bold_lead and ":" in text and len(text.split(":", 1)[0]) <= 45 and not text.split(":", 1)[0].startswith("http"):
             lead, rest = text.split(":", 1)
             _set_run_font(p.add_run(lead + ":"), size=9.5, bold=True, color=HEADING)
-            _add_rich_runs(p, rest, size=9.5, base_color=BODY)
+            _add_rich_runs(p, rest, size=9.5, base_color=BODY, highlight_terms=not self.plain_academic)
         else:
-            _add_rich_runs(p, text, size=9.5, base_color=BODY)
+            _add_rich_runs(p, text, size=9.5, base_color=BODY, highlight_terms=not self.plain_academic)
 
     def add_para(self, text: str, bold_lead: str | None = None, space_after: float = 5.0) -> None:
         text = polish_student_text(text)
         if bold_lead:
             bold_lead = polish_student_text(bold_lead)
+        li, fl = self._body_indents("para") if self.hierarchical_indent else (0.0, 0.0)
         p = self.doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-        p.paragraph_format.left_indent = Mm(0)
-        p.paragraph_format.first_line_indent = Mm(0)
+        p.paragraph_format.left_indent = Mm(li)
+        p.paragraph_format.first_line_indent = Mm(fl)
         p.paragraph_format.space_before = Pt(0)
         p.paragraph_format.space_after = Pt(space_after)
         p.paragraph_format.line_spacing = 1.18
         if bold_lead:
             _set_run_font(p.add_run(bold_lead + " "), size=9.6, bold=True, color=HEADING)
-        _add_rich_runs(p, text, size=9.6, base_color=BODY)
+        _add_rich_runs(p, text, size=9.6, base_color=BODY, highlight_terms=not self.plain_academic)
 
-    def add_bullets(self, items: Iterable[str], strip_citations: bool = True, style: str = "dot") -> None:
-        """Render clean flush-margin bullets with disciplined semantic glyph variety:
-        - 'dot'     : •  (general points, symptoms, causes) — subtle Gold
-        - 'check'   : ✓  (advantages, aims, management, prevention, foods allowed) — calm dark forest
-        - 'diamond' : ◆  (functions, characteristics, principles, types, indications) — Navy
-        - 'dash'    : –  (disadvantages, contraindications, risks, complications, avoid) — Gold
-        - 'square'  : ▪  (classic square fallback) — Gold
-        """
+    def _emit_list_runs(self, p, item: str, bold_lead_max: int, size: float = 9.5) -> None:
+        if ":" in item and len(item.split(":", 1)[0]) <= bold_lead_max and not item.split(":", 1)[0].startswith("http"):
+            lead, rest = item.split(":", 1)
+            _set_run_font(p.add_run(lead + ":"), size=size, bold=True, color=HEADING)
+            _add_rich_runs(p, rest, size=size, base_color=BODY, highlight_terms=not self.plain_academic)
+        else:
+            _add_rich_runs(p, item, size=size, base_color=BODY, highlight_terms=not self.plain_academic)
+
+    def add_bullets(
+        self,
+        items: Iterable[str],
+        strip_citations: bool = True,
+        style: str = "dot",
+        bold_lead_max: int = 42,
+        level: int = 0,
+    ) -> None:
+        """Render clean flush-margin bullets with optional nested sub-bullet level (`level=1` renders `◦  ` indented deeper)."""
         glyph_map = {
-            "dot": ("•  ", 9.6, GOLD_TEXT),
+            "dot": ("•  ", 9.6, NAVY if self.hierarchical_indent else GOLD_TEXT),
             "check": ("✓  ", 9.0, RGBColor(0x0F, 0x51, 0x32)),
             "diamond": ("◆  ", 7.4, NAVY),
-            "dash": ("–  ", 9.8, GOLD_TEXT),
-            "square": ("▪  ", 8.5, GOLD_TEXT),
+            "dash": ("–  ", 9.8, NAVY if self.hierarchical_indent else GOLD_TEXT),
+            "square": ("▪  ", 8.5, NAVY if self.hierarchical_indent else GOLD_TEXT),
         }
-        glyph, g_sz, g_col = glyph_map.get(style, glyph_map["dot"])
+        ink = HEADING if self.plain_academic else NAVY
+        if level >= 1:
+            glyph, g_sz, g_col = ("◦  ", 9.0, ink)
+            text_sz = 9.2
+            li, fl = self._body_indents("sublist") if self.hierarchical_indent else (8.8, -4.5)
+        else:
+            glyph, g_sz, g_col = ("•  ", 9.5, ink) if self.plain_academic else glyph_map.get(style, glyph_map["dot"])
+            text_sz = 9.5
+            li, fl = self._body_indents("list") if self.hierarchical_indent else (3.8, -3.8)
         for item in items:
             if strip_citations:
                 item = polish_student_text(item)
             p = self.doc.add_paragraph()
             p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-            p.paragraph_format.left_indent = Mm(3.8)
-            p.paragraph_format.first_line_indent = Mm(-3.8)
+            p.paragraph_format.left_indent = Mm(li)
+            p.paragraph_format.first_line_indent = Mm(fl)
             p.paragraph_format.space_before = Pt(0)
-            p.paragraph_format.space_after = Pt(2.8)
+            p.paragraph_format.space_after = Pt(2.4 if level >= 1 else 2.8)
             p.paragraph_format.line_spacing = 1.15
             _set_run_font(p.add_run(glyph), size=g_sz, bold=True, color=g_col)
-            if ":" in item and len(item.split(":", 1)[0]) <= 42 and not item.split(":", 1)[0].startswith("http"):
-                lead, rest = item.split(":", 1)
-                _set_run_font(p.add_run(lead + ":"), size=9.5, bold=True, color=HEADING)
-                _add_rich_runs(p, rest, size=9.5, base_color=BODY)
-            else:
-                _add_rich_runs(p, item, size=9.5, base_color=BODY)
+            self._emit_list_runs(p, item, bold_lead_max=bold_lead_max, size=text_sz)
 
-    def add_numbered(self, items: Iterable[str]) -> None:
+    def add_sub_bullets(self, items: Iterable[str], strip_citations: bool = True, bold_lead_max: int = 42) -> None:
+        """Render visually distinct Level-1 nested child bullets (`◦  `, deeper indent) beneath a parent item."""
+        self.add_bullets(items, strip_citations=strip_citations, bold_lead_max=bold_lead_max, level=1)
+
+    def add_multi_column_list(
+        self,
+        items: Iterable[str],
+        cols: int = 2,
+        style: str = "dot",
+        strip_citations: bool = True,
+        bold_lead_max: int = 42,
+        numbered: bool = False,
+    ) -> None:
+        """Render short bullets or numbered items in a borderless multi-column grid to utilize horizontal page width."""
+        item_list = [polish_student_text(x) if strip_citations else str(x) for x in items]
+        item_list = [x for x in item_list if x.strip()]
+        if not item_list:
+            return
+        cols = max(2, min(3, int(cols)))
+        n_rows = (len(item_list) + cols - 1) // cols
+        inset_mm = self._body_indents("para")[0] if self.hierarchical_indent else 3.8
+        total_w = round(170.0 - inset_mm, 2)
+
+        tbl = self.doc.add_table(rows=n_rows, cols=cols)
+        tbl.alignment = WD_TABLE_ALIGNMENT.LEFT
+        _set_table_fixed_width(tbl, total_w)
+        tblPr = tbl._tbl.tblPr
+        for old_bdr in tblPr.findall(qn("w:tblBorders")):
+            tblPr.remove(old_bdr)
+        for old_ind in tblPr.findall(qn("w:tblInd")):
+            tblPr.remove(old_ind)
+        tblPr.append(parse_xml(f'<w:tblInd {nsdecls("w")} w:w="{int(round(inset_mm * 56.6929))}" w:type="dxa"/>'))
+        tblPr.append(
+            parse_xml(
+                f'<w:tblBorders {nsdecls("w")}>'
+                f'<w:top w:val="single" w:sz="4" w:space="0" w:color="{BORDER_HEX}"/>'
+                f'<w:left w:val="single" w:sz="4" w:space="0" w:color="{BORDER_LIGHT_HEX}"/>'
+                f'<w:bottom w:val="single" w:sz="4" w:space="0" w:color="{BORDER_HEX}"/>'
+                f'<w:right w:val="single" w:sz="4" w:space="0" w:color="{BORDER_LIGHT_HEX}"/>'
+                f'<w:insideH w:val="single" w:sz="4" w:space="0" w:color="{BORDER_LIGHT_HEX}"/>'
+                f'<w:insideV w:val="single" w:sz="4" w:space="0" w:color="{BORDER_LIGHT_HEX}"/>'
+                '</w:tblBorders>'
+            )
+        )
+        col_w = round(total_w / cols, 2)
+        col_widths = [col_w] * (cols - 1) + [round(total_w - col_w * (cols - 1), 2)]
+        _set_col_widths(tbl, col_widths)
+
+        glyph_map = {
+            "dot": ("•  ", 9.6, NAVY if self.hierarchical_indent else GOLD_TEXT),
+            "check": ("✓  ", 9.0, RGBColor(0x0F, 0x51, 0x32)),
+            "diamond": ("◆  ", 7.4, NAVY),
+            "dash": ("–  ", 9.8, NAVY if self.hierarchical_indent else GOLD_TEXT),
+            "square": ("▪  ", 8.5, NAVY if self.hierarchical_indent else GOLD_TEXT),
+        }
+        glyph, g_sz, g_col = ("•  ", 9.5, HEADING) if self.plain_academic else glyph_map.get(style, glyph_map["dot"])
+
+        for r in range(n_rows):
+            tbl.rows[r]._tr.get_or_add_trPr().append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
+            for c in range(cols):
+                idx = r * cols + c
+                cell = tbl.cell(r, c)
+                cell.vertical_alignment = WD_ALIGN_VERTICAL.TOP
+                _set_cell_shading(cell, "FFFFFF")
+                _set_cell_margins(cell, top=55, bottom=55, left=105, right=105)
+                p = cell.paragraphs[0]
+                p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+                p.paragraph_format.space_before = Pt(0)
+                p.paragraph_format.space_after = Pt(0)
+                p.paragraph_format.line_spacing = 1.14
+                if idx < len(item_list):
+                    p.paragraph_format.left_indent = Mm(4.2)
+                    p.paragraph_format.first_line_indent = Mm(-4.2)
+                    if numbered:
+                        _set_run_font(p.add_run(f"{idx + 1}.  "), size=9.2, bold=True, color=HEADING if self.plain_academic else NAVY)
+                    else:
+                        _set_run_font(p.add_run(glyph), size=g_sz, bold=True, color=g_col)
+                    self._emit_list_runs(p, item_list[idx], bold_lead_max=bold_lead_max, size=9.4)
+        self.add_spacer(4)
+
+    def add_subbullets(self, items: Iterable[str], strip_citations: bool = True) -> None:
+        """Level-2 nested bullets (◦) cleanly indented beneath top-level bullets or numbered items."""
+        li, fl = self._body_indents("sublist") if self.hierarchical_indent else (9.0, -3.6)
+        for item in items:
+            if strip_citations:
+                item = polish_student_text(item)
+            p = self.doc.add_paragraph()
+            p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+            p.paragraph_format.left_indent = Mm(li)
+            p.paragraph_format.first_line_indent = Mm(fl)
+            p.paragraph_format.space_before = Pt(0)
+            p.paragraph_format.space_after = Pt(2.2)
+            p.paragraph_format.line_spacing = 1.14
+            _set_run_font(p.add_run("◦  "), size=8.8, bold=True, color=MUTED)
+            if ":" in item and len(item.split(":", 1)[0]) <= 40 and not item.split(":", 1)[0].startswith("http"):
+                lead, rest = item.split(":", 1)
+                _set_run_font(p.add_run(lead + ":"), size=9.3, bold=True, color=HEADING)
+                _add_rich_runs(p, rest, size=9.3, base_color=BODY, highlight_terms=not self.plain_academic)
+            else:
+                _add_rich_runs(p, item, size=9.3, base_color=BODY, highlight_terms=not self.plain_academic)
+
+    def add_subnumbered(self, items: Iterable[str], labels: list[str] | None = None, bold_lead_max: int = 42) -> None:
+        """Level-2 nested lettering/roman numbering ((a), (b), ... or (i), (ii), ...) indented cleanly under Level 1."""
+        li, fl = self._body_indents("sublist") if self.hierarchical_indent else (10.2, -5.0)
+        lbl_col = NAVY if self.hierarchical_indent else GOLD_TEXT
+        for idx, item in enumerate(items):
+            item = polish_student_text(item)
+            lbl = labels[idx] if labels and idx < len(labels) else f"({chr(97 + (idx % 26))})"
+            p = self.doc.add_paragraph()
+            p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+            p.paragraph_format.left_indent = Mm(li)
+            p.paragraph_format.first_line_indent = Mm(fl)
+            p.paragraph_format.space_before = Pt(0)
+            p.paragraph_format.space_after = Pt(2.2)
+            p.paragraph_format.line_spacing = 1.14
+            _set_run_font(p.add_run(f"{lbl}  "), size=9.0, bold=True, color=lbl_col)
+            if ":" in item and len(item.split(":", 1)[0]) <= bold_lead_max and not item.split(":", 1)[0].startswith("http"):
+                lead, rest = item.split(":", 1)
+                _set_run_font(p.add_run(lead + ":"), size=9.3, bold=True, color=HEADING)
+                _add_rich_runs(p, rest, size=9.3, base_color=BODY, highlight_terms=not self.plain_academic)
+            else:
+                _add_rich_runs(p, item, size=9.3, base_color=BODY, highlight_terms=not self.plain_academic)
+
+    def add_numbered(self, items: Iterable[str], bold_lead_max: int = 45) -> None:
+        ink = HEADING if self.plain_academic else NAVY
+        li, fl = self._body_indents("list") if self.hierarchical_indent else (5.2, -5.2)
         for idx, item in enumerate(items, 1):
             p = self.doc.add_paragraph()
             p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-            p.paragraph_format.left_indent = Mm(5.2)
-            p.paragraph_format.first_line_indent = Mm(-5.2)
+            p.paragraph_format.left_indent = Mm(li)
+            p.paragraph_format.first_line_indent = Mm(fl)
             p.paragraph_format.space_before = Pt(0)
             p.paragraph_format.space_after = Pt(2.8)
             p.paragraph_format.line_spacing = 1.15
-            _set_run_font(p.add_run(f"{idx}.  "), size=9.3, bold=True, color=NAVY)
-            if ":" in item and len(item.split(":", 1)[0]) <= 45 and not item.split(":", 1)[0].startswith("http"):
+            _set_run_font(p.add_run(f"{idx}.  "), size=9.3, bold=True, color=ink)
+            if ":" in item and len(item.split(":", 1)[0]) <= bold_lead_max and not item.split(":", 1)[0].startswith("http"):
                 lead, rest = item.split(":", 1)
                 _set_run_font(p.add_run(lead + ":"), size=9.5, bold=True, color=HEADING)
                 _set_run_font(p.add_run(rest), size=9.5, color=BODY)
             else:
                 _set_run_font(p.add_run(item), size=9.5, color=BODY)
 
-    def add_callout(self, title: str, lines: Iterable[str], accent_hex: str = NAVY_HEX, fill_hex: str = TINT_HEX, icon_path: Path | str | None = None) -> None:
-        if icon_path is None:
+    def add_callout(self, title: str, lines: Iterable[str], accent_hex: str = NAVY_HEX, fill_hex: str = TINT_HEX, icon_path: Path | str | None = None, trailing_spacer: bool = True) -> None:
+        if self.plain_academic:
+            icon_path = None
+            accent_hex = BODY_HEX
+            fill_hex = "FFFFFF"
+        elif icon_path is None:
             icon_dir = Path(__file__).resolve().parent.parent / "materials" / "POLISHED NOTES" / "_assets" / "icons"
             t_low = title.lower()
             if "practical" in t_low:
@@ -591,7 +810,7 @@ class BrightPathHandbook:
         tbl = self.doc.add_table(rows=1, cols=2 if icon_path else 1)
         tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
         _set_table_fixed_width(tbl, 170.0)
-        title_col = NAVY if accent_hex == NAVY_HEX else GOLD_TEXT
+        title_col = HEADING if self.plain_academic else (NAVY if accent_hex == NAVY_HEX else GOLD_TEXT)
         if icon_path:
             # 2-column callout: left = vertically centered large icon badge, right = title + bullets
             _set_col_widths(tbl, [16.0, 154.0])
@@ -659,7 +878,15 @@ class BrightPathHandbook:
                 _set_run_font(p.add_run(line), size=9.2, color=BODY)
         # Prevent splitting callout across pages
         tbl.rows[0]._tr.get_or_add_trPr().append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
-        self.add_spacer(5)
+        if trailing_spacer:
+            self.add_spacer(5)
+        else:
+            p_end = self.doc.add_paragraph()
+            p_end.paragraph_format.space_before = Pt(0)
+            p_end.paragraph_format.space_after = Pt(0)
+            p_end.paragraph_format.line_spacing = Pt(1)
+            r_end = p_end.add_run("")
+            r_end.font.size = Pt(1)
 
     def add_summary_box(self, points: list[str], title: str = "Key Takeaways") -> None:
         """Optional compact end-of-topic summary box for dense clinical units."""
@@ -670,12 +897,109 @@ class BrightPathHandbook:
             fill_hex=TINT_HEX,
         )
 
+    def add_activity_box(
+        self,
+        steps: Iterable[str],
+        title: str | None = None,
+        materials: str | None = None,
+        output: str | None = None,
+        numbered: bool = True,
+    ) -> None:
+        """Render a concise, bordered gray-background box for direct student practical activities."""
+        label = polish_student_text(title) if title and title.strip() else "Activity"
+        ink = HEADING if self.plain_academic else NAVY
+        if self.hierarchical_indent:
+            self._h3_seq += 1
+            self._h4_seq = 0
+            if self._h2_prefix:
+                title_lbl = f"{self._h2_prefix}.{self._h3_seq}  {label}"
+            else:
+                title_lbl = f"{self._h3_seq}.  {label}"
+        else:
+            title_lbl = label
+
+        tbl = self.doc.add_table(rows=1, cols=1)
+        tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+        _set_table_fixed_width(tbl, 170.0)
+        _set_col_widths(tbl, [170.0])
+
+        c = tbl.cell(0, 0)
+        _set_cell_shading(c, STRIPE_HEX)
+        _set_cell_margins(c, top=105, bottom=105, left=150, right=140)
+        _set_cell_borders(
+            c,
+            top=(BORDER_HEX, 6, "single"),
+            bottom=(BORDER_HEX, 6, "single"),
+            left=(MUTED_HEX, 18, "single"),
+            right=(BORDER_HEX, 6, "single"),
+        )
+
+        p0 = c.paragraphs[0]
+        p0.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        p0.paragraph_format.space_before = Pt(0)
+        p0.paragraph_format.space_after = Pt(4)
+        p0._p.get_or_add_pPr().append(
+            parse_xml(f'<w:pBdr {nsdecls("w")}><w:bottom w:val="single" w:sz="4" w:space="3" w:color="{BORDER_HEX}"/></w:pBdr>')
+        )
+        _set_run_font(p0.add_run(title_lbl), size=9.8, bold=True, color=ink)
+
+        if materials and materials.strip():
+            pm = c.add_paragraph()
+            pm.alignment = WD_ALIGN_PARAGRAPH.LEFT
+            pm.paragraph_format.space_before = Pt(0)
+            pm.paragraph_format.space_after = Pt(3.5)
+            pm.paragraph_format.line_spacing = 1.14
+            _set_run_font(pm.add_run("Materials: "), size=8.9, bold=True, color=HEADING)
+            _set_run_font(pm.add_run(polish_student_text(materials)), size=8.9, color=BODY)
+
+        for idx, raw_step in enumerate(steps, 1):
+            step = polish_student_text(raw_step)
+            if not step:
+                continue
+            ps = c.add_paragraph()
+            ps.alignment = WD_ALIGN_PARAGRAPH.LEFT
+            ps.paragraph_format.left_indent = Mm(5.2)
+            ps.paragraph_format.first_line_indent = Mm(-4.5)
+            ps.paragraph_format.space_before = Pt(0)
+            ps.paragraph_format.space_after = Pt(2.2)
+            ps.paragraph_format.line_spacing = 1.14
+            prefix = f"{idx}.  " if numbered else "•  "
+            _set_run_font(ps.add_run(prefix), size=9.0, bold=True, color=ink)
+            self._emit_list_runs(ps, step, bold_lead_max=36, size=9.2)
+
+        if output and output.strip():
+            po = c.add_paragraph()
+            po.alignment = WD_ALIGN_PARAGRAPH.LEFT
+            po.paragraph_format.space_before = Pt(3.0)
+            po.paragraph_format.space_after = Pt(0)
+            po.paragraph_format.line_spacing = 1.14
+            _set_run_font(po.add_run("Output: "), size=9.0, bold=True, color=HEADING)
+            _set_run_font(po.add_run(polish_student_text(output)), size=9.0, color=BODY)
+
+        tbl.rows[0]._tr.get_or_add_trPr().append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
+        self.add_spacer(3)
+
     def add_table(self, headers: list[str], rows: list[list[str]], col_widths_mm: list[float] | None = None, font_size: float = 8.7) -> None:
         tbl = self.doc.add_table(rows=1 + len(rows), cols=len(headers))
         tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
         total_w = 170.0
         _set_table_fixed_width(tbl, total_w)
-        _set_table_borders(tbl)
+        if self.plain_academic:
+            tblPr = tbl._tbl.tblPr
+            tblPr.append(
+                parse_xml(
+                    f'<w:tblBorders {nsdecls("w")}>'
+                    f'<w:top w:val="single" w:sz="8" w:space="0" w:color="{HEADING_HEX}"/>'
+                    f'<w:bottom w:val="single" w:sz="8" w:space="0" w:color="{HEADING_HEX}"/>'
+                    f'<w:left w:val="none"/>'
+                    f'<w:right w:val="none"/>'
+                    f'<w:insideH w:val="single" w:sz="4" w:space="0" w:color="{BORDER_HEX}"/>'
+                    f'<w:insideV w:val="none"/>'
+                    f'</w:tblBorders>'
+                )
+            )
+        else:
+            _set_table_borders(tbl)
         if col_widths_mm is None:
             w = total_w / len(headers)
             col_widths_mm = [w] * len(headers)
@@ -692,21 +1016,27 @@ class BrightPathHandbook:
             h = polish_student_text(h)
             c = tbl.cell(0, j)
             c.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
-            _set_cell_shading(c, NAVY_HEX)
-            _set_cell_margins(c, top=85, bottom=85, left=105, right=105)
+            _set_cell_shading(c, "FFFFFF" if self.plain_academic else NAVY_HEX)
+            if self.plain_academic:
+                _set_cell_borders(
+                    c,
+                    top=(HEADING_HEX, 8, "single"),
+                    bottom=(HEADING_HEX, 8, "single"),
+                )
+            _set_cell_margins(c, top=80, bottom=80, left=95, right=95)
             p = c.paragraphs[0]
             p.paragraph_format.space_after = Pt(0)
-            _set_run_font(p.add_run(h), size=font_size, bold=True, color=WHITE)
+            _set_run_font(p.add_run(h), size=font_size, bold=True, color=HEADING if self.plain_academic else WHITE)
 
         # Body rows
         for i, row in enumerate(rows, 1):
             tbl.rows[i]._tr.get_or_add_trPr().append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
-            fill = STRIPE_HEX if i % 2 == 0 else "FFFFFF"
+            fill = "FFFFFF" if self.plain_academic else (STRIPE_HEX if i % 2 == 0 else "FFFFFF")
             for j, val in enumerate(row):
                 c = tbl.cell(i, j)
                 c.vertical_alignment = WD_ALIGN_VERTICAL.TOP
                 _set_cell_shading(c, fill)
-                _set_cell_margins(c, top=72, bottom=72, left=105, right=105)
+                _set_cell_margins(c, top=68, bottom=68, left=95, right=95)
                 s_val = polish_student_text(str(val))
                 lines = [ln for ln in s_val.split("\n") if ln.strip()] or [""]
                 is_first_col_label = (
@@ -723,7 +1053,7 @@ class BrightPathHandbook:
                     if line.startswith(("▪ ", "• ")):
                         p.paragraph_format.left_indent = Mm(3.6)
                         p.paragraph_format.first_line_indent = Mm(-2.3)
-                        _set_run_font(p.add_run("▪ "), size=font_size - 0.5, bold=True, color=GOLD_TEXT)
+                        _set_run_font(p.add_run("• " if self.plain_academic else "▪ "), size=font_size - 0.5, bold=True, color=HEADING if self.plain_academic else GOLD_TEXT)
                         _set_run_font(p.add_run(line[2:].strip()), size=font_size, color=BODY)
                     else:
                         _set_run_font(
@@ -766,7 +1096,7 @@ class BrightPathHandbook:
         pc.paragraph_format.space_after = Pt(7)
         if ":" in caption:
             lead, rest = caption.split(":", 1)
-            _set_run_font(pc.add_run(lead + ":"), size=8.2, bold=True, color=NAVY)
+            _set_run_font(pc.add_run(lead + ":"), size=8.2, bold=True, color=HEADING if self.plain_academic else NAVY)
             _set_run_font(pc.add_run(rest), size=8.2, italic=True, color=MUTED)
         else:
             _set_run_font(pc.add_run(caption), size=8.2, italic=True, color=MUTED)
@@ -777,6 +1107,7 @@ class BrightPathHandbook:
             [f"{i}.  {q}" for i, q in enumerate(questions, 1)],
             accent_hex=GOLD_HEX,
             fill_hex="FFFBEB",
+            trailing_spacer=False,
         )
 
     def save(self, path: Path) -> None:

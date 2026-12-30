@@ -895,7 +895,7 @@ def main() -> None:
         unit_code=unit["syllabus_code"],
         unit_title=unit["title"],
         module_label="Module I",
-        subtitle="Complete Digital Lecture Notes  ·  Diploma in Nutrition and Dietetics",
+        subtitle="Complete Digital Study Notes  ·  Diploma in Nutrition and Dietetics",
         hours_text=f"{unit['nominal_hours']} Nominal Hours  ({unit['theory_hours']} Theory  ·  {unit['practical_hours']} Practical)",
     )
 

@@ -166,22 +166,26 @@ def run_qa(path: Path) -> int:
     else:
         print(f"  [OK] Table bullets punctuated ({tbl_bul} items, 0 missing full stops)")
 
-    # 8. Indentation symmetry across all approved bullet glyphs
+    # 8. Indentation symmetry across all approved bullet & sub-bullet glyphs
     bul_indents = set()
     num_indents = set()
-    bul_prefixes = ("▪  ", "•  ", "✓  ", "◆  ", "–  ")
+    bul_prefixes = ("▪  ", "•  ", "✓  ", "◆  ", "–  ", "◦  ")
     for p in ps:
         txt = p.text.strip()
         if txt.startswith(bul_prefixes):
             bul_indents.add((round((p.paragraph_format.left_indent or 0) / 36000, 1), round((p.paragraph_format.first_line_indent or 0) / 36000, 1)))
         elif re.match(r"^\d+\.\s{2,}", txt) and not txt.isupper():
             num_indents.add((round((p.paragraph_format.left_indent or 0) / 36000, 1), round((p.paragraph_format.first_line_indent or 0) / 36000, 1)))
-    if len(bul_indents) > 1:
+    hier_set = {(6.5, -4.5), (11.0, -4.5), (15.0, -4.5), (11.5, -4.5), (16.0, -4.5), (19.5, -4.5)}
+    flat_set = {(3.8, -3.8), (8.8, -4.5)}
+    valid_bul = (len(bul_indents) <= 1) or bul_indents.issubset(hier_set) or bul_indents.issubset(flat_set)
+    valid_num = (len(num_indents) <= 1) or num_indents.issubset(hier_set)
+    if not valid_bul:
         failures.append(f"Inconsistent bullet indents: {bul_indents}")
-    if len(num_indents) > 1:
+    if not valid_num:
         failures.append(f"Inconsistent numbered indents: {num_indents}")
-    if len(bul_indents) <= 1 and len(num_indents) <= 1:
-        print(f"  [OK] Uniform indents | bullets={bul_indents} | numbered={num_indents}")
+    if valid_bul and valid_num:
+        print(f"  [OK] Uniform indents | bullets={sorted(bul_indents)} | numbered={sorted(num_indents)}")
 
     # 9. Chunky paragraphs > 75 words (warning)
     long_ps = [(len(p.text.split()), p.text[:80]) for p in doc.paragraphs[:ref_idx] if len(p.text.split()) > 75]
@@ -197,10 +201,15 @@ def run_qa(path: Path) -> int:
         return bool(runs) and all(r.bold for r in runs) and t.isupper() and len(t) <= 105 and not t.startswith("▪")
 
     def is_h3(p):
-        return p.text.startswith("▸  ")
+        t = p.text.strip()
+        return p.text.startswith("▸  ") or bool(re.match(r"^\d+\.\d+\.\d+\s{2,}\S", t))
 
     def is_h4(p):
         t = p.text.strip()
+        if re.match(r"^\([a-z]{1,2}\)\s{2,}\S", t):
+            return True
+        if t.startswith(("Table ", "Figure ", "Note:")):
+            return False
         runs = [r for r in p.runs if r.text.strip()]
         return bool(runs) and len(runs) == 1 and bool(runs[0].bold) and not is_h2(p) and not is_h3(p) and not t.endswith((".", "!", "?")) and len(t) <= 70
 
@@ -278,6 +287,224 @@ def run_qa(path: Path) -> int:
         failures.append(f"Fused mini-heading(s) inside bullet ({len(fused_buls)}): {fused_buls[:3]}")
     if not caps_buls and not fused_buls:
         print("  [OK] Zero ALL-CAPS bullets or fused mini-headings")
+
+    # 14. Parent/child bullet integrity (prevents flattened parent-heading bullets, colon-parent siblings, question-prompt siblings, split sibling levels, and ;: typos)
+    head_bullet_re = re.compile(
+        r"^(?:Advantages|Disadvantages|Limitations|Classification of [^:]+|Difference between [^:]+|"
+        r"Examples of [^:]+|Example of [^:]+|Question ascertaining [^:]+|Likely responses|Biochemical indicators|"
+        r"Demographic|Age|Race and ethnicity|Parity|Household size|Education|Occupation|Income|Marasmus)$",
+        re.I,
+    )
+    q_prompt_re = re.compile(
+        r"^(?:What information|Which factors|How are clusters|When to use|When are)\b.*\?$",
+        re.I,
+    )
+    parent_bul_bugs: list[str] = []
+    flat_colon_bugs: list[str] = []
+    split_sibling_bugs: list[str] = []
+    sandwiched_bugs: list[str] = []
+    for idx, p in enumerate(ps):
+        t = p.text.strip()
+        if t.startswith(bul_prefixes):
+            inner = t[3:].strip()
+            inner_no_dot = inner.rstrip(".:")
+            if ";:" in inner:
+                parent_bul_bugs.append(f"Double ';:' typo: {inner[:45]}")
+            if head_bullet_re.match(inner_no_dot):
+                parent_bul_bugs.append(inner)
+            is_q_prompt = bool(q_prompt_re.match(inner) and len(inner.split()) <= 12)
+            if (inner.endswith(":") or is_q_prompt) and idx + 1 < len(ps):
+                nxt = ps[idx + 1]
+                nxt_t = nxt.text.strip()
+                if nxt_t.startswith(bul_prefixes):
+                    cur_li = round((p.paragraph_format.left_indent or 0) / 36000, 1)
+                    nxt_li = round((nxt.paragraph_format.left_indent or 0) / 36000, 1)
+                    if nxt_li <= cur_li:
+                        flat_colon_bugs.append(f"{inner[:45]} -> {nxt_t[:40]}")
+            if t.startswith("◦  ") and idx > 0:
+                prev_t = ps[idx - 1].text.strip()
+                if prev_t.startswith("•  "):
+                    prev_in = prev_t[3:].strip()
+                    if not prev_in.endswith(":") and not re.match(r"^[a-z]\s*=\s*Z", prev_in, re.I):
+                        split_sibling_bugs.append(f"{prev_in[:35]} -> {inner[:35]}")
+        elif re.search(r"characterized by:\s+(?:severe weight loss|prominent ribs|limbs emaciated)", t, re.I):
+            parent_bul_bugs.append("Collapsed lowercase list after 'characterized by:'")
+        elif (
+            t
+            and idx > 0
+            and idx + 1 < len(ps)
+            and ps[idx - 1].text.strip().startswith(bul_prefixes)
+            and ps[idx + 1].text.strip().startswith(bul_prefixes)
+            and not (is_h2(p) or is_h3(p) or is_h4(p))
+            and not t.endswith((":", ";"))
+            and not t.startswith(("Table ", "Figure ", "Note:", "For example", "("))
+            and not re.match(r"^\d+\.\s+", t)
+        ):
+            sandwiched_bugs.append(t[:65])
+    # Also detect 2-3 consecutive unbulleted items dropped in the middle of a single bullet list
+    for idx in range(1, len(ps) - 3):
+        if ps[idx - 1].text.strip().startswith(bul_prefixes):
+            run_items = []
+            k = idx
+            while k < min(len(ps), idx + 4):
+                pk = ps[k]
+                kt = pk.text.strip()
+                if not kt or kt.startswith(bul_prefixes) or is_h2(pk) or is_h3(pk) or is_h4(pk) or kt.endswith((":", ";")) or kt.startswith(("Table ", "Figure ", "Note:", "For example", "(")) or re.match(r"^\d+\.\s+", kt):
+                    break
+                run_items.append(kt)
+                k += 1
+            if 2 <= len(run_items) <= 3 and k < len(ps) and ps[k].text.strip().startswith(bul_prefixes):
+                sandwiched_bugs.append(f"{run_items[0][:45]} (+{len(run_items)-1} more)")
+    if sandwiched_bugs:
+        parent_bul_bugs.extend([f"Dropped bullet sandwiched in list: {x}" for x in sandwiched_bugs])
+    if parent_bul_bugs:
+        failures.append(f"Parent/heading bullet(s) or collapsed children ({len(parent_bul_bugs)}): {parent_bul_bugs[:4]}")
+    if flat_colon_bugs:
+        failures.append(f"Colon-ending parent bullet(s) sharing same indent as child bullets ({len(flat_colon_bugs)}): {flat_colon_bugs[:4]}")
+    if split_sibling_bugs:
+        failures.append(f"Sibling list split across • and ◦ ({len(split_sibling_bugs)}): {split_sibling_bugs[:4]}")
+    if not parent_bul_bugs and not flat_colon_bugs and not split_sibling_bugs:
+        print("  [OK] Parent/child bullet hierarchy crisp (zero flattened headings, colon-parents, or split siblings)")
+
+    # 15. List-count claim integrity (prevents swallowed list items when prose declares "three forms", "five steps", etc.)
+    w2n = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11}
+    count_mismatches: list[str] = []
+    count_claim_re = re.compile(
+        r"\b(?:there are|namely|the following|include)\s+(two|three|four|five|six|seven|eight|nine|ten|eleven)\s+"
+        r"(?:[a-z\-]+\s+){0,3}(?:forms|types|methods|ways|reasons|steps|factors|components|categories|sources|criteria|groups|elements|indicators)\b"
+        r"(?:[^.]*?(?:namely|follow(?:s|ing)?|are|include)\s*[:;]|[^.]*[:;])\s*$",
+        re.I,
+    )
+    for idx, p in enumerate(ps):
+        t = p.text.strip()
+        mc = count_claim_re.search(t)
+        if not mc:
+            continue
+        exp = w2n.get(mc.group(1).lower())
+        if not exp:
+            continue
+        j = idx + 1
+        lvl0_cnt = 0
+        while j < len(ps):
+            nt = ps[j].text.strip()
+            if nt.startswith("◦  "):
+                j += 1
+                continue
+            if nt.startswith(bul_prefixes) or re.match(r"^\d+\.\s{2,}", nt):
+                lvl0_cnt += 1
+                j += 1
+                continue
+            break
+        if 0 < lvl0_cnt < exp:
+            count_mismatches.append(f"Expected {exp}, got {lvl0_cnt}: {t[:65]}")
+    if count_mismatches:
+        failures.append(f"Truncated list(s) shorter than declared count ({len(count_mismatches)}): {count_mismatches[:4]}")
+    else:
+        print("  [OK] List-count integrity verified (declared item counts match emitted lists)")
+
+    # 16. Structural hierarchy guardrails (body-order walk across paragraphs AND tables):
+    #     - Zero empty H2/H3/H4 headings (next non-empty block is same/higher heading or topic break)
+    #     - Zero duplicate H3 headings within the same topic
+    #     - Zero H4-before-H3 inversions inside the same H2 section
+    p_map = {p._p: p for p in doc.paragraphs}
+    body_blocks: list[tuple[str, str]] = []
+    started = False
+    for child in doc.element.body:
+        tag = child.tag.rsplit("}", 1)[-1]
+        if tag == "p":
+            p = p_map.get(child)
+            if p is None:
+                continue
+            t = p.text.strip()
+            if not t:
+                continue
+            if re.match(r"^(?:Topic\s+\d+:|Course Overview$|Abbreviations,\s+Glossary)", t):
+                started = True
+                body_blocks.append(("TOPIC", t))
+                continue
+            if not started:
+                continue
+            if re.match(r"^(?:TOPIC\s+\d+\s+·|COURSE OVERVIEW$|END MATTER$)", t):
+                continue
+            if is_h2(p):
+                body_blocks.append(("H2", t))
+            elif is_h3(p):
+                body_blocks.append(("H3", t))
+            elif is_h4(p):
+                body_blocks.append(("H4", t))
+            else:
+                body_blocks.append(("CONTENT", t))
+        elif tag == "tbl" and started:
+            body_blocks.append(("TABLE", "[table]"))
+
+    empty_heads: list[str] = []
+    dup_h3: list[str] = []
+    h4_before_h3: list[str] = []
+    cur_t = "OVERVIEW"
+    cur_h2_lbl = ""
+    seen_h3: set[str] = set()
+    has_h3_in_h2 = False
+    has_direct_h4_in_h2 = False
+
+    for idx, (kind, txt) in enumerate(body_blocks):
+        if kind == "TOPIC":
+            cur_t = txt.split(":")[0]
+            cur_h2_lbl = ""
+            seen_h3 = set()
+            has_h3_in_h2 = False
+            has_direct_h4_in_h2 = False
+            continue
+        if kind in ("H2", "H3", "H4") and idx + 1 < len(body_blocks):
+            nxt_kind = body_blocks[idx + 1][0]
+            if (
+                (kind == "H2" and nxt_kind in ("H2", "TOPIC"))
+                or (kind == "H3" and nxt_kind in ("H3", "H2", "TOPIC"))
+                or (kind == "H4" and nxt_kind in ("H4", "H3", "H2", "TOPIC"))
+            ):
+                empty_heads.append(f"{cur_t} {kind}: {txt[:55]}")
+        if kind == "H2":
+            cur_h2_lbl = txt
+            has_h3_in_h2 = False
+            has_direct_h4_in_h2 = False
+        elif kind == "H3":
+            if has_direct_h4_in_h2 and not has_h3_in_h2:
+                h4_before_h3.append(f"{cur_t} ({cur_h2_lbl[:35]}): H4 before '{txt[:40]}'")
+            has_h3_in_h2 = True
+            h3_key = re.sub(r"^(?:▸\s+|\d+\.\d+\.\d+\s+)", "", txt).strip().lower()
+            if h3_key in seen_h3:
+                dup_h3.append(f"{cur_t}: {txt[:55]}")
+            seen_h3.add(h3_key)
+        elif kind == "H4":
+            if not has_h3_in_h2:
+                has_direct_h4_in_h2 = True
+
+    if empty_heads:
+        failures.append(f"Empty heading(s) with no body content ({len(empty_heads)}): {empty_heads[:4]}")
+    if dup_h3:
+        failures.append(f"Duplicate H3 heading(s) within same topic ({len(dup_h3)}): {dup_h3[:4]}")
+    if h4_before_h3:
+        failures.append(f"H4 sub-heading(s) appearing before H3 under same H2 ({len(h4_before_h3)}): {h4_before_h3[:4]}")
+    if not empty_heads and not dup_h3 and not h4_before_h3:
+        print("  [OK] Structural hierarchy verified (zero empty headings, duplicate H3s, or H4-before-H3 inversions)")
+
+    # 17. Topic word-count balance guardrail (prevents raw PDF dump bloat)
+    topic_wc: dict[str, int] = {}
+    wc_cur = None
+    for p in doc.paragraphs[:ref_idx]:
+        t = p.text.strip()
+        if not t:
+            continue
+        if re.match(r"^Topic\s+\d+:", t):
+            wc_cur = t.split(":")[0]
+            topic_wc[wc_cur] = 0
+            continue
+        if wc_cur:
+            topic_wc[wc_cur] += len(t.split())
+    bloated = [(k, v) for k, v in topic_wc.items() if v > 3200]
+    if bloated:
+        warnings.append(f"Bulky topic(s) >3,200 words: {bloated}")
+    elif topic_wc:
+        print(f"  [OK] Topic length balanced (max {max(topic_wc.values())}w across {len(topic_wc)} topics)")
 
     # Summary
     for w in warnings:

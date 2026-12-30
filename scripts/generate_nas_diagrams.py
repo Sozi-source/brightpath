@@ -103,42 +103,143 @@ def draw_title(draw, w, title, subtitle):
     draw.line([(40 * S, 70 * S), ((w - 40) * S, 70 * S)], fill=LIGHT, width=2 * S)
 
 
+def _sketch_line(draw, x1, y1, x2, y2, color=INK, width=2.4, seed=1):
+    """Draw a clean subtle hand-sketched line segment with slight organic pen character."""
+    dist = math.hypot(x2 - x1, y2 - y1)
+    steps = max(4, int(dist / 18))
+    dx, dy = x2 - x1, y2 - y1
+    nx, ny = (-dy / dist, dx / dist) if dist > 1e-6 else (0.0, 0.0)
+    pts = []
+    for i in range(steps + 1):
+        t = i / steps
+        jitter = 0.0 if (i == 0 or i == steps) else 0.75 * math.sin(seed * 3.1 + i * 1.7)
+        pts.append(((x1 + dx * t + nx * jitter) * S, (y1 + dy * t + ny * jitter) * S))
+    draw.line(pts, fill=color, width=int(width * S))
+
+
+def sketch_box(draw, x, y, w, h, title, sub="", fill=WHITE, outline=INK, title_col=INK, title_sz=17, sub_sz=13, seed=1):
+    """Minimalist hand-sketched rectangular node with crisp drop shadow and clear centered label."""
+    # Subtle sketchy offset shadow
+    draw.rectangle([(x + 4) * S, (y + 4) * S, (x + w + 4) * S, (y + h + 4) * S], fill="#E2E8F0")
+    draw.rectangle([x * S, y * S, (x + w) * S, (y + h) * S], fill=fill)
+    # Sketchy double-pass ink outline
+    _sketch_line(draw, x, y, x + w, y, outline, 2.5, seed)
+    _sketch_line(draw, x + w, y, x + w, y + h, outline, 2.5, seed + 2)
+    _sketch_line(draw, x + w, y + h, x, y + h, outline, 2.5, seed + 4)
+    _sketch_line(draw, x, y + h, x, y, outline, 2.5, seed + 6)
+
+    tf = fnt(title_sz, True)
+    sf = fnt(sub_sz, False)
+    pad = 14
+    tlines = wrap(draw, title, tf, (w - 2 * pad) * S)
+    slines = wrap(draw, sub, sf, (w - 2 * pad) * S) if sub else []
+    total_h = len(tlines) * (title_sz + 5) + (6 + len(slines) * (sub_sz + 4) if slines else 0)
+    cy = y + (h - total_h) / 2
+    for ln in tlines:
+        tw = draw.textlength(ln, font=tf)
+        draw.text((x * S + (w * S - tw) / 2, cy * S), ln, font=tf, fill=title_col)
+        cy += title_sz + 5
+    if slines:
+        cy += 4
+        for ln in slines:
+            sw = draw.textlength(ln, font=sf)
+            draw.text((x * S + (w * S - sw) / 2, cy * S), ln, font=sf, fill=SLATE)
+            cy += sub_sz + 4
+
+
+def sketch_arrow(draw, x1, y1, x2, y2, color=INK, width=3.0, seed=1):
+    """Crisp minimalist hand-sketched arrow with large unmistakable arrowhead."""
+    _sketch_line(draw, x1, y1, x2, y2, color, width, seed)
+    ang = math.atan2(y2 - y1, x2 - x1)
+    ah = 14 * S
+    a1 = ang + math.pi * 0.80
+    a2 = ang - math.pi * 0.80
+    p1 = (x2 * S + ah * math.cos(a1), y2 * S + ah * math.sin(a1))
+    p2 = (x2 * S + ah * math.cos(a2), y2 * S + ah * math.sin(a2))
+    draw.polygon([(x2 * S, y2 * S), p1, p2], fill=color)
+
+
 def build_fig1():
-    """UNICEF Conceptual Framework of Malnutrition."""
-    W, H = 1360, 640
+    """Minimalistic sketchy UNICEF Conceptual Framework of Malnutrition."""
+    W, H = 1360, 740
     img, d = canvas(W, H)
-    draw_title(d, W, "UNICEF Conceptual Framework of Malnutrition", "Hierarchical pathways from basic societal determinants to immediate nutritional outcomes")
+    draw_title(d, W, "UNICEF Conceptual Framework of Malnutrition",
+               "Minimalist causal schematic: basic, underlying, and immediate determinants")
 
-    box(d, 410, 86, 540, 88, "Maternal & Child Undernutrition, Morbidity & Mortality",
-        "Wasting, stunting, underweight, micronutrient deficiencies & impaired cognition", fill=TINT_RED, outline=RED, title_col=RED, title_sz=15, body_sz=13)
+    # Tier 1: Manifestation
+    sketch_box(d, 315, 92, 520, 78,
+               "MALNUTRITION, MORBIDITY & MORTALITY",
+               "Wasting, stunting, underweight & micronutrient deficiencies",
+               fill="#FEF2F2", outline=RED, title_col=RED, title_sz=17, sub_sz=13, seed=1)
 
-    box(d, 150, 210, 460, 94, "Immediate Cause 1: Inadequate Dietary Intake",
-        "Insufficient energy, protein, or micronutrients relative to physiological needs", fill=TINT_WARM, outline=ACCENT, title_col=ACCENT)
-    box(d, 750, 210, 460, 94, "Immediate Cause 2: Infectious Disease",
-        "Diarrhoea, malaria, measles & ARI driving the malnutrition-infection cycle", fill=TINT_WARM, outline=ACCENT, title_col=ACCENT)
-    arrow(d, 380, 210, 560, 174, RED)
-    arrow(d, 980, 210, 800, 174, RED)
-    arrow(d, 610, 248, 750, 248, ACCENT, 2)
-    arrow(d, 750, 264, 610, 264, ACCENT, 2)
+    # Tier 2: Immediate Causes (with clear bidirectional cycle arrow)
+    sketch_box(d, 85, 232, 410, 84,
+               "Inadequate Dietary Intake",
+               "Insufficient energy, protein & micronutrients",
+               fill="#FFFBEB", outline=ACCENT, title_col=INK, title_sz=17, sub_sz=13, seed=3)
+    sketch_box(d, 655, 232, 410, 84,
+               "Infectious Disease",
+               "Diarrhoea, malaria, measles & ARI",
+               fill="#FFFBEB", outline=ACCENT, title_col=INK, title_sz=17, sub_sz=13, seed=5)
 
-    box(d, 55, 344, 396, 110, "Underlying 1: Household Food Insecurity",
-        "Insufficient access to adequate, safe, diverse food due to low production, poverty, or shocks", fill=TINT_BLUE, outline=NAVY, title_col=NAVY)
-    box(d, 482, 344, 396, 110, "Underlying 2: Inadequate Care & Feeding",
-        "Suboptimal breastfeeding, delayed complementary feeding, and heavy maternal workload", fill=TINT_BLUE, outline=NAVY, title_col=NAVY)
-    box(d, 909, 344, 396, 110, "Underlying 3: Unhealthy Environment & Health",
-        "Unsafe water, poor sanitation, overcrowding, and weak clinic or immunization access", fill=TINT_BLUE, outline=NAVY, title_col=NAVY)
+    # Bidirectional cycle arrows between Immediate Causes
+    sketch_arrow(d, 498, 262, 652, 262, ACCENT, 3.0, seed=7)
+    sketch_arrow(d, 652, 286, 498, 286, ACCENT, 3.0, seed=9)
+    # Upward arrows to Manifestation
+    sketch_arrow(d, 320, 232, 470, 174, RED, 3.2, seed=11)
+    sketch_arrow(d, 830, 232, 680, 174, RED, 3.2, seed=13)
 
-    arrow(d, 253, 344, 330, 304, NAVY)
-    arrow(d, 620, 344, 460, 304, NAVY)
-    arrow(d, 740, 344, 900, 304, NAVY)
-    arrow(d, 1107, 344, 1020, 304, NAVY)
+    # Tier 3: Underlying Causes (3 clear household/community pillars)
+    sketch_box(d, 55, 392, 326, 98,
+               "Household Food Insecurity",
+               "Low production, poverty & price shocks",
+               fill="#EFF6FF", outline=NAVY, title_col=NAVY, title_sz=16, sub_sz=13, seed=15)
+    sketch_box(d, 412, 392, 326, 98,
+               "Inadequate Care & Feeding",
+               "Suboptimal IYCF, hygiene & maternal workload",
+               fill="#EFF6FF", outline=NAVY, title_col=NAVY, title_sz=16, sub_sz=13, seed=17)
+    sketch_box(d, 769, 392, 326, 98,
+               "Poor Health Services & Environment",
+               "Unsafe water, sanitation & clinic access",
+               fill="#EFF6FF", outline=NAVY, title_col=NAVY, title_sz=16, sub_sz=13, seed=19)
 
-    box(d, 110, 492, 1140, 116, "Basic Causes: Societal, Political, Economic & Resource Context",
-        "Potential resources (environment, technology, people) shaped by governance, land tenure, cultural norms, education, and economic equity",
-        fill=TINT, outline=SLATE, title_col=INK, title_sz=16, body_sz=14)
-    arrow(d, 290, 492, 253, 454, SLATE)
-    arrow(d, 680, 492, 680, 454, SLATE)
-    arrow(d, 1070, 492, 1107, 454, SLATE)
+    # Clear converging arrows from Underlying -> Immediate
+    sketch_arrow(d, 218, 392, 260, 320, NAVY, 3.0, seed=21)
+    sketch_arrow(d, 520, 392, 390, 320, NAVY, 3.0, seed=23)
+    sketch_arrow(d, 630, 392, 760, 320, NAVY, 3.0, seed=25)
+    sketch_arrow(d, 932, 392, 890, 320, NAVY, 3.0, seed=27)
+
+    # Tier 4: Basic Causes (2 clean stacked structural boxes)
+    sketch_box(d, 130, 552, 890, 62,
+               "Resource Control & Education (Human, Economic & Organizational)",
+               fill=TINT, outline=SLATE, title_col=INK, title_sz=16, seed=29)
+    sketch_box(d, 130, 646, 890, 66,
+               "Potential Resources | Political, Economic, Cultural & Climate Context",
+               fill=TINT, outline=SLATE, title_col=INK, title_sz=16, seed=31)
+
+    # Arrows inside Basic -> Underlying
+    sketch_arrow(d, 575, 646, 575, 618, SLATE, 3.0, seed=33)
+    sketch_arrow(d, 218, 552, 218, 494, SLATE, 3.0, seed=35)
+    sketch_arrow(d, 575, 552, 575, 494, SLATE, 3.0, seed=37)
+    sketch_arrow(d, 932, 552, 932, 494, SLATE, 3.0, seed=39)
+
+    # Right-side bracket labels for causal tiers
+    bf_lbl = fnt(14, True)
+    bf_sub = fnt(12, False)
+    tiers = [
+        (92, 170, "MANIFESTATION", "Outcome", RED),
+        (232, 316, "IMMEDIATE CAUSES", "Individual level", ACCENT),
+        (392, 490, "UNDERLYING CAUSES", "Household & community", NAVY),
+        (552, 712, "BASIC CAUSES", "Societal & structural", SLATE),
+    ]
+    bx = 1130
+    for y0, y1, lbl, sub, col in tiers:
+        _sketch_line(d, bx, y0 + 4, bx + 12, y0 + 4, col, 2.2, seed=41)
+        _sketch_line(d, bx + 12, y0 + 4, bx + 12, y1 - 4, col, 2.2, seed=43)
+        _sketch_line(d, bx, y1 - 4, bx + 12, y1 - 4, col, 2.2, seed=45)
+        ym = (y0 + y1) / 2 - 16
+        d.text(((bx + 24) * S, ym * S), lbl, font=bf_lbl, fill=col)
+        d.text(((bx + 24) * S, (ym + 20) * S), sub, font=bf_sub, fill=SLATE)
 
     save_img(img, "fig1_1_unicef_malnutrition.png", W, H)
 
@@ -223,23 +324,22 @@ def build_fig2():
 
 
 def build_fig3():
-    """Nutrition Surveillance Information-to-Action Cycle."""
+    """WHO / FAO Four-Stage Nutrition Surveillance Process."""
     W, H = 1360, 500
     img, d = canvas(W, H)
-    draw_title(d, W, "Nutrition Surveillance: Continuous Information-to-Action Cycle",
-               "Core operational loop linking community data streams to timely policy and feeding responses")
+    draw_title(d, W, "Nutrition Surveillance: Four-Stage Information-to-Action Process",
+               "WHO / FAO operational cycle converting raw data into timely public health decisions")
 
     steps = [
-        ("1. Data Collection", "Health clinics (GMP), sentinel sites, SMART surveys, market prices & climate alerts", TINT_BLUE, NAVY),
-        ("2. Collation & QC", "Standardized case definitions, DHIS2 reporting, plausibility & Z-score checks", TINT, SLATE),
-        ("3. Analysis & EWS", "Trend mapping, seasonal comparison, IPC & WHO emergency threshold screening", TINT_WARM, ACCENT),
-        ("4. Decision & Action", "Targeted feeding (OTP/SFP), food assistance, WASH & Ministry response", TINT_GREEN, GREEN),
-        ("5. M&E Feedback", "Track inputs, outputs, coverage & cure rates; refine indicators & targeting", TINT_BLUE, NAVY),
+        ("1. Data Collection", "Clinics (GMP), sentinel sites, surveys, market prices & climate alerts (Raw Data)", TINT_BLUE, NAVY),
+        ("2. Data Processing", "Cleaning, collation, standard case definitions & plausibility checks (Organized Data)", TINT, SLATE),
+        ("3. Analysis & Interpretation", "Trend mapping, seasonal context & threshold screening (Information)", TINT_WARM, ACCENT),
+        ("4. Decision & Action", "Policy, targeted OTP/SFP feeding, food aid & Ministry response (Knowledge)", TINT_GREEN, GREEN),
     ]
 
-    bw, bh = 224, 190
-    gap = 34
-    start_x = 52
+    bw, bh = 280, 190
+    gap = 46
+    start_x = 51
     top_y = 115
 
     for idx, (st, bd, fl, ol) in enumerate(steps):
@@ -249,13 +349,13 @@ def build_fig3():
             arrow(d, x + bw, top_y + bh / 2, x + bw + gap, top_y + bh / 2, NAVY, 2.5)
 
     fy = 355
-    x_start = start_x + 4 * (bw + gap) + bw / 2
+    x_start = start_x + 3 * (bw + gap) + bw / 2
     x_end = start_x + bw / 2
     d.line([(x_start * S, (top_y + bh) * S), (x_start * S, fy * S), (x_end * S, fy * S)], fill=GOLD, width=3 * S)
     arrow(d, x_end, fy, x_end, top_y + bh + 2, GOLD, 3)
 
     ff = fnt(13, True)
-    flbl = "Continuous Feedback Loop: Information without timely action is ethically and operationally ineffective."
+    flbl = "Continuous Feedback Loop (Triple-A Cycle): Information without timely action is ineffective."
     fw = d.textlength(flbl, font=ff)
     d.rounded_rectangle([(W * S - fw) / 2 - 18 * S, (fy - 16) * S, (W * S + fw) / 2 + 18 * S, (fy + 18) * S],
                         radius=8 * S, fill=TINT_WARM, outline=GOLD, width=2 * S)
@@ -264,7 +364,94 @@ def build_fig3():
     save_img(img, "fig7_1_surveillance_cycle.png", W, H)
 
 
+def build_fig2_growth_trends():
+    """Child Growth Monitoring Weight Trend Curves."""
+    W, H = 1360, 500
+    img, d = canvas(W, H)
+    draw_title(d, W, "Child Growth Monitoring: Interpreting Weight Trend Curves",
+               "Direction of weight change over monthly clinic visits determines nutritional action")
+
+    panels = [
+        ("Trend 1: Good Trend (Weight Gain)", "Child progressing well; continue routine GMP and counselling.", GREEN, TINT_GREEN, [2, 3, 4, 5, 6, 7, 8], 1.0, 9.0, 1.0),
+        ("Trend 2: Danger Trend (Static Weight)", "Constant weight; investigate IYCF, hygiene, and infection.", ACCENT, TINT_WARM, [4, 4, 4, 4, 4, 4, 4], 0.0, 5.0, 1.0),
+        ("Trend 3: Very Dangerous (Weight Loss)", "Child may be ill; initiate urgent clinical & nutrition action.", RED, TINT_RED, [7, 6, 5, 4, 3, 2, 1], 0.0, 8.0, 1.0),
+    ]
+
+    pw, ph = 408, 336
+    gap = 28
+    start_x = 40
+    top_y = 90
+
+    tf = fnt(14, True)
+    bf = fnt(11, False)
+    axf = fnt(10, True)
+
+    for idx, (ptitle, psub, col, fill, ys, y_min, y_max, y_step) in enumerate(panels):
+        px = start_x + idx * (pw + gap)
+        d.rounded_rectangle([px * S, top_y * S, (px + pw) * S, (top_y + ph) * S],
+                            radius=12 * S, fill=fill, outline=col, width=2 * S)
+        tw = d.textlength(ptitle, font=tf)
+        d.text((px * S + (pw * S - tw) / 2, (top_y + 12) * S), ptitle, font=tf, fill=col)
+
+        # Plot area inside card
+        gx0, gy0 = px + 54, top_y + 46
+        gw, gh = pw - 78, 206
+        gx1, gy1 = gx0 + gw, gy0 + gh
+        d.rectangle([gx0 * S, gy0 * S, gx1 * S, gy1 * S], fill=WHITE, outline=BORDER, width=1 * S)
+
+        # Horizontal gridlines + Y ticks
+        yv = y_min
+        while yv <= y_max + 1e-6:
+            py_val = gy1 - ((yv - y_min) / (y_max - y_min)) * gh
+            d.line([(gx0 * S, py_val * S), (gx1 * S, py_val * S)], fill=LIGHT, width=1 * S)
+            ylbl = f"{int(yv)}" if abs(yv - round(yv)) < 1e-6 else f"{yv:.1f}"
+            yw = d.textlength(ylbl, font=axf)
+            d.text(((gx0 - 8) * S - yw, (py_val - 6) * S), ylbl, font=axf, fill=SLATE)
+            yv += y_step
+
+        # Axis titles
+        d.text(((px + 12) * S, (gy0 + gh / 2 - 14) * S), "Wt\n(kg)", font=axf, fill=SLATE)
+        xlbl = "Time (Months)"
+        xw = d.textlength(xlbl, font=axf)
+        d.text(((gx0 + gx1) * S / 2 - xw / 2, (gy1 + 20) * S), xlbl, font=axf, fill=SLATE)
+
+        # Data points + line (Months 1..7)
+        pts = []
+        for m_i, wv in enumerate(ys):
+            mx = gx0 + 22 + m_i * ((gw - 44) / 6.0)
+            my = gy1 - ((wv - y_min) / (y_max - y_min)) * gh
+            pts.append((mx * S, my * S))
+            mlbl = str(m_i + 1)
+            mw = d.textlength(mlbl, font=axf)
+            d.line([(mx * S, gy1 * S), (mx * S, (gy1 + 4) * S)], fill=BORDER, width=1 * S)
+            d.text((mx * S - mw / 2, (gy1 + 6) * S), mlbl, font=axf, fill=SLATE)
+
+        d.line(pts, fill=col, width=3 * S)
+        for cx_p, cy_p in pts:
+            r = 4.5 * S
+            d.ellipse([cx_p - r, cy_p - r, cx_p + r, cy_p + r], fill=col, outline=WHITE, width=1 * S)
+
+        # Footer caption inside card
+        slines = wrap(d, psub, bf, (pw - 28) * S)
+        cy = top_y + 294
+        for ln in slines[:2]:
+            sw = d.textlength(ln, font=bf)
+            d.text((px * S + (pw * S - sw) / 2, cy * S), ln, font=bf, fill=INK)
+            cy += 16
+
+    fy = 456
+    ff = fnt(12, True)
+    flbl = "Clinical Rule: A child born with low birth weight below the lower reference line who gains weight steadily shows a GOOD growth trend."
+    fw = d.textlength(flbl, font=ff)
+    d.rounded_rectangle([(W * S - fw) / 2 - 18 * S, (fy - 14) * S, (W * S + fw) / 2 + 18 * S, (fy + 18) * S],
+                        radius=8 * S, fill=TINT_BLUE, outline=NAVY, width=2 * S)
+    d.text(((W * S - fw) / 2, (fy - 8) * S), flbl, font=ff, fill=NAVY)
+
+    save_img(img, "fig2_1_growth_trends.png", W, H)
+
+
 if __name__ == "__main__":
     build_fig1()
     build_fig2()
     build_fig3()
+    build_fig2_growth_trends()

@@ -76,7 +76,7 @@ def make_cover(item: dict) -> Path:
     bx1, by1, bx2, by2 = 96 * S, 118 * S, 286 * S, 158 * S
     draw.rounded_rectangle([bx1, by1, bx2, by2], radius=10 * S, fill=(245, 160, 0))
     f_badge = _font(17 * S, bold=True)
-    btxt = "LECTURE NOTES"
+    btxt = "STUDY NOTES"
     btw = draw.textlength(btxt, font=f_badge)
     draw.text(((bx1 + bx2) / 2 - btw / 2, by1 + 8 * S), btxt, font=f_badge, fill=(10, 32, 78))
 

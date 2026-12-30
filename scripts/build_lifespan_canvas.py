@@ -753,14 +753,14 @@ def main() -> None:
         unit_code="27.2.0",
         unit_title="Nutrition in the Lifespan",
         module_label="Module II",
-        subtitle="Complete Digital Lecture Notes",
+        subtitle="Complete Digital Study Notes",
         hours_text="66 Nominal Hours",
     )
 
     hb.new_section("Course Overview")
     hb.add_topic_banner("MODULE OVERVIEW", "Course Overview", "")
     hb.add_para(
-        "Nutrition in the Lifespan provides complete, student-friendly lecture notes covering changing nutritional "
+        "Nutrition in the Lifespan provides complete, student-friendly study notes covering changing nutritional "
         "requirements from preconception through pregnancy, lactation, infancy, childhood, adolescence, adulthood, "
         "and older age — aligned 1:1 with KNEC Diploma Unit 27.2.0."
     )

@@ -516,7 +516,7 @@ def main() -> None:
         unit_code="23.2.0",
         unit_title="Diet Therapy II",
         module_label="Module II",
-        subtitle="Complete Digital Lecture Notes",
+        subtitle="Complete Digital Study Notes",
         hours_text="66 Nominal Hours",
     )
 

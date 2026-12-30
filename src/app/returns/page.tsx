@@ -24,7 +24,7 @@ export default function ReturnsPolicyPage() {
       <section id="overview" className="space-y-3 scroll-mt-20">
         <h2 className="text-base font-semibold tracking-tight text-slate-900">1. Overview</h2>
         <p>
-          TVET Hub sells digital products only, such as lecture notes, business plans and research projects. Nothing is
+          TVET Hub sells digital products only, such as study notes, business plans and research projects. Nothing is
           shipped, and access is delivered immediately after payment. Because of this, a completed sale is generally final
           once access has been provided. The cases below are the exceptions.
         </p>

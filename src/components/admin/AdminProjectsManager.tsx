@@ -42,7 +42,7 @@ function getProjectTypeMeta(project: Project): { label: string; className: strin
   }
 
   const singularLabels: Record<string, string> = {
-    lecture_notes: "Lecture Notes",
+    lecture_notes: "Study Notes",
     past_paper: "Past Paper",
     study_guide: "Study Guide",
     reference_book: "Reference Book",

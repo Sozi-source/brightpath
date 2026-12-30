@@ -485,7 +485,7 @@ def main() -> None:
         unit_code="29.2.0",
         unit_title="Primary Health Care",
         module_label="Module II",
-        subtitle="Complete Digital Lecture Notes",
+        subtitle="Complete Digital Study Notes",
         hours_text="44 Nominal Hours",
     )
 

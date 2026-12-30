@@ -922,7 +922,7 @@ def main() -> None:
         unit_code="35.3.0",
         unit_title="Communicable and Non-Communicable Diseases",
         module_label="Module III",
-        subtitle="Complete Digital Lecture Notes",
+        subtitle="Complete Digital Study Notes",
         hours_text="55 Nominal Hours",
     )
 

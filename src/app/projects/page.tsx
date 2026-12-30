@@ -33,7 +33,7 @@ export async function generateMetadata({ searchParams }: ProjectsPageProps): Pro
 
   const descriptionByType: Record<string, string> = {
     lecture_notes:
-      "Download verified Kenya TVET & KMTC lecture notes covering Diet Therapy, Primary Health Care, Nutrition in the Lifespan, Biochemistry, and Epidemiology.",
+      "Download verified Kenya TVET & KMTC study notes covering Diet Therapy, Primary Health Care, Nutrition in the Lifespan, Biochemistry, and Epidemiology.",
     business_plan:
       "Browse complete 5-chapter KNEC & TVET Diploma and Craft Certificate business plans with financial projections and instant Word & PDF downloads.",
     research_project:
@@ -46,7 +46,7 @@ export async function generateMetadata({ searchParams }: ProjectsPageProps): Pro
 
   const description =
     (typeValue && descriptionByType[typeValue]) ||
-    "Browse verified Kenya TVET learning materials, 5-chapter business plans, lecture notes, research projects, and past papers with instant Word & PDF downloads.";
+    "Browse verified Kenya TVET learning materials, 5-chapter business plans, study notes, research projects, and past papers with instant Word & PDF downloads.";
 
   const canonicalParams = new URLSearchParams();
   if (!q && typeValue) canonicalParams.set("type", typeValue);
@@ -113,7 +113,7 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
 
   const browseCategories: BrowseCategory[] = [
     { value: "", label: "All materials", types: null },
-    { value: "lecture_notes", label: "Lecture notes", types: ["lecture_notes"] },
+    { value: "lecture_notes", label: "Study notes", types: ["lecture_notes"] },
     { value: "past_paper", label: "Past papers", types: ["past_paper"] },
     { value: "study_resources", label: "Study resources", types: ["study_guide", "reference_book", "other"] },
     { value: "business_plan", label: "Business plans", types: ["business_plan"] },

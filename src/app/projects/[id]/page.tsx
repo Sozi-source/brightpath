@@ -41,11 +41,11 @@ export async function generateMetadata({
   const typeLabel = getMaterialTypeLabel(product.material_type);
   const isNotes = product.material_type === "lecture_notes";
   const seoTitle = isNotes
-    ? `${briefTitle} Notes — KMTC & TVET Diploma Lecture Notes`
+    ? `${briefTitle} Notes — KMTC & TVET Diploma Study Notes`
     : `${briefTitle} — ${typeLabel}`;
   const description = truncateSeoText(
     isNotes
-      ? `${briefTitle} lecture notes for Kenya KMTC & TVET Diploma and Certificate students. ${product.description || "Instant download from TVET Hub."}`
+      ? `${briefTitle} study notes for Kenya KMTC & TVET Diploma and Certificate students. ${product.description || "Instant download from TVET Hub."}`
       : product.description ||
           `${briefTitle} — Verified Kenya TVET ${typeLabel} available for instant download on TVET Hub.`,
     158

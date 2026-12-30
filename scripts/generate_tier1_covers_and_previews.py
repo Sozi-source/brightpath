@@ -10,7 +10,7 @@ import pymupdf
 import win32com.client
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = Path(r"C:\Users\sozi\Desktop\projects\brightpath\materials\POLISHED NOTES")
+ROOT = Path(r"C:\Users\sozi\Desktop\projects\brightpath\materials\PENDING_REVIEW_TIER1")
 OUT_DIR = ROOT / "_assets" / "marketplace"
 TMP_DIR = Path(r"C:\Users\sozi\Desktop\projects\brightpath\tmp\tier1_preview_tmp")
 OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -31,7 +31,7 @@ UNITS = [
         "slug": "phn",
         "docx": "Principles of Human Nutrition.docx",
         "title": "Principles of Human Nutrition",
-        "subtitle": "Unit 20.1.0  ·  Module I  ·  11 Topics + Reference Standards",
+        "subtitle": "Units 11.1.0 & 20.1.0  ·  Module I  ·  11 Topics (Modified Syllabus)",
         "motif": "wheel",
     },
     {
@@ -163,7 +163,7 @@ def make_cover(unit: dict) -> Path:
     bx1, by1, bx2, by2 = 96 * S, 118 * S, 286 * S, 158 * S
     draw.rounded_rectangle([bx1, by1, bx2, by2], radius=10 * S, fill=(245, 160, 0))
     f_badge = _font(17 * S, bold=True)
-    btxt = "LECTURE NOTES"
+    btxt = "STUDY NOTES"
     btw = draw.textlength(btxt, font=f_badge)
     draw.text(((bx1 + bx2) / 2 - btw / 2, by1 + 8 * S), btxt, font=f_badge, fill=(10, 32, 78))
 
