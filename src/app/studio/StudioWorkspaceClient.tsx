@@ -4,17 +4,13 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  BookOpen,
-  Briefcase,
   CheckCircle2,
   Clock3,
-  FileText,
   FolderOpen,
   Plus,
   Search,
   ShieldAlert,
   UploadCloud,
-  Wrench,
 } from "lucide-react";
 import { DeleteDraftButton } from "./DeleteDraftButton";
 
@@ -37,53 +33,117 @@ type TabKey = "all" | "drafts" | "completed";
 function LifecycleBadge({ lifecycle }: { lifecycle: StudioProjectItem["lifecycle"] }) {
   if (lifecycle === "completed") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
-        <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50/90 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200/80">
+        <CheckCircle2 className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
         Completed
       </span>
     );
   }
   if (lifecycle === "review") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
-        <Clock3 className="h-3 w-3 shrink-0" aria-hidden="true" />
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50/90 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-inset ring-amber-200/80">
+        <Clock3 className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
         In Review
       </span>
     );
   }
   if (lifecycle === "revisions") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-md bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
-        <ShieldAlert className="h-3 w-3 shrink-0" aria-hidden="true" />
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-rose-50/90 px-2.5 py-0.5 text-[11px] font-medium text-rose-700 ring-1 ring-inset ring-rose-200/80">
+        <ShieldAlert className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
         Revisions
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+    <span className="inline-flex shrink-0 items-center rounded-full bg-slate-100/90 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 ring-1 ring-inset ring-slate-200/70">
       Draft
     </span>
   );
 }
 
-function TypeIcon({ workspaceType }: { workspaceType: StudioProjectItem["workspaceType"] }) {
+/** High-craft Canvas Instructure-style duotone fine-stroke icons (1.5px stroke + subtle tinted fill). */
+function InstructureCourseIcon({
+  workspaceType,
+  completed = false,
+}: {
+  workspaceType: StudioProjectItem["workspaceType"];
+  completed?: boolean;
+}) {
   if (workspaceType === "business_plan") {
+    const tone = completed
+      ? "bg-emerald-50/80 text-emerald-700 ring-emerald-200/70"
+      : "bg-indigo-50/80 text-indigo-600 ring-indigo-200/70";
     return (
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
-        <Briefcase className="h-4 w-4" aria-hidden="true" />
+      <span
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ${tone}`}
+      >
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
+          <path
+            d="M12 3.25 19.5 7.5v9L12 20.75 4.5 16.5v-9L12 3.25Z"
+            fill="currentColor"
+            fillOpacity="0.12"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M4.8 7.7 12 11.9l7.2-4.2M12 11.9v8.7"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
       </span>
     );
   }
+
   if (workspaceType === "trade_fabrication") {
     return (
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
-        <Wrench className="h-4 w-4" aria-hidden="true" />
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50/80 text-amber-700 ring-1 ring-inset ring-amber-200/70">
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
+          <rect
+            x="4"
+            y="4"
+            width="16"
+            height="16"
+            rx="3"
+            fill="currentColor"
+            fillOpacity="0.12"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
+          <path
+            d="M8.5 15.5 15.5 8.5M9 9h2.5v2.5M12.5 15H15v-2.5"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
       </span>
     );
   }
+
   return (
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-700">
-      <BookOpen className="h-4 w-4" aria-hidden="true" />
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50/80 text-teal-700 ring-1 ring-inset ring-teal-200/70">
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
+        <path
+          d="M4.5 5.5A2.5 2.5 0 0 1 7 3h12.5v16H7a2.5 2.5 0 0 0-2.5 2.5V5.5Z"
+          fill="currentColor"
+          fillOpacity="0.12"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M4.5 19A2 2 0 0 1 6.5 17h13M9 7.5h6.5M9 11h4.5"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+      </svg>
     </span>
   );
 }
@@ -117,42 +177,52 @@ export function StudioWorkspaceClient({ items }: { items: StudioProjectItem[] })
 
   return (
     <div className="space-y-4">
-      {/* Compact Institutional Studio Header */}
+      {/* Minimal Institutional Studio Header */}
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-xs">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#092B68] text-white">
-            <FileText className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div>
-            <h1 className="text-lg font-semibold tracking-tight text-slate-900">
-              Project Studio
-            </h1>
-            <p className="text-xs text-slate-500">
-              Drafts, revisions, and completed manuscripts
-            </p>
-          </div>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50/80 text-indigo-600 ring-1 ring-inset ring-indigo-200/70">
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
+              <path
+                d="M6.5 3.5h8l4 4v13h-12v-17Z"
+                fill="currentColor"
+                fillOpacity="0.12"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M14.5 3.5v4h4M9.5 11.5h6M9.5 15h4.5"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              />
+            </svg>
+          </span>
+          <h1 className="font-title text-lg font-normal tracking-tight text-slate-900">
+            Project Studio
+          </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/studio/upload"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
           >
-            <UploadCloud className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+            <UploadCloud className="h-3.5 w-3.5 text-slate-500" strokeWidth={1.75} aria-hidden="true" />
             <span>Upload Draft</span>
           </Link>
           <Link
             href="/studio/new"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 text-xs font-medium text-indigo-700 hover:bg-indigo-100/80 transition-colors"
           >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>Business Plan</span>
           </Link>
           <Link
             href="/studio/research/new"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-semibold text-white shadow-2xs hover:bg-indigo-700 transition-colors"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-medium text-white shadow-2xs hover:bg-indigo-700 transition-colors"
           >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>Research Project</span>
           </Link>
         </div>
@@ -177,10 +247,10 @@ export function StudioWorkspaceClient({ items }: { items: StudioProjectItem[] })
                     key={entry.key}
                     type="button"
                     onClick={() => setTab(entry.key)}
-                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 font-semibold transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 font-medium transition-colors cursor-pointer ${
                       active
                         ? "bg-white text-slate-900 shadow-2xs"
-                        : "text-slate-600 hover:text-slate-900"
+                        : "text-slate-500 hover:text-slate-900"
                     }`}
                   >
                     <span>{entry.label}</span>
@@ -199,7 +269,7 @@ export function StudioWorkspaceClient({ items }: { items: StudioProjectItem[] })
             {items.length > 3 && (
               <div className="flex flex-1 flex-wrap items-center justify-end gap-2 min-w-[220px]">
                 <div className="relative w-full sm:w-56">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" strokeWidth={1.75} />
                   <input
                     type="search"
                     value={query}
@@ -224,7 +294,7 @@ export function StudioWorkspaceClient({ items }: { items: StudioProjectItem[] })
             )}
           </div>
 
-          {/* Project Rows */}
+          {/* Clean Single-Line Project Rows (No subtitle clutter below title) */}
           {visibleItems.length > 0 ? (
             <div className="divide-y divide-slate-100">
               {visibleItems.map((item) => (
@@ -232,30 +302,20 @@ export function StudioWorkspaceClient({ items }: { items: StudioProjectItem[] })
                   key={item.id}
                   className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 hover:bg-slate-50/60 transition-colors sm:px-5"
                 >
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <TypeIcon workspaceType={item.workspaceType} />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Link
-                          href={`/studio/${item.id}`}
-                          className="truncate text-sm font-semibold tracking-tight text-slate-900 hover:text-indigo-700 transition-colors"
-                          title={item.title}
-                        >
-                          {item.title}
-                        </Link>
-                        <LifecycleBadge lifecycle={item.lifecycle} />
-                      </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] text-slate-500">
-                        <span>{item.typeLabel}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{item.levelLabel}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-mono tabular-nums">
-                          {item.completedSections}/{item.totalSections} sections
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>{item.updatedLabel}</span>
-                      </div>
+                  <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                    <InstructureCourseIcon
+                      workspaceType={item.workspaceType}
+                      completed={item.lifecycle === "completed"}
+                    />
+                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                      <Link
+                        href={`/studio/${item.id}`}
+                        className="bp-project-title truncate text-[15px] text-slate-800 hover:text-indigo-700 transition-colors"
+                        title={item.title}
+                      >
+                        {item.title}
+                      </Link>
+                      <LifecycleBadge lifecycle={item.lifecycle} />
                     </div>
                   </div>
 
@@ -269,21 +329,21 @@ export function StudioWorkspaceClient({ items }: { items: StudioProjectItem[] })
                           style={{ width: `${item.progressPct}%` }}
                         />
                       </div>
-                      <span className="w-8 text-right font-mono text-[11px] font-medium text-slate-500 tabular-nums">
+                      <span className="w-8 text-right font-mono text-[11px] text-slate-500 tabular-nums">
                         {item.progressPct}%
                       </span>
                     </div>
 
                     <Link
                       href={`/studio/${item.id}`}
-                      className={`inline-flex h-8 items-center gap-1 rounded-lg px-3 text-xs font-semibold transition-colors ${
+                      className={`inline-flex h-8 items-center gap-1 rounded-lg px-3 text-xs font-medium transition-colors ${
                         item.lifecycle === "completed"
                           ? "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                           : "bg-indigo-600 text-white hover:bg-indigo-700"
                       }`}
                     >
                       <span>{item.lifecycle === "completed" ? "Open" : "Continue"}</span>
-                      <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                      <ArrowRight className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
                     </Link>
 
                     {item.lifecycle !== "completed" && (
@@ -299,8 +359,8 @@ export function StudioWorkspaceClient({ items }: { items: StudioProjectItem[] })
             </div>
           ) : (
             <div className="px-6 py-12 text-center">
-              <FolderOpen className="mx-auto mb-2.5 h-8 w-8 text-slate-300" aria-hidden="true" />
-              <p className="text-sm font-semibold text-slate-800">
+              <FolderOpen className="mx-auto mb-2.5 h-8 w-8 text-slate-300" strokeWidth={1.5} aria-hidden="true" />
+              <p className="font-title text-sm font-normal text-slate-700">
                 {tab === "completed"
                   ? "No completed projects yet"
                   : tab === "drafts"
@@ -314,7 +374,7 @@ export function StudioWorkspaceClient({ items }: { items: StudioProjectItem[] })
                     setQuery("");
                     setTypeFilter("all");
                   }}
-                  className="mt-3 inline-flex rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  className="mt-3 inline-flex rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
                 >
                   Clear filters
                 </button>
@@ -323,25 +383,20 @@ export function StudioWorkspaceClient({ items }: { items: StudioProjectItem[] })
           )}
         </section>
       ) : (
-        /* Clean Empty Workspace Starter (No 35-card dump) */
+        /* Clean Empty Workspace Starter */
         <section className="grid gap-4 sm:grid-cols-3">
           <Link
             href="/studio/new"
             className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs hover:border-indigo-300 hover:shadow-md transition-all"
           >
-            <div>
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
-                <Briefcase className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <h2 className="mt-3.5 text-sm font-semibold text-slate-900 group-hover:text-indigo-700">
+            <div className="flex items-center gap-3">
+              <InstructureCourseIcon workspaceType="business_plan" />
+              <h2 className="bp-project-title text-[15px] text-slate-900 group-hover:text-indigo-700">
                 Business Plan
               </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                Pick from 35 KNEC enterprise areas
-              </p>
             </div>
-            <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600">
-              Start plan <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="mt-5 inline-flex items-center gap-1 text-xs font-medium text-indigo-600">
+              Start plan <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             </span>
           </Link>
 
@@ -349,19 +404,14 @@ export function StudioWorkspaceClient({ items }: { items: StudioProjectItem[] })
             href="/studio/research/new"
             className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs hover:border-teal-300 hover:shadow-md transition-all"
           >
-            <div>
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-teal-50 text-teal-700">
-                <BookOpen className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <h2 className="mt-3.5 text-sm font-semibold text-slate-900 group-hover:text-teal-700">
+            <div className="flex items-center gap-3">
+              <InstructureCourseIcon workspaceType="research_secondary" />
+              <h2 className="bp-project-title text-[15px] text-slate-900 group-hover:text-teal-700">
                 Research Project
               </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                5-chapter KNEC &amp; KMTC research track
-              </p>
             </div>
-            <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-teal-700">
-              Start research <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="mt-5 inline-flex items-center gap-1 text-xs font-medium text-teal-700">
+              Start research <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             </span>
           </Link>
 
@@ -369,19 +419,16 @@ export function StudioWorkspaceClient({ items }: { items: StudioProjectItem[] })
             href="/studio/upload"
             className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs hover:border-slate-300 hover:shadow-md transition-all"
           >
-            <div>
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
-                <UploadCloud className="h-5 w-5" aria-hidden="true" />
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200/80">
+                <UploadCloud className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
               </span>
-              <h2 className="mt-3.5 text-sm font-semibold text-slate-900">
-                Upload Existing Draft
+              <h2 className="bp-project-title text-[15px] text-slate-900">
+                Upload Draft
               </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                Import Word, PDF, or text into chapters
-              </p>
             </div>
-            <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-slate-700">
-              Import file <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="mt-5 inline-flex items-center gap-1 text-xs font-medium text-slate-700">
+              Import file <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             </span>
           </Link>
         </section>
