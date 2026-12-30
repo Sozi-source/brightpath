@@ -109,13 +109,26 @@ const TECHNICAL_THEME: CoverTheme = {
   accentSoft: "#F59E0B",
 };
 
+const TYPE_PILL_CLASSES: Record<string, string> = {
+  business_plan: "bg-indigo-600 text-white",
+  lecture_notes: "bg-teal-700 text-white",
+  research_project: "bg-[#092B68] text-white",
+  past_paper: "bg-violet-700 text-white",
+  technical_project: "bg-amber-700 text-white",
+  study_guide: "bg-sky-700 text-white",
+  reference_book: "bg-sky-700 text-white",
+};
+
 function resolveTheme(materialType?: string | null, colorIndex = 0): CoverTheme {
   const idx = Math.abs(colorIndex);
-  if (materialType === "past_paper") return PAST_PAPER_THEME;
-  if (materialType === "research_project") return RESEARCH_THEME;
-  if (materialType === "technical_project") return TECHNICAL_THEME;
-  if (materialType === "business_plan") return BUSINESS_THEMES[idx % BUSINESS_THEMES.length];
-  return NOTES_THEMES[idx % NOTES_THEMES.length];
+  const pillBg = TYPE_PILL_CLASSES[materialType || ""] || "bg-slate-700 text-white";
+  let base: CoverTheme;
+  if (materialType === "past_paper") base = PAST_PAPER_THEME;
+  else if (materialType === "research_project") base = RESEARCH_THEME;
+  else if (materialType === "technical_project") base = TECHNICAL_THEME;
+  else if (materialType === "business_plan") base = BUSINESS_THEMES[idx % BUSINESS_THEMES.length];
+  else base = NOTES_THEMES[idx % NOTES_THEMES.length];
+  return { ...base, pillBg };
 }
 
 function MinimalDocumentFallback({

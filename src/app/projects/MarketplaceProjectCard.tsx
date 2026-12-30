@@ -19,15 +19,31 @@ const TYPE_DESCRIPTORS: Record<string, string> = {
 };
 
 function resolveCardSubtitle(
+  title: string,
   category: string | null | undefined,
   materialType: string | null | undefined,
   typeLabel: string
 ): string {
+  const levelMatch = title.match(
+    /\((Craft Certificate & Diploma|Craft Certificate|Diploma|Certificate)\)/i
+  );
+  const level = levelMatch ? levelMatch[1] : "";
+
   const cleanCat = (category || "").trim();
   const normCat = cleanCat.toLowerCase().replace(/s$/, "");
   const normType = typeLabel.toLowerCase().replace(/s$/, "");
-  if (cleanCat && normCat !== normType) {
+  const hasDistinctCategory = Boolean(cleanCat) && normCat !== normType;
+
+  if (hasDistinctCategory && level) {
+    return `${level} · ${cleanCat}`;
+  }
+  if (hasDistinctCategory) {
     return cleanCat;
+  }
+  if (level) {
+    if (materialType === "business_plan") return `${level} · KNEC Business Plan`;
+    if (materialType === "research_project") return `${level} · KNEC Research Project`;
+    return `${level} · ${typeLabel}`;
   }
   return TYPE_DESCRIPTORS[materialType || ""] || "Verified TVET Resource";
 }
@@ -81,6 +97,7 @@ export function MarketplaceProjectCard({
       : 0;
 
   const subtitle = resolveCardSubtitle(
+    project.title,
     project.category,
     project.material_type,
     typeLabel
@@ -169,14 +186,14 @@ export function MarketplaceProjectCard({
           </span>
         )}
 
-        <div className="flex items-center gap-1.5 whitespace-nowrap tabular-nums">
+        <div className="flex items-baseline gap-1.5 whitespace-nowrap tabular-nums">
           {discountPct > 0 && (
             <span className="text-[10.5px] @[210px]:text-[11px] font-medium text-slate-400 line-through">
               KES {origPrice.toLocaleString()}
             </span>
           )}
-          <span className="inline-flex items-baseline rounded-md border border-amber-300/80 bg-amber-100/90 px-2 py-0.5 text-[13.5px] @[210px]:text-[14.5px] font-semibold tracking-tight text-amber-900">
-            <span className="mr-0.5 text-[9.5px] font-semibold uppercase text-amber-700">
+          <span className="text-[14.5px] @[210px]:text-[15.5px] font-semibold tracking-tight text-amber-600">
+            <span className="mr-0.5 text-[10px] font-semibold uppercase text-amber-700/80">
               KES
             </span>
             {currentPrice.toLocaleString()}
