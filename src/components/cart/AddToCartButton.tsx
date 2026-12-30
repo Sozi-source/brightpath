@@ -11,6 +11,7 @@ interface AddToCartButtonProps {
   disabled?: boolean;
   className?: string;
   compact?: boolean;
+  variant?: "button" | "link";
 }
 
 export function AddToCartButton({
@@ -21,11 +22,41 @@ export function AddToCartButton({
   disabled = false,
   className = "",
   compact = false,
+  variant = "button",
 }: AddToCartButtonProps) {
   const { addItem, isInCart, setIsOpen } = useCart();
   const added = isInCart(projectId);
 
   if (disabled) return null;
+
+  if (variant === "link") {
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          if (added) {
+            setIsOpen(true);
+          } else {
+            addItem({ id: projectId, title, price_kes: priceKes, material_type: materialType });
+          }
+        }}
+        className={`inline-flex items-center justify-center gap-1 rounded-md py-1 text-[11.5px] font-medium transition-colors cursor-pointer ${
+          added
+            ? "bg-amber-50 text-amber-800 hover:bg-amber-100"
+            : "text-indigo-700 hover:bg-indigo-50/70 hover:text-indigo-800"
+        } ${className}`}
+      >
+        {added ? (
+          <>
+            <Check className="h-3 w-3 shrink-0" />
+            <span>In cart · Open</span>
+          </>
+        ) : (
+          <span>+ Add to cart</span>
+        )}
+      </button>
+    );
+  }
 
   return (
     <button

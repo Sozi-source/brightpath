@@ -509,7 +509,7 @@ export function ProjectsCatalogClient({
                         See all <span aria-hidden="true">→</span>
                       </button>
                     </div>
-                    <div className="grid w-full min-w-0 grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+                    <div className="grid w-full min-w-0 grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
                       {shelfProjects.map((project, index) => (
                         <MarketplaceProjectCard
                           key={project.id}
@@ -518,7 +518,6 @@ export function ProjectsCatalogClient({
                           viewerHasAccount={viewerHasAccount}
                           rating={ratingByProject.get(project.id)}
                           colorIndex={colorOffset + index}
-                          prioritizeImage={shelfIdx === 0 && index < 2}
                           className="w-full min-w-0"
                         />
                       ))}
@@ -553,7 +552,7 @@ export function ProjectsCatalogClient({
             </button>
           </div>
           {visibleProjects.length ? (
-            <div className="grid w-full min-w-0 grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid w-full min-w-0 grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
               {pageProjects.map((project, index) => (
                 <MarketplaceProjectCard
                   key={project.id}
@@ -562,7 +561,6 @@ export function ProjectsCatalogClient({
                   viewerHasAccount={viewerHasAccount}
                   rating={ratingByProject.get(project.id)}
                   colorIndex={index}
-                  prioritizeImage={index < 2}
                   className="w-full min-w-0"
                 />
               ))}
