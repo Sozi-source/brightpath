@@ -53,6 +53,7 @@ export function MarketplaceProjectCard({
   viewerId,
   viewerHasAccount,
   rating,
+  thumbnailUrl,
   colorIndex = 0,
   prioritizeImage = false,
   className = "w-full min-w-0",
@@ -61,6 +62,7 @@ export function MarketplaceProjectCard({
   viewerId?: string;
   viewerHasAccount?: boolean;
   rating?: { rating_average: number; review_count: number };
+  thumbnailUrl?: string;
   colorIndex?: number;
   prioritizeImage?: boolean;
   className?: string;
@@ -125,10 +127,10 @@ export function MarketplaceProjectCard({
             showThumbImg ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
-                src={`/api/projects/${project.id}/thumbnail`}
+                src={thumbnailUrl || `/api/projects/${project.id}/thumbnail`}
                 alt={cardTitle}
-                width={960}
-                height={540}
+                width={720}
+                height={405}
                 loading={prioritizeImage ? "eager" : "lazy"}
                 fetchPriority={prioritizeImage ? "high" : undefined}
                 decoding="async"

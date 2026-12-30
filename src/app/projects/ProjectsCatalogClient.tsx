@@ -23,6 +23,7 @@ export type BrowseCategory = {
 type ProjectsCatalogClientProps = {
   projects: Project[];
   ratingEntries: [string, RatingStat][];
+  thumbnailUrlEntries?: [string, string][];
   browseCategories: BrowseCategory[];
   viewerId?: string;
   viewerHasAccount?: boolean;
@@ -47,6 +48,7 @@ const SORT_OPTIONS = [
 export function ProjectsCatalogClient({
   projects,
   ratingEntries,
+  thumbnailUrlEntries = [],
   browseCategories,
   viewerId,
   viewerHasAccount,
@@ -117,6 +119,10 @@ export function ProjectsCatalogClient({
   }
 
   const ratingByProject = useMemo(() => new Map(ratingEntries), [ratingEntries]);
+  const thumbnailUrlByProject = useMemo(
+    () => new Map(thumbnailUrlEntries),
+    [thumbnailUrlEntries]
+  );
 
   function syncUrl(next: {
     q?: string;
@@ -517,8 +523,9 @@ export function ProjectsCatalogClient({
                           viewerId={viewerId}
                           viewerHasAccount={viewerHasAccount}
                           rating={ratingByProject.get(project.id)}
+                          thumbnailUrl={thumbnailUrlByProject.get(project.id)}
                           colorIndex={colorOffset + index}
-                          prioritizeImage={shelfIdx === 0 && index < 2}
+                          prioritizeImage={shelfIdx === 0 && index < 4}
                           className="w-full min-w-0"
                         />
                       ))}
@@ -561,8 +568,9 @@ export function ProjectsCatalogClient({
                   viewerId={viewerId}
                   viewerHasAccount={viewerHasAccount}
                   rating={ratingByProject.get(project.id)}
+                  thumbnailUrl={thumbnailUrlByProject.get(project.id)}
                   colorIndex={index}
-                  prioritizeImage={index < 2}
+                  prioritizeImage={index < 4}
                   className="w-full min-w-0"
                 />
               ))}

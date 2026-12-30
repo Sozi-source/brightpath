@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { AppShell } from "@/components/layout/AppShell";
 import type { Project, UserProfile } from "@/types/database";
 import { getMaterialTypeLabel, formatBriefTitle } from "@/lib/marketplace";
@@ -94,6 +95,27 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
     { rating_average: Number(row.rating_average), review_count: Number(row.review_count) },
   ]);
 
+  // Batch-sign all published thumbnail_path URLs in a single Storage RPC so cards load directly from CDN
+  const thumbPaths = projects
+    .map((p) => p.thumbnail_path)
+    .filter((p): p is string => Boolean(p));
+  const thumbnailUrlMap = new Map<string, string>();
+  if (thumbPaths.length > 0) {
+    const { data: signedList } = await createAdminClient()
+      .storage.from("project-files")
+      .createSignedUrls(thumbPaths, 3600);
+    if (signedList) {
+      for (const item of signedList) {
+        if (item.path && item.signedUrl) {
+          thumbnailUrlMap.set(item.path, item.signedUrl);
+        }
+      }
+    }
+  }
+  const thumbnailUrlEntries: [string, string][] = projects
+    .filter((p) => p.thumbnail_path && thumbnailUrlMap.has(p.thumbnail_path))
+    .map((p) => [p.id, thumbnailUrlMap.get(p.thumbnail_path!)!]);
+
   const isPublisher = profile?.role === "admin";
 
   function filterHref(next: { q?: string; category?: string; type?: string; sort?: string; page?: string }) {
@@ -161,6 +183,7 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
       <ProjectsCatalogClient
         projects={projects}
         ratingEntries={ratingEntries}
+        thumbnailUrlEntries={thumbnailUrlEntries}
         browseCategories={browseCategories}
         viewerId={user?.id}
         viewerHasAccount={Boolean(user?.email)}
