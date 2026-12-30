@@ -193,8 +193,13 @@ export default async function WriteSectionPage({ params }: WriteSectionPageProps
       : "";
 
   let libraryEvidence: LibraryEvidenceItem[] = [];
-  if (isExportUnlocked && shouldAttachLibraryEvidence(sectionDef.key, workspace.workspace_type)) {
-    const query = [sectionDef.title, workspace.title, workspace.problem_area, rawSectionText.slice(0, 300)]
+  if (shouldAttachLibraryEvidence(sectionDef.key, workspace.workspace_type)) {
+    const query = [
+      sectionDef.title,
+      workspace.title,
+      workspace.problem_area,
+      isExportUnlocked ? rawSectionText.slice(0, 300) : "",
+    ]
       .filter(Boolean)
       .join(" ");
     const retrieved = await retrieveWorkspaceLibraryEvidence({
