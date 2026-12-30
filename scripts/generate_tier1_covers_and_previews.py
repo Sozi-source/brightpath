@@ -36,6 +36,7 @@ UNITS = [
     },
     {
         "slug": "nas",
+        "base": Path(r"C:\Users\sozi\Desktop\projects\brightpath\materials\POLISHED NOTES"),
         "docx": "Nutrition Assessment and Surveillance.docx",
         "title": "Nutrition Assessment and Surveillance",
         "subtitle": "Unit 42.3.0  ·  Module III  ·  12 Topics + WHO Cut-Offs",
@@ -187,7 +188,9 @@ def make_cover(unit: dict) -> Path:
     draw_motif(draw, unit["motif"], S)
 
     out = img.resize((W, H), Image.Resampling.LANCZOS)
-    p = OUT_DIR / f"{unit['slug']}_cover.png"
+    out_dir = unit.get("base", ROOT) / "_assets" / "marketplace"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    p = out_dir / f"{unit['slug']}_cover.png"
     out.save(str(p), "PNG", optimize=True)
     print(f"COVER SAVED: {p.name} ({W}x{H}, {p.stat().st_size / 1024:.1f} KB)")
     return p
@@ -200,7 +203,8 @@ def export_all_previews(preview_pages: int = 4, units: list[dict] | None = None)
     try:
         for unit in (units if units is not None else UNITS):
             slug = unit["slug"]
-            src_docx = ROOT / unit["docx"]
+            base_dir = unit.get("base", ROOT)
+            src_docx = base_dir / unit["docx"]
             tmp_docx = TMP_DIR / f"{slug}.docx"
             tmp_pdf = TMP_DIR / f"{slug}_full.pdf"
             shutil.copy2(src_docx, tmp_docx)
@@ -256,7 +260,9 @@ def export_all_previews(preview_pages: int = 4, units: list[dict] | None = None)
                     align=1,
                 )
 
-            out_pdf = OUT_DIR / f"{slug}_sample.pdf"
+            out_dir = base_dir / "_assets" / "marketplace"
+            out_dir.mkdir(parents=True, exist_ok=True)
+            out_pdf = out_dir / f"{slug}_sample.pdf"
             prev.save(str(out_pdf), garbage=4, deflate=True)
             prev.close()
             print(f"PREVIEW SAVED: {out_pdf.name} ({take}/{total_pages} pages, {out_pdf.stat().st_size / 1024:.1f} KB)")

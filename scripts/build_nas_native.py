@@ -38,7 +38,7 @@ ASSETS = ROOT / "POLISHED NOTES/_assets/nas"
 ICON_OBJ = ROOT / "POLISHED NOTES/_assets/icons/icon_objectives.png"
 ICON_PRAC = ROOT / "POLISHED NOTES/_assets/icons/icon_practical.png"
 ICON_ALERT = ROOT / "POLISHED NOTES/_assets/icons/icon_alert.png"
-OUT_DEFAULT = ROOT / "PENDING_REVIEW_TIER1/Nutrition Assessment and Surveillance.docx"
+OUT_DEFAULT = ROOT / "POLISHED NOTES/Nutrition Assessment and Surveillance.docx"
 
 WNS = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
 
