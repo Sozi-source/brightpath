@@ -75,7 +75,7 @@ function CartNavButton() {
       <ShoppingCart className="h-4 w-4 text-[#092B68]" />
       <span className="hidden sm:inline">Cart</span>
       {items.length > 0 && (
-        <span className="absolute -right-1.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F5A000] px-1 text-[10px] font-bold text-[#092B68] tabular-nums sm:static">
+        <span className="absolute -right-1.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F5A000] px-1 text-[10px] font-semibold text-[#092B68] tabular-nums sm:static">
           {items.length}
         </span>
       )}
@@ -136,26 +136,25 @@ export function AppShell({
   ];
 
   const defaultCatalogLinks = [
-    { label: "All materials", href: "/projects", dotColor: "bg-teal-500" },
-    { label: "Business plans", href: "/projects?type=business_plan", dotColor: "bg-emerald-500" },
-    { label: "Study notes", href: "/projects?type=lecture_notes", dotColor: "bg-sky-500" },
-    { label: "Past papers", href: "/projects?type=past_paper", dotColor: "bg-amber-500" },
-    { label: "Study resources", href: "/projects?type=study_resources", dotColor: "bg-orange-500" },
-    { label: "Technical projects", href: "/projects?type=technical_project", dotColor: "bg-blue-600" },
-    { label: "Research projects", href: "/projects?type=research_project", dotColor: "bg-rose-500" },
+    { label: "All materials", href: "/projects" },
+    { label: "Business plans", href: "/projects?type=business_plan" },
+    { label: "Study notes", href: "/projects?type=lecture_notes" },
+    { label: "Past papers", href: "/projects?type=past_paper" },
+    { label: "Study resources", href: "/projects?type=study_resources" },
+    { label: "Technical projects", href: "/projects?type=technical_project" },
+    { label: "Research projects", href: "/projects?type=research_project" },
   ];
 
   const adminModules = [
-    { label: "Admin Control", href: "/admin/control", icon: Settings, iconColor: "text-indigo-600" },
-    { label: "Upload Material", href: "/admin/upload", icon: UploadCloud, iconColor: "text-slate-500" },
-    { label: "Source Library", href: "/admin/sources", icon: FileText, iconColor: "text-slate-500" },
-    { label: "Admin Overview", href: "/admin", icon: LayoutGrid, iconColor: "text-slate-500" },
-    { label: "Catalog", href: "/admin#catalog", icon: Layers, iconColor: "text-slate-500" },
-    { label: "Institutional Plans", href: "/admin/institutional", icon: Briefcase, iconColor: "text-slate-500" },
-    { label: "User Directory", href: "/admin/users", icon: Users, iconColor: "text-slate-500" },
-    { label: "Trainer Approvals", href: "/admin/trainers", icon: ShieldCheck, iconColor: "text-slate-500" },
-    { label: "Transactions", href: "/admin#orders", icon: Coins, iconColor: "text-slate-500" },
-    { label: "Flagged Content", href: "/admin#reports", icon: AlertCircle, iconColor: "text-slate-500" },
+    { label: "Upload Material", href: "/admin/upload", icon: UploadCloud },
+    { label: "Source Library", href: "/admin/sources", icon: FileText },
+    { label: "Admin Overview", href: "/admin", icon: LayoutGrid },
+    { label: "Catalog", href: "/admin#catalog", icon: Layers },
+    { label: "Institutional Plans", href: "/admin/institutional", icon: Briefcase },
+    { label: "User Directory", href: "/admin/users", icon: Users },
+    { label: "Trainer Approvals", href: "/admin/trainers", icon: ShieldCheck },
+    { label: "Transactions", href: "/admin#orders", icon: Coins },
+    { label: "Flagged Content", href: "/admin#reports", icon: AlertCircle },
   ];
 
   const roleBadgeLabel = isRoleAdmin
@@ -298,7 +297,7 @@ export function AppShell({
               </div>
 
               <div
-                className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-cyan-600 text-[11px] sm:text-xs font-semibold text-white shadow-xs"
+                className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg bg-[#092B68] text-[11px] sm:text-xs font-semibold text-white shadow-xs"
                 aria-label={`${displayName} profile`}
               >
                 {userInitials}
@@ -340,18 +339,16 @@ export function AppShell({
             <div className="w-[40%] bg-amber-400" />
           </div>
 
-          {/* Continuous Identity & Role Header (Always unified across Admin, Staff, and Students) */}
-          <div className="shrink-0 border-b border-slate-200/80 bg-slate-50/70 px-3.5 py-3">
+          {/* Mobile Identity Header + Desktop Academic Context Banner (avoids duplicating top-bar user details) */}
+          <div className="shrink-0 border-b border-slate-200/80 bg-slate-50/70 px-3.5 py-3 md:hidden">
             <div className="flex items-center gap-2.5">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#092B68] bg-[#092B68] text-xs font-semibold text-white">
                 {userInitials}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-1">
-                  <p className="truncate text-[13px] font-semibold text-slate-900">
-                    {displayName}
-                  </p>
-                </div>
+                <p className="truncate text-[13px] font-semibold text-slate-900">
+                  {displayName}
+                </p>
                 <div className="mt-0.5 flex items-center gap-1.5">
                   <span
                     className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider border ${
@@ -380,6 +377,13 @@ export function AppShell({
               </p>
             )}
           </div>
+          {(profile?.course || institutionName || (activeContextTitle && !navItems.some((n) => n.label === activeContextTitle))) && (
+            <div className="hidden md:block shrink-0 border-b border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5">
+              <p className="truncate text-[11.5px] font-semibold text-slate-700">
+                {profile?.course || institutionName || activeContextTitle}
+              </p>
+            </div>
+          )}
 
           {/* Continuous Scrollable Navigation Rail */}
           <div className="flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-3 py-3 pb-8 space-y-5">
@@ -408,11 +412,6 @@ export function AppShell({
                   >
                     <Icon className={`h-4 w-4 shrink-0 ${isActive ? "text-white" : "text-slate-500"}`} />
                     <span className="truncate">{item.label}</span>
-                    <ChevronRight
-                      className={`ml-auto h-3.5 w-3.5 shrink-0 ${
-                        isActive ? "text-blue-200" : "text-slate-400"
-                      }`}
-                    />
                   </Link>
                 );
               })}
@@ -430,25 +429,18 @@ export function AppShell({
                     href="/supervisor"
                     onClick={() => setSidebarOpen(false)}
                     aria-current={pathname.startsWith("/supervisor") ? "page" : undefined}
-                    className={`flex items-center justify-between rounded-lg px-2.5 py-2 text-[13px] transition-all ${
+                    className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition-all ${
                       pathname.startsWith("/supervisor")
                         ? "bg-indigo-600 text-white font-semibold shadow-xs"
                         : "font-medium text-slate-700 hover:bg-slate-100/80 hover:text-slate-900"
                     }`}
                   >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <ShieldCheck
-                        className={`h-4 w-4 shrink-0 ${
-                          pathname.startsWith("/supervisor") ? "text-white" : "text-slate-500"
-                        }`}
-                      />
-                      <span className="truncate">Supervisor Portal</span>
-                    </div>
-                    <ChevronRight
-                      className={`h-3.5 w-3.5 shrink-0 ${
-                        pathname.startsWith("/supervisor") ? "text-blue-200" : "text-slate-400"
+                    <ShieldCheck
+                      className={`h-4 w-4 shrink-0 ${
+                        pathname.startsWith("/supervisor") ? "text-white" : "text-slate-500"
                       }`}
                     />
+                    <span className="truncate">Supervisor Portal</span>
                   </Link>
 
                   {isRoleAdmin && (
@@ -457,50 +449,36 @@ export function AppShell({
                         href="/admin/control"
                         onClick={() => setSidebarOpen(false)}
                         aria-current={pathname.startsWith("/admin/control") ? "page" : undefined}
-                        className={`flex items-center justify-between rounded-lg px-2.5 py-2 text-[13px] transition-all ${
+                        className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition-all ${
                           pathname.startsWith("/admin/control")
                             ? "bg-indigo-600 text-white font-semibold shadow-xs"
                             : "font-medium text-slate-700 hover:bg-slate-100/80 hover:text-slate-900"
                         }`}
                       >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <Settings
-                            className={`h-4 w-4 shrink-0 ${
-                              pathname.startsWith("/admin/control") ? "text-white" : "text-slate-500"
-                            }`}
-                          />
-                          <span className="truncate">Admin Control</span>
-                        </div>
-                        <ChevronRight
-                          className={`h-3.5 w-3.5 shrink-0 ${
-                            pathname.startsWith("/admin/control") ? "text-blue-200" : "text-slate-400"
+                        <Settings
+                          className={`h-4 w-4 shrink-0 ${
+                            pathname.startsWith("/admin/control") ? "text-white" : "text-slate-500"
                           }`}
                         />
+                        <span className="truncate">Admin Control</span>
                       </Link>
 
                       <Link
                         href="/admin/users"
                         onClick={() => setSidebarOpen(false)}
                         aria-current={pathname.startsWith("/admin/users") ? "page" : undefined}
-                        className={`flex items-center justify-between rounded-lg px-2.5 py-2 text-[13px] transition-all ${
+                        className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition-all ${
                           pathname.startsWith("/admin/users")
                             ? "bg-indigo-600 text-white font-semibold shadow-xs"
                             : "font-medium text-slate-700 hover:bg-slate-100/80 hover:text-slate-900"
                         }`}
                       >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <Users
-                            className={`h-4 w-4 shrink-0 ${
-                              pathname.startsWith("/admin/users") ? "text-white" : "text-slate-500"
-                            }`}
-                          />
-                          <span className="truncate">Users</span>
-                        </div>
-                        <ChevronRight
-                          className={`h-3.5 w-3.5 shrink-0 ${
-                            pathname.startsWith("/admin/users") ? "text-blue-200" : "text-slate-400"
+                        <Users
+                          className={`h-4 w-4 shrink-0 ${
+                            pathname.startsWith("/admin/users") ? "text-white" : "text-slate-500"
                           }`}
                         />
+                        <span className="truncate">Users</span>
                       </Link>
                     </>
                   )}
@@ -513,18 +491,25 @@ export function AppShell({
                     </div>
                     {adminModules.map((item) => {
                       const ModuleIcon = item.icon;
+                      const isActive = item.href.includes("#")
+                        ? false
+                        : item.href === "/admin"
+                        ? pathname === "/admin"
+                        : pathname === item.href || pathname.startsWith(`${item.href}/`);
                       return (
                         <Link
                           key={item.href}
                           href={item.href}
                           onClick={() => setSidebarOpen(false)}
-                          className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-slate-700 hover:bg-slate-100/80 hover:text-slate-900 transition-colors"
+                          aria-current={isActive ? "page" : undefined}
+                          className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12.5px] transition-colors ${
+                            isActive
+                              ? "bg-indigo-50/90 font-semibold text-indigo-700"
+                              : "font-medium text-slate-700 hover:bg-slate-100/80 hover:text-slate-900"
+                          }`}
                         >
-                          <span className="flex min-w-0 items-center gap-2">
-                            <ModuleIcon className={`h-4 w-4 shrink-0 ${item.iconColor}`} />
-                            <span className="truncate">{item.label}</span>
-                          </span>
-                          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                          <ModuleIcon className={`h-4 w-4 shrink-0 ${isActive ? "text-indigo-600" : "text-slate-400"}`} />
+                          <span className="truncate">{item.label}</span>
                         </Link>
                       );
                     })}
@@ -629,25 +614,19 @@ export function AppShell({
                       <Link
                         href="/studio"
                         onClick={() => setSidebarOpen(false)}
-                        className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-slate-700 hover:bg-slate-100/80 hover:text-slate-900 transition-colors"
+                        className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-slate-700 hover:bg-slate-100/80 hover:text-slate-900 transition-colors"
                       >
-                        <span className="flex items-center gap-2">
-                          <FileText className="h-4 w-4 shrink-0 text-teal-600" />
-                          <span className="truncate">My Studio Drafts</span>
-                        </span>
-                        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                        <FileText className="h-4 w-4 shrink-0 text-slate-400" />
+                        <span className="truncate">My Studio Drafts</span>
                       </Link>
                     )}
                     <Link
                       href="/library"
                       onClick={() => setSidebarOpen(false)}
-                      className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-slate-700 hover:bg-slate-100/80 hover:text-slate-900 transition-colors"
+                      className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-slate-700 hover:bg-slate-100/80 hover:text-slate-900 transition-colors"
                     >
-                      <span className="flex items-center gap-2">
-                        <BookOpen className="h-4 w-4 shrink-0 text-amber-600" />
-                        <span className="truncate">Purchased Downloads</span>
-                      </span>
-                      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                      <BookOpen className="h-4 w-4 shrink-0 text-slate-400" />
+                      <span className="truncate">Purchased Downloads</span>
                     </Link>
                   </>
                 )}
@@ -660,10 +639,7 @@ export function AppShell({
                 Resource Catalog
               </div>
               {(marketplaceCategories?.length
-                ? marketplaceCategories.map((cat, idx) => ({
-                    ...cat,
-                    dotColor: defaultCatalogLinks[idx % defaultCatalogLinks.length].dotColor,
-                  }))
+                ? marketplaceCategories
                 : defaultCatalogLinks.map((item) => ({
                     ...item,
                     count: undefined as number | undefined,
@@ -677,26 +653,28 @@ export function AppShell({
                   aria-current={category.active ? "page" : undefined}
                   className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] transition-colors ${
                     category.active
-                      ? "border border-indigo-200 bg-indigo-50 font-semibold text-indigo-700"
-                      : "border border-transparent font-medium text-slate-700 hover:bg-slate-100/80 hover:text-slate-900"
+                      ? "bg-indigo-50/90 font-semibold text-indigo-700"
+                      : "font-medium text-slate-700 hover:bg-slate-100/80 hover:text-slate-900"
                   }`}
                 >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span className={`h-2 w-2 shrink-0 rounded-full ${category.active ? "bg-indigo-600" : category.dotColor}`} />
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <span
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors ${
+                        category.active ? "bg-indigo-600" : "bg-slate-300"
+                      }`}
+                    />
                     <span className="truncate">{category.label}</span>
                   </span>
-                  {category.count !== undefined ? (
+                  {category.count !== undefined && (
                     <span
-                      className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-mono ${
+                      className={`ml-2 rounded-md px-1.5 py-0.5 text-[11px] font-mono tabular-nums ${
                         category.active
-                          ? "bg-indigo-600 text-white font-semibold"
-                          : "bg-slate-100 text-slate-700"
+                          ? "bg-indigo-100 text-indigo-700 font-semibold"
+                          : "bg-slate-100 text-slate-600"
                       }`}
                     >
                       {category.count}
                     </span>
-                  ) : (
-                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                   )}
                 </Link>
               ))}
@@ -716,7 +694,7 @@ export function AppShell({
                 </div>
               </div>
               {user && (
-                <form action={logout} className="shrink-0">
+                <form action={logout} className="shrink-0 md:hidden">
                   <button
                     type="submit"
                     className="whitespace-nowrap shrink-0 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-rose-700 hover:bg-rose-700 hover:text-white transition-colors cursor-pointer"
@@ -816,7 +794,7 @@ function MobileBottomNav({
           <div className="relative">
             <ShoppingCart className="h-4 w-4 text-[#F5A000]" />
             {items.length > 0 && (
-              <span className="absolute -right-2 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-amber-400 px-0.5 text-[9px] font-bold text-slate-900">
+              <span className="absolute -right-2 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-amber-400 px-0.5 text-[9px] font-semibold text-slate-900">
                 {items.length}
               </span>
             )}
