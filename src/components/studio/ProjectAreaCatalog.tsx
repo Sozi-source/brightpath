@@ -3,39 +3,17 @@
 import { useState, useTransition, useMemo } from "react";
 import {
   Search,
-  Plus,
   ArrowRight,
   ArrowLeft,
   Building2,
-  DollarSign,
-  ShieldCheck,
   CheckCircle2,
   ChevronRight,
   X,
   Loader2,
   Briefcase,
-  Package,
-  Wrench,
-  Users,
-  Eye,
-  HeartPulse,
-  Factory,
-  Utensils,
-  Sprout,
-  Store,
-  GraduationCap,
-  ClipboardCheck,
-  PawPrint,
-  MoreVertical,
-  Folder,
   FileText,
   Calculator,
-  Star,
-  Award,
   BookOpen,
-  HelpCircle,
-  FileCheck,
-  AlertCircle,
 } from "lucide-react";
 import { NUTRITION_VENTURES, type NutritionVentureDefinition } from "@/lib/studio/catalog/nutritionVentures";
 import { createWorkspace } from "@/app/studio/actions";
@@ -66,17 +44,6 @@ const GROUP_LABELS: Record<GroupFilter, string> = {
   G: "G: Advisory & Audits (3)",
   H: "H: Therapeutic Feeds (1)",
 };
-
-const GROUP_VISUALS = {
-  A: { Icon: HeartPulse, tile: "bg-[#be123c] text-white", accent: "border-rose-700" },
-  B: { Icon: Factory, tile: "bg-[#b45309] text-white", accent: "border-amber-700" },
-  C: { Icon: Utensils, tile: "bg-[#c2410c] text-white", accent: "border-orange-700" },
-  D: { Icon: Sprout, tile: "bg-emerald-700 text-white", accent: "border-emerald-700" },
-  E: { Icon: Store, tile: "bg-purple-700 text-white", accent: "border-purple-700" },
-  F: { Icon: GraduationCap, tile: "bg-[#0369a1] text-white", accent: "border-sky-700" },
-  G: { Icon: ClipboardCheck, tile: "bg-[#092B68] text-white", accent: "border-[#092B68]" },
-  H: { Icon: PawPrint, tile: "bg-[#0f766e] text-white", accent: "border-teal-700" },
-} as const;
 
 function getVentureProblemAndGap(venture: NutritionVentureDefinition) {
   const group = venture.group;
@@ -236,7 +203,6 @@ export function ProjectAreaCatalog({
     detailUnitPrice > 0
       ? Math.round(((detailUnitPrice - detailUnitCost) / detailUnitPrice) * 100)
       : 0;
-  const DetailCategoryIcon = detailVenture ? GROUP_VISUALS[detailVenture.group].Icon : null;
   const ventureNarrative = detailVenture ? getVentureProblemAndGap(detailVenture) : null;
   const detailBusinessName = formatBriefTitle(detailVenture?.defaultSpecs.businessName || detailVenture?.title || "Enterprise");
 
@@ -257,56 +223,35 @@ export function ProjectAreaCatalog({
       {/* Track 1: Business Enterprises (35 Curated Areas) */}
       {!detailVenture && (
         <div className="space-y-4">
-          {/* Access boundary: students choose the purpose of the workspace before selecting a project area. */}
-          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-            <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-semibold tracking-tight text-slate-900">Workspace mode</h2>
-                <p className="mt-0.5 text-xs text-slate-500">Choose practice or delivery access.</p>
-              </div>
-              <span className="text-[11px] font-medium text-slate-500">You can change this before launch</span>
+          {/* Compact Workspace Mode Bar */}
+          <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold text-slate-900">Access Mode</span>
+              <span className="text-xs text-slate-500">· Upgrade inside workspace anytime</span>
             </div>
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
               <button
                 type="button"
                 onClick={() => setWorkspaceMode("sandbox")}
-                className={`rounded-lg border p-3 text-left transition-colors ${
+                className={`rounded-md px-3 py-1 font-semibold transition-colors cursor-pointer ${
                   workspaceMode === "sandbox"
-                    ? "border-indigo-600 bg-indigo-50/70 ring-2 ring-indigo-100"
-                    : "border-slate-200 bg-white hover:border-indigo-300 hover:bg-slate-50"
+                    ? "bg-white text-indigo-700 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                <div className="flex items-center justify-between gap-3">
-                  <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                    <span className="rounded-lg bg-indigo-100 p-2 text-indigo-700"><FileText className="h-4 w-4" /></span>
-                    Sandbox
-                  </span>
-                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-700">Free</span>
-                </div>
-                <p className="mt-2 text-xs leading-5 text-slate-600">Configure and preview before unlocking the assessed document.</p>
+                Sandbox (Free)
               </button>
               <button
                 type="button"
                 onClick={() => setWorkspaceMode("production")}
-                className={`rounded-lg border p-3 text-left transition-colors ${
+                className={`rounded-md px-3 py-1 font-semibold transition-colors cursor-pointer ${
                   workspaceMode === "production"
-                    ? "border-amber-500 bg-amber-50/70 ring-2 ring-amber-100"
-                    : "border-slate-200 bg-white hover:border-amber-300 hover:bg-slate-50"
+                    ? "bg-white text-amber-700 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                <div className="flex items-center justify-between gap-3">
-                  <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                    <span className="rounded-lg bg-amber-100 p-2 text-amber-700"><Briefcase className="h-4 w-4" /></span>
-                    Production
-                  </span>
-                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-700">Paid upgrade</span>
-                </div>
-                <p className="mt-2 text-xs leading-5 text-slate-600">Unlock full text, revisions, review, and Word export.</p>
+                Production
               </button>
-            </div>
-            <div className="mt-3 flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
-              <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-600" />
-              <span>Every new workspace starts in Sandbox. Upgrade inside the workspace when ready.</span>
             </div>
           </section>
 
@@ -500,7 +445,7 @@ export function ProjectAreaCatalog({
                         <div className="absolute inset-2 rounded border border-white/25 pointer-events-none" />
 
                         <div className="relative z-10 text-center pt-1">
-                          <span className="inline-block text-[9.5px] font-bold tracking-[0.24em] uppercase !text-amber-300 drop-shadow-xs border-b border-amber-300/40 pb-0.5">
+                          <span className="inline-block text-[9.5px] font-semibold tracking-[0.24em] uppercase !text-amber-300 drop-shadow-xs border-b border-amber-300/40 pb-0.5">
                             BUSINESS PLAN
                           </span>
                         </div>
@@ -524,59 +469,44 @@ export function ProjectAreaCatalog({
                     {/* Gap Filler: Standard 5-Chapter Business Plan Dossier */}
                     <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs flex-1 flex flex-col justify-between">
                       <div className="flex items-center justify-between text-[11px] font-semibold text-slate-700 border-b border-slate-200/80 pb-1.5 mb-2">
-                        <span className="uppercase tracking-wider text-[10px] text-slate-500 font-bold">Standard 5-Chapter Dossier</span>
-                        <span className="font-mono text-[10px] text-[#087f8c] font-bold">5 Chapters</span>
+                        <span className="uppercase tracking-wider text-[10px] text-slate-500 font-semibold">5-Chapter Outline</span>
+                        <span className="font-mono text-[10px] text-[#087f8c] font-semibold">5 Chapters</span>
                       </div>
 
                       <div className="space-y-2 text-[11px]">
                         <div>
                           <div className="flex items-baseline gap-1.5">
-                            <span className="font-mono font-bold text-[#087f8c] text-[10px] shrink-0">Ch. 1</span>
+                            <span className="font-mono font-semibold text-[#087f8c] text-[10px] shrink-0">Ch. 1</span>
                             <span className="font-semibold text-slate-800 leading-tight">Business Description</span>
                           </div>
-                          <p className="text-[10px] text-slate-500 leading-snug pl-4 mt-0.5">
-                            Form of ownership, business name justification, mission, vision, location evaluation, and primary products/services.
-                          </p>
                         </div>
 
                         <div>
                           <div className="flex items-baseline gap-1.5">
-                            <span className="font-mono font-bold text-[#087f8c] text-[10px] shrink-0">Ch. 2</span>
-                            <span className="font-semibold text-slate-800 leading-tight">Marketing & Sales Strategy</span>
+                            <span className="font-mono font-semibold text-[#087f8c] text-[10px] shrink-0">Ch. 2</span>
+                            <span className="font-semibold text-slate-800 leading-tight">Marketing &amp; Sales</span>
                           </div>
-                          <p className="text-[10px] text-slate-500 leading-snug pl-4 mt-0.5">
-                            Customer segmentation, market share analysis, competitor strengths & weaknesses, pricing strategy, distribution, and advertising plan.
-                          </p>
                         </div>
 
                         <div>
                           <div className="flex items-baseline gap-1.5">
-                            <span className="font-mono font-bold text-[#087f8c] text-[10px] shrink-0">Ch. 3</span>
-                            <span className="font-semibold text-slate-800 leading-tight">Organization & Management</span>
+                            <span className="font-mono font-semibold text-[#087f8c] text-[10px] shrink-0">Ch. 3</span>
+                            <span className="font-semibold text-slate-800 leading-tight">Organization &amp; Management</span>
                           </div>
-                          <p className="text-[10px] text-slate-500 leading-snug pl-4 mt-0.5">
-                            Organizational chart, key personnel requirements, duties, staff recruitment, statutory licenses (single business permit, KEBS/public health), and remuneration.
-                          </p>
                         </div>
 
                         <div>
                           <div className="flex items-baseline gap-1.5">
-                            <span className="font-mono font-bold text-[#087f8c] text-[10px] shrink-0">Ch. 4</span>
-                            <span className="font-semibold text-slate-800 leading-tight">Operational & Production Plan</span>
+                            <span className="font-mono font-semibold text-[#087f8c] text-[10px] shrink-0">Ch. 4</span>
+                            <span className="font-semibold text-slate-800 leading-tight">Operations &amp; Production</span>
                           </div>
-                          <p className="text-[10px] text-slate-500 leading-snug pl-4 mt-0.5">
-                            Production process flow, machinery & equipment schedule, raw materials schedule, facility layout, waste management, and quality control.
-                          </p>
                         </div>
 
                         <div>
                           <div className="flex items-baseline gap-1.5">
-                            <span className="font-mono font-bold text-[#087f8c] text-[10px] shrink-0">Ch. 5</span>
-                            <span className="font-semibold text-slate-800 leading-tight">Financial Schedule & 3-Yr Projections</span>
+                            <span className="font-mono font-semibold text-[#087f8c] text-[10px] shrink-0">Ch. 5</span>
+                            <span className="font-semibold text-slate-800 leading-tight">3-Year Financial Plan</span>
                           </div>
-                          <p className="text-[10px] text-slate-500 leading-snug pl-4 mt-0.5">
-                            Pre-operational expenses, working capital estimation, 3-year cash flow projections, pro-forma income statement, pro-forma balance sheet, and break-even calculation.
-                          </p>
                         </div>
                       </div>
                     </div>
@@ -639,7 +569,7 @@ export function ProjectAreaCatalog({
                         <span className="block text-[10px] font-medium uppercase tracking-wider text-[#565959]">
                           Est. Capital Requirement
                         </span>
-                        <span className="font-mono text-lg font-bold text-slate-900">
+                        <span className="font-mono text-lg font-semibold text-slate-900">
                           KES {formatKES(detailVenture.estimatedCapitalKES.min)} – {formatKES(detailVenture.estimatedCapitalKES.max)}
                         </span>
                       </div>
