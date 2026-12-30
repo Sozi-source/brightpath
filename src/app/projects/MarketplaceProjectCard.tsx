@@ -192,8 +192,8 @@ export function MarketplaceProjectCard({
               KES {origPrice.toLocaleString()}
             </span>
           )}
-          <span className="text-[14.5px] @[210px]:text-[15.5px] font-semibold tracking-tight text-amber-600">
-            <span className="mr-0.5 text-[10px] font-semibold uppercase text-amber-700/80">
+          <span className="text-[14.5px] @[210px]:text-[15.5px] font-semibold tracking-tight text-[#F5A000]">
+            <span className="mr-0.5 text-[10px] font-semibold uppercase">
               KES
             </span>
             {currentPrice.toLocaleString()}
