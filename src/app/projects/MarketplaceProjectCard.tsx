@@ -169,14 +169,14 @@ export function MarketplaceProjectCard({
           </span>
         )}
 
-        <div className="flex items-baseline gap-1.5 whitespace-nowrap tabular-nums">
+        <div className="flex items-center gap-1.5 whitespace-nowrap tabular-nums">
           {discountPct > 0 && (
             <span className="text-[10.5px] @[210px]:text-[11px] font-medium text-slate-400 line-through">
               KES {origPrice.toLocaleString()}
             </span>
           )}
-          <span className="text-[14px] @[210px]:text-[15px] font-semibold tracking-tight text-slate-900">
-            <span className="mr-0.5 text-[10px] font-medium uppercase text-slate-500">
+          <span className="inline-flex items-baseline rounded-md border border-amber-300/80 bg-amber-100/90 px-2 py-0.5 text-[13.5px] @[210px]:text-[14.5px] font-semibold tracking-tight text-amber-900">
+            <span className="mr-0.5 text-[9.5px] font-semibold uppercase text-amber-700">
               KES
             </span>
             {currentPrice.toLocaleString()}
