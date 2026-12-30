@@ -31,7 +31,7 @@ export function ProductionPassModal({
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-indigo-200 bg-indigo-50 px-2 text-xs font-semibold text-indigo-800 shadow-xs hover:bg-indigo-100 lg:w-auto lg:px-3.5"
+        className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
       >
         <Clock3 className="h-3.5 w-3.5" />
         <span>{hasActivePass ? "Extend Plan" : "Upgrade Plan"}</span>

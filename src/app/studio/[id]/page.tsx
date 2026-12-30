@@ -222,13 +222,25 @@ export default async function WorkspaceOverviewPage({
   const isPending = workspace.status === "proposal_pending";
   const hasChangesRequested = latestReview?.status === "changes_requested" && !isPending && !isSubmitted;
 
+  // Fetch all student workspaces for sidebar switching when owner is viewing
+  const { data: studentWorkspacesData } =
+    workspace.student_id === user.id
+      ? await db
+          .from("project_workspaces")
+          .select("id, title, workspace_type, workspace_mode, status, workspace_sections(current_text)")
+          .eq("student_id", user.id)
+          .order("updated_at", { ascending: false })
+      : { data: null };
+
+  const allStudentWorkspaces = (studentWorkspacesData as unknown as ProjectWorkspace[] | null) || [];
+
+  const firstIncompleteSection = templateDefs.find((def) => {
+    const text = sectionsMap.get(def.key)?.current_text || "";
+    return text.trim().split(/\s+/).filter(Boolean).length < (def.minWords || 30);
+  });
+
   const firstIncompleteChapterKey =
-    chapterGroups.find((group) =>
-      group.defs.some((def) => {
-        const text = sectionsMap.get(def.key)?.current_text || "";
-        return text.trim().split(/\s+/).filter(Boolean).length < (def.minWords || 30);
-      })
-    )?.chapterKey || chapterGroups[0]?.chapterKey;
+    firstIncompleteSection?.chapter || chapterGroups[0]?.chapterKey;
 
   const cleanBusinessTitle = formatBriefTitle(
     workspace.title || (isBusiness ? "Untitled Business Enterprise" : "Untitled Project Workspace")
@@ -242,18 +254,49 @@ export default async function WorkspaceOverviewPage({
       : (rawInst as { name?: string })?.name) ||
     "Independent Candidate";
 
-  const sidebarWorkspaces: SidebarWorkspaceItem[] = [
-    {
-      id: workspace.id,
-      title: workspace.title ? formatBriefTitle(workspace.title) : "Untitled project",
-      typeLabel: isBusiness ? "Business Plan" : isTrade ? "Trade Fabrication" : "Research Project",
-      workspace_mode: workspace.workspace_mode,
-      status: isApproved ? "approved" : isPending ? "pending" : "draft",
-      completedSections: completedDefinedSections,
-      totalSections: totalDefinedSections,
-      progressPct: overallProgressPct,
-    },
-  ];
+  const sidebarWorkspaces: SidebarWorkspaceItem[] =
+    allStudentWorkspaces.length > 0
+      ? allStudentWorkspaces.map((ws) => {
+          const secs = ws.workspace_sections || [];
+          const totalSecs = secs.length;
+          const doneSecs = secs.filter(
+            (s) => s.current_text && s.current_text.trim().length > 30
+          ).length;
+          const pct = totalSecs > 0 ? Math.round((doneSecs / totalSecs) * 100) : 0;
+          const wsStatus: SidebarWorkspaceItem["status"] =
+            ws.status === "approved" || ws.status === "submitted"
+              ? "approved"
+              : ws.status === "proposal_pending"
+              ? "pending"
+              : "draft";
+          return {
+            id: ws.id,
+            title: ws.title ? formatBriefTitle(ws.title) : "Untitled project",
+            typeLabel:
+              ws.workspace_type === "trade_fabrication"
+                ? "Trade Fabrication"
+                : ws.workspace_type === "research_secondary"
+                ? "Research Project"
+                : "Business Plan",
+            workspace_mode: ws.workspace_mode,
+            status: wsStatus,
+            completedSections: doneSecs,
+            totalSections: totalSecs,
+            progressPct: pct,
+          };
+        })
+      : [
+          {
+            id: workspace.id,
+            title: workspace.title ? formatBriefTitle(workspace.title) : "Untitled project",
+            typeLabel: isBusiness ? "Business Plan" : isTrade ? "Trade Fabrication" : "Research Project",
+            workspace_mode: workspace.workspace_mode,
+            status: isApproved ? "approved" : isPending ? "pending" : "draft",
+            completedSections: completedDefinedSections,
+            totalSections: totalDefinedSections,
+            progressPct: overallProgressPct,
+          },
+        ];
 
   return (
     <AppShell
@@ -343,9 +386,21 @@ export default async function WorkspaceOverviewPage({
               </div>
 
               {/* Consolidated Action Toolbar */}
-              <div className="grid w-full grid-cols-2 gap-2 lg:flex lg:w-auto lg:flex-wrap lg:justify-end">
+              <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                {firstIncompleteSection && (
+                  <Link
+                    href={`/studio/${workspaceId}/write/${encodeURIComponent(firstIncompleteSection.key)}`}
+                    className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-indigo-600 px-3.5 text-xs font-medium text-white shadow-2xs transition-colors hover:bg-indigo-700"
+                  >
+                    <span>{hasPlanContent ? "Continue Writing" : "Start Writing"}</span>
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </Link>
+                )}
                 {hasPlanContent && isBusiness && (
-                  <Link href={`/studio/${workspaceId}/research`} className="inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-indigo-200 bg-indigo-50 px-2 text-xs font-semibold text-indigo-700 shadow-xs hover:bg-indigo-100 lg:w-auto lg:px-3.5">
+                  <Link
+                    href={`/studio/${workspaceId}/research`}
+                    className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                  >
                     Research Desk
                   </Link>
                 )}
@@ -364,10 +419,10 @@ export default async function WorkspaceOverviewPage({
                     ) : (
                       <Link
                         href={`/api/studio/${workspaceId}/export?format=docx`}
-                        className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition-colors"
+                        className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
                       >
-                        <Download className="h-4 w-4 text-[#092B68]" />
-                        <span>Download Word (.docx)</span>
+                        <Download className="h-3.5 w-3.5 text-indigo-600" />
+                        <span>Download .docx</span>
                       </Link>
                     )}
                   </>
@@ -376,8 +431,8 @@ export default async function WorkspaceOverviewPage({
                 {hasPlanContent && !isUnlocked && isProjectComplete && (isBusiness || isResearch || isTrade) && (
                   <>
                     {tillUnlockRequest?.status === "pending" && tillUnlockRequest.code && (
-                      <span className="inline-flex items-center gap-1 rounded-md border border-emerald-700 bg-emerald-700 px-2.5 py-1 text-[11px] font-semibold text-white">
-                        <Clock className="h-3 w-3 text-white" />
+                      <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700">
+                        <Clock className="h-3 w-3" />
                         <span>Till Pending ({tillUnlockRequest.code})</span>
                       </span>
                     )}
@@ -412,9 +467,9 @@ export default async function WorkspaceOverviewPage({
                     triggerButton={
                       <button
                         type="button"
-                        className="col-span-2 inline-flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#092B68] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#07204f] cursor-pointer lg:col-span-1 lg:w-auto"
+                        className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 cursor-pointer"
                       >
-                        <Sparkles className="h-3.5 w-3.5" />
+                        <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
                         <span>Set &amp; Build</span>
                       </button>
                     }
@@ -441,10 +496,10 @@ export default async function WorkspaceOverviewPage({
                     ) : (
                       <Link
                         href={`/studio/${workspaceId}/problem`}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#092B68] px-3.5 text-xs font-semibold text-white hover:bg-[#07204f]"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
                       >
-                        <Sparkles className="h-3.5 w-3.5" />
-                        Polish Topic
+                        <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
+                        <span>Polish Topic</span>
                       </Link>
                     )}
                   </>
@@ -460,16 +515,12 @@ export default async function WorkspaceOverviewPage({
                     )}
                     <Link
                       href={`/studio/${workspaceId}/problem`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
+                      className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
                     >
                       <span>{workspace.title ? "Edit Topic" : "Formulate Topic"}</span>
-                      <ChevronRight className="h-3 w-3 text-slate-400" />
                     </Link>
                   </>
                 )}
-
-
-
               </div>
             </div>
 
@@ -486,17 +537,17 @@ export default async function WorkspaceOverviewPage({
               </div>
             </div>
 
-            {/* Project Title (Two-Line Format) & Collapsible Concept Profile */}
+            {/* Project Title (Light Plus Jakarta Sans) & Collapsible Concept Profile */}
             <div className="space-y-2">
               <div className="space-y-0.5">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#092B68]">
+                <div className="text-[11px] font-medium text-slate-500">
                   {isBusiness
-                    ? "BUSINESS PLAN"
+                    ? "Business Plan"
                     : workspace.workspace_type === "trade_fabrication"
-                    ? "TRADE FABRICATION"
-                    : "RESEARCH PROJECT"}
+                    ? "Trade Fabrication"
+                    : "Research Project"}
                 </div>
-                <h1 className="bp-project-title text-lg sm:text-xl leading-snug" title={workspace.title || undefined}>
+                <h1 className="bp-project-title text-xl sm:text-2xl text-slate-900 leading-snug" title={workspace.title || undefined}>
                   {cleanBusinessTitle}
                 </h1>
               </div>
@@ -537,27 +588,13 @@ export default async function WorkspaceOverviewPage({
           </div>
         )}
 
-        {/* 3. Chapters & Sections (Immediately Visible) */}
+        {/* 3. Chapters & Sections */}
         <ContentCard
           title="Chapters & Sections"
           headerRight={
-            workspace.final_project_status === "approved" ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-emerald-700 text-white border border-emerald-700">
-                <CheckCircle2 className="h-3.5 w-3.5 text-white" />
-                <span>Approved & Published</span>
-              </span>
-            ) : workspace.final_project_status === "pending_review" ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-[#b45309] text-white border border-[#b45309]">
-                <Clock className="h-3.5 w-3.5 text-[#F5A000]" />
-                <span>Under Review</span>
-              </span>
-            ) : isProjectComplete && (workspace.student_id === user.id || profile?.role === "admin") ? (
-              <FinalProjectSubmissionForm workspaceId={workspaceId} isBusinessPlan={isBusiness || isResearch} defaultPrice={workspace.marketplace_price_kes} />
-            ) : (
-              <span className="text-xs font-medium text-slate-500">
-                {totalDefinedSections - completedDefinedSections} section(s) remaining
-              </span>
-            )
+            <span className="font-mono text-xs text-slate-500 tabular-nums">
+              {completedDefinedSections}/{totalDefinedSections} complete
+            </span>
           }
         >
           <div className="space-y-3">
@@ -615,34 +652,30 @@ export default async function WorkspaceOverviewPage({
                                   </span>
                                 )}
                                 {sectionThreads.length > 0 && (
-                                  <span className={`rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${openComments ? "border-[#b45309] bg-[#b45309] text-white" : "border-emerald-700 bg-emerald-700 text-white"}`}>
-                                    {openComments ? `${openComments} comment${openComments === 1 ? "" : "s"} open` : `${sectionThreads.length} resolved`}
+                                  <span className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${openComments ? "border-amber-200 bg-amber-50 text-amber-800" : "border-emerald-200 bg-emerald-50 text-emerald-700"}`}>
+                                    {openComments ? `${openComments} open` : `${sectionThreads.length} resolved`}
                                   </span>
                                 )}
                               </div>
                             </div>
 
                             <div className="flex items-center gap-3 shrink-0">
-                              <span className="text-[11px] font-mono text-slate-500">
+                              <span className="text-[11px] font-mono text-slate-400 tabular-nums">
                                 {wordCount}w
                               </span>
                               <Link
                                 href={`/studio/${workspaceId}/write/${encodeURIComponent(def.key)}`}
-                                className={`inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
-                                  !isUnlocked && s?.current_text
-                                    ? "bg-[#F5A000] hover:bg-amber-400 text-[#092B68]"
-                                    : "bg-[#092B68] hover:bg-[#07204f] text-white"
-                                }`}
+                                className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/50 hover:text-indigo-700 transition-colors"
                               >
                                 {!isUnlocked && s?.current_text ? (
                                   <>
-                                    <Lock className="h-3 w-3" />
+                                    <Lock className="h-3 w-3 text-amber-600" />
                                     <span>Preview</span>
                                   </>
                                 ) : (
                                   <>
                                     <span>{s?.current_text ? "Edit" : "Write"}</span>
-                                    <ChevronRight className="h-3 w-3" />
+                                    <ChevronRight className="h-3 w-3 text-slate-400" />
                                   </>
                                 )}
                               </Link>
@@ -657,36 +690,39 @@ export default async function WorkspaceOverviewPage({
             </div>
         </ContentCard>
 
-        {/* 4. Final Project Approval Card */}
+        {/* 4. Final Review */}
         {(workspace.student_id === user.id || profile?.role === "admin") && (isProjectComplete || workspace.final_project_status !== "not_submitted" || isResearch || isTrade) && (
-          <ContentCard title="Final Project Approval" icon={CheckCircle2}>
+          <ContentCard title="Final Review" icon={CheckCircle2}>
             {workspace.final_project_status === "approved" ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 border-l-4 border-l-emerald-700 bg-white p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 border-l-4 border-l-emerald-600 bg-white p-4">
                 <div>
-                  <p className="text-sm font-semibold text-emerald-800">Final approval recorded</p>
-                  {(isBusiness || isResearch || isTrade) && marketplaceListing && <p className="mt-1 text-xs text-slate-700">Marketplace listing: {marketplaceListing.status.replaceAll("_", " ")} · KES {Number(marketplaceListing.price_kes).toLocaleString()}</p>}
-                  {(isBusiness || isResearch || isTrade) && !marketplaceListing && <p className="mt-1 text-xs text-slate-700">Marketplace listing is being prepared for admin review.</p>}
+                  <p className="text-sm font-medium text-emerald-800">Approved</p>
+                  {(isBusiness || isResearch || isTrade) && marketplaceListing && <p className="mt-0.5 text-xs text-slate-600">Listing: {marketplaceListing.status.replaceAll("_", " ")} · KES {Number(marketplaceListing.price_kes).toLocaleString()}</p>}
                 </div>
-                {marketplaceListing?.status === "published" && <Link href={`/projects/${marketplaceListing.id}`} className="text-xs font-semibold text-[#092B68] hover:underline">View on marketplace</Link>}
+                {marketplaceListing?.status === "published" && <Link href={`/projects/${marketplaceListing.id}`} className="text-xs font-medium text-indigo-700 hover:underline">View listing</Link>}
               </div>
             ) : workspace.final_project_status === "pending_review" ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 border-l-4 border-l-[#F5A000] bg-white p-3 text-xs text-slate-800">
-                <span>Completed project submitted. Waiting for final supervisor review.</span>
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 border-l-4 border-l-amber-400 bg-white p-3 text-xs text-slate-800">
+                <span>Submitted · Awaiting review</span>
                 {(profile?.role === "admin" || profile?.role === "supervisor") && (
-                  <Link href={`/supervisor/${workspaceId}`} className="font-semibold text-[#092B68] hover:underline">
-                    Open Supervisor Review →
+                  <Link href={`/supervisor/${workspaceId}`} className="font-medium text-indigo-700 hover:underline">
+                    Open Review →
                   </Link>
                 )}
               </div>
             ) : (
-              <div className="space-y-3">
-                {workspace.final_project_status === "changes_requested" && latestReview?.review_stage === "final_project" && (
-                  <div className="rounded-lg border border-slate-200 border-l-4 border-l-rose-700 bg-white p-3 text-xs text-slate-800">
-                    <p className="font-semibold text-rose-800">Final changes requested</p>
-                    <p className="mt-1">{latestReview.comment}</p>
-                  </div>
-                )}
-                <p className="text-xs text-slate-700">{isProjectComplete ? "Your completed project is ready for a separate final supervisor review." : `${incompleteProjectSections} section(s) still need content before final review.`}</p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-2">
+                  {workspace.final_project_status === "changes_requested" && latestReview?.review_stage === "final_project" && (
+                    <div className="rounded-lg border border-slate-200 border-l-4 border-l-rose-700 bg-white p-3 text-xs text-slate-800">
+                      <p className="font-medium text-rose-800">Revisions requested</p>
+                      <p className="mt-1">{latestReview.comment}</p>
+                    </div>
+                  )}
+                  <p className="text-xs text-slate-600">
+                    {isProjectComplete ? "Ready for final review" : `${incompleteProjectSections} section(s) remaining`}
+                  </p>
+                </div>
                 {isProjectComplete && (
                   <FinalProjectSubmissionForm
                     workspaceId={workspaceId}

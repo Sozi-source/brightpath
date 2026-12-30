@@ -38,7 +38,7 @@ export function UnlockExportModal({ workspaceId, businessTitle, amountKes = 350 
         className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-amber-500 px-3.5 text-xs font-semibold text-slate-950 shadow-xs transition-colors hover:bg-amber-600 cursor-pointer"
       >
         <Lock className="h-3.5 w-3.5" />
-        <span>Unlock Word Document · KES {amountKes.toLocaleString("en-KE")}</span>
+        <span>Unlock .docx · KES {amountKes.toLocaleString("en-KE")}</span>
       </button>
 
       {isOpen && (
