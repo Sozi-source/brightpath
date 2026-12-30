@@ -1,5 +1,6 @@
 "use client";
 
+import { type ReactNode } from "react";
 import { FileText } from "lucide-react";
 
 interface CoverTheme {
@@ -276,6 +277,7 @@ export function MarketplaceCoverArtwork({
   typeLabel,
   discountPct = 0,
   colorIndex = 0,
+  customMedia,
 }: {
   title: string;
   materialType?: string | null;
@@ -284,18 +286,23 @@ export function MarketplaceCoverArtwork({
   typeLabel: string;
   discountPct?: number;
   colorIndex?: number;
+  customMedia?: ReactNode;
 }) {
   const theme = resolveTheme(materialType, colorIndex);
   const motif = resolveMotif(materialType, title, category);
 
   return (
     <div
-      style={{
-        background: `linear-gradient(135deg, ${theme.bgFrom} 0%, ${theme.bgTo} 100%)`,
-      }}
-      className="relative aspect-[16/9] w-full overflow-clip rounded-lg border border-slate-200/70"
+      style={
+        customMedia
+          ? undefined
+          : {
+              background: `linear-gradient(135deg, ${theme.bgFrom} 0%, ${theme.bgTo} 100%)`,
+            }
+      }
+      className="relative aspect-[16/9] w-full overflow-clip rounded-lg border border-slate-200/70 bg-slate-100"
     >
-      <CoverVectorGraphic motif={motif} theme={theme} fileExt={fileExt} />
+      {customMedia ?? <CoverVectorGraphic motif={motif} theme={theme} fileExt={fileExt} />}
 
       {/* Top-left resource type badge */}
       <span

@@ -518,6 +518,7 @@ export function ProjectsCatalogClient({
                           viewerHasAccount={viewerHasAccount}
                           rating={ratingByProject.get(project.id)}
                           colorIndex={colorOffset + index}
+                          prioritizeImage={shelfIdx === 0 && index < 2}
                           className="w-full min-w-0"
                         />
                       ))}
@@ -561,6 +562,7 @@ export function ProjectsCatalogClient({
                   viewerHasAccount={viewerHasAccount}
                   rating={ratingByProject.get(project.id)}
                   colorIndex={index}
+                  prioritizeImage={index < 2}
                   className="w-full min-w-0"
                 />
               ))}

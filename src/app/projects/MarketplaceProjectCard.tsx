@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Eye, Star } from "lucide-react";
+import { BookOpen, CheckCircle2, Eye, FileText, Star } from "lucide-react";
 import type { Project } from "@/types/database";
 import { formatBriefTitle, getMaterialTypeLabel } from "@/lib/marketplace";
 import { BuyButton } from "@/components/BuyButton";
@@ -37,6 +38,7 @@ export function MarketplaceProjectCard({
   viewerHasAccount,
   rating,
   colorIndex = 0,
+  prioritizeImage = false,
   className = "w-full min-w-0",
 }: {
   project: Project;
@@ -44,8 +46,11 @@ export function MarketplaceProjectCard({
   viewerHasAccount?: boolean;
   rating?: { rating_average: number; review_count: number };
   colorIndex?: number;
+  prioritizeImage?: boolean;
   className?: string;
 }) {
+  const [thumbFailed, setThumbFailed] = useState(false);
+
   const cardTitle = formatBriefTitle(project.title);
   const typeLabel = getMaterialTypeLabel(project.material_type);
   const isOwner = viewerId === project.trainer_id;
@@ -58,6 +63,12 @@ export function MarketplaceProjectCard({
       project.material_type
     ) && Boolean(project.file_path?.startsWith("workspace-export:"));
   const hasPreview = Boolean(project.preview_path || hasGeneratedPreview);
+  const showThumbImg = Boolean(project.thumbnail_path) && !thumbFailed;
+
+  const pageCount =
+    project.page_count != null && Number(project.page_count) > 0
+      ? Number(project.page_count)
+      : null;
 
   const reviewCount = Number(rating?.review_count || 0);
   const ratingAvg = Number(rating?.rating_average || 0);
@@ -79,7 +90,7 @@ export function MarketplaceProjectCard({
     <article
       className={`@container group flex h-full flex-col overflow-clip rounded-xl border border-slate-200/90 bg-white p-2.5 @[210px]:p-3.5 shadow-xs hover:border-indigo-300 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ${className}`}
     >
-      {/* Media: Bright pastel-tinted editorial cover artwork with corner pills */}
+      {/* Media: Generated product thumbnail (thumbnail_path) or pastel vector fallback */}
       <Link
         href={`/projects/${project.id}`}
         title={project.title}
@@ -93,6 +104,22 @@ export function MarketplaceProjectCard({
           typeLabel={typeLabel}
           discountPct={discountPct}
           colorIndex={colorIndex}
+          customMedia={
+            showThumbImg ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={`/api/projects/${project.id}/thumbnail`}
+                alt={cardTitle}
+                width={960}
+                height={540}
+                loading={prioritizeImage ? "eager" : "lazy"}
+                fetchPriority={prioritizeImage ? "high" : undefined}
+                decoding="async"
+                onError={() => setThumbFailed(true)}
+                className="block h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+              />
+            ) : undefined
+          }
         />
       </Link>
 
@@ -112,8 +139,23 @@ export function MarketplaceProjectCard({
         </p>
       </header>
 
+      {/* Optional Format + Page Count row */}
+      {pageCount && (
+        <div className="mt-2.5 flex items-center gap-2 text-[11px] text-slate-600 tabular-nums">
+          <span className="inline-flex items-center gap-1 font-medium">
+            <FileText className="h-3 w-3 text-slate-400" aria-hidden="true" />
+            {fileExt}
+          </span>
+          <span className="text-slate-300" aria-hidden="true">|</span>
+          <span className="inline-flex items-center gap-1 font-medium">
+            <BookOpen className="h-3 w-3 text-slate-400" aria-hidden="true" />
+            {pageCount} Pages
+          </span>
+        </div>
+      )}
+
       {/* Meta + Single-Line Price Row */}
-      <div className="mt-auto flex items-baseline justify-between gap-2 pt-3">
+      <div className={`mt-auto flex items-baseline justify-between gap-2 ${pageCount ? "pt-1.5" : "pt-3"}`}>
         {reviewCount > 0 && ratingAvg > 0 ? (
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-800 tabular-nums">
             <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" aria-hidden="true" />

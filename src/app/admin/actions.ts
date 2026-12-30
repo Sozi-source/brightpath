@@ -252,10 +252,10 @@ export async function adminUpdateMarketplaceProduct(formData: FormData) {
     throw new Error("Invalid publication status.");
   }
 
-  // Fetch current project to verify and get existing file/cover paths
+  // Fetch current project to verify and get existing file/cover/thumbnail paths
   const { data: currentProject, error: fetchErr } = await supabase
     .from("projects")
-    .select("id, file_path, cover_path, preview_path, status")
+    .select("*")
     .eq("id", projectId)
     .single();
 
@@ -340,6 +340,51 @@ export async function adminUpdateMarketplaceProduct(formData: FormData) {
     updatedCoverPath = storagePath;
   }
 
+  let updatedThumbnailPath: string | null | undefined = undefined;
+  const removeThumbnail = formData.get("removeThumbnail")?.toString() === "true";
+  const thumbnailFile = formData.get("thumbnailFile");
+
+  if (removeThumbnail) {
+    if (currentProject.thumbnail_path) {
+      await adminClient.storage.from("project-files").remove([currentProject.thumbnail_path]);
+    }
+    updatedThumbnailPath = null;
+  } else if (isFile(thumbnailFile)) {
+    if (thumbnailFile.size > 5 * 1024 * 1024) {
+      throw new Error("Thumbnail image must be 5 MB or smaller.");
+    }
+    const ext = thumbnailFile.name.split(".").pop()?.toLowerCase() || "png";
+    if (!["jpg", "jpeg", "png", "webp"].includes(ext)) {
+      throw new Error("Thumbnail image must be a JPG, PNG, or WebP file.");
+    }
+
+    const thumbPath = `marketplace/thumbnails/${projectId}/${Date.now()}.${ext}`;
+    const thumbBuffer = Buffer.from(await thumbnailFile.arrayBuffer());
+    const { error: thumbErr } = await adminClient.storage.from("project-files").upload(thumbPath, thumbBuffer, {
+      contentType: thumbnailFile.type || "image/png",
+      upsert: true,
+    });
+    if (thumbErr) {
+      throw new Error(thumbErr.message || "Failed to upload thumbnail image.");
+    }
+    if (currentProject.thumbnail_path && currentProject.thumbnail_path !== thumbPath) {
+      await adminClient.storage.from("project-files").remove([currentProject.thumbnail_path]);
+    }
+    updatedThumbnailPath = thumbPath;
+  }
+
+  const rawPageCount = formData.get("pageCount")?.toString().trim() || "";
+  let updatedPageCount: number | null | undefined = undefined;
+  if (rawPageCount !== "") {
+    const parsedPages = Number.parseInt(rawPageCount, 10);
+    if (!Number.isFinite(parsedPages) || parsedPages < 1 || parsedPages > 5000) {
+      throw new Error("Page count must be between 1 and 5,000.");
+    }
+    updatedPageCount = parsedPages;
+  } else if (currentProject.page_count != null) {
+    updatedPageCount = null;
+  }
+
   let updatedPreviewPath: string | null | undefined = undefined;
   const removePreview = formData.get("removePreview")?.toString() === "true";
   const previewFile = formData.get("previewFile");
@@ -388,6 +433,12 @@ export async function adminUpdateMarketplaceProduct(formData: FormData) {
   if (updatedCoverPath !== undefined) {
     updatePayload.cover_path = updatedCoverPath;
   }
+  if (updatedThumbnailPath !== undefined) {
+    updatePayload.thumbnail_path = updatedThumbnailPath;
+  }
+  if (updatedPageCount !== undefined) {
+    updatePayload.page_count = updatedPageCount;
+  }
   if (updatedPreviewPath !== undefined) {
     updatePayload.preview_path = updatedPreviewPath;
   }
@@ -432,7 +483,7 @@ export async function adminDeleteMarketplaceProduct(formData: FormData) {
 
   const { data: project } = await supabase
     .from("projects")
-    .select("file_path, preview_path, cover_path")
+    .select("*")
     .eq("id", projectId)
     .maybeSingle();
 
@@ -448,6 +499,7 @@ export async function adminDeleteMarketplaceProduct(formData: FormData) {
   // Clean up storage files if not workspace-export
   const pathsToRemove: string[] = [];
   if (project.cover_path) pathsToRemove.push(project.cover_path);
+  if (project.thumbnail_path) pathsToRemove.push(project.thumbnail_path);
   if (project.file_path && !project.file_path.startsWith("workspace-export:")) {
     pathsToRemove.push(project.file_path);
   }
@@ -1089,11 +1141,18 @@ function getExt(fileName: string): string {
   return parts.length > 1 ? parts.pop() || "" : "";
 }
 
-function buildMaterialPaths(materialId: string, fileExt: string, coverExt?: string | null, hasPreview?: boolean) {
+function buildMaterialPaths(
+  materialId: string,
+  fileExt: string,
+  coverExt?: string | null,
+  hasPreview?: boolean,
+  thumbnailExt?: string | null
+) {
   return {
     filePath: `marketplace/materials/${materialId}/${materialId}.${fileExt}`,
     previewPath: hasPreview ? `marketplace/previews/${materialId}/sample.pdf` : null,
     coverPath: coverExt ? `marketplace/covers/${materialId}/cover.${coverExt}` : null,
+    thumbnailPath: thumbnailExt ? `marketplace/thumbnails/${materialId}/thumb.${thumbnailExt}` : null,
   };
 }
 
@@ -1107,6 +1166,8 @@ export type PrepareMaterialUploadResult =
       previewToken: string | null;
       coverPath: string | null;
       coverToken: string | null;
+      thumbnailPath: string | null;
+      thumbnailToken: string | null;
     }
   | { success: false; error: string };
 
@@ -1122,6 +1183,8 @@ export async function prepareMarketplaceMaterialUploadAction(input: {
   previewSizeBytes?: number | null;
   coverFileName?: string | null;
   coverSizeBytes?: number | null;
+  thumbnailFileName?: string | null;
+  thumbnailSizeBytes?: number | null;
 }): Promise<PrepareMaterialUploadResult> {
   try {
     await verifyAdmin();
@@ -1163,8 +1226,20 @@ export async function prepareMarketplaceMaterialUploadAction(input: {
       coverExt = ext;
     }
 
+    let thumbnailExt: string | null = null;
+    if (input.thumbnailFileName) {
+      const ext = getExt(input.thumbnailFileName);
+      if (!ALLOWED_COVER_EXTS.has(ext)) {
+        return { success: false, error: "Thumbnail must be JPG, PNG, or WebP." };
+      }
+      if (!input.thumbnailSizeBytes || input.thumbnailSizeBytes <= 0 || input.thumbnailSizeBytes > MAX_COVER_BYTES) {
+        return { success: false, error: "Thumbnail image must be 5 MB or smaller." };
+      }
+      thumbnailExt = ext;
+    }
+
     const materialId = crypto.randomUUID();
-    const paths = buildMaterialPaths(materialId, fileExt, coverExt, hasPreview);
+    const paths = buildMaterialPaths(materialId, fileExt, coverExt, hasPreview, thumbnailExt);
     const adminClient = createAdminClient();
     const bucket = adminClient.storage.from("project-files");
 
@@ -1191,6 +1266,15 @@ export async function prepareMarketplaceMaterialUploadAction(input: {
       coverToken = covSigned.data.token;
     }
 
+    let thumbnailToken: string | null = null;
+    if (paths.thumbnailPath) {
+      const thumbSigned = await bucket.createSignedUploadUrl(paths.thumbnailPath, { upsert: false });
+      if (thumbSigned.error || !thumbSigned.data?.token) {
+        return { success: false, error: thumbSigned.error?.message || "Could not prepare thumbnail upload." };
+      }
+      thumbnailToken = thumbSigned.data.token;
+    }
+
     return {
       success: true,
       materialId,
@@ -1200,6 +1284,8 @@ export async function prepareMarketplaceMaterialUploadAction(input: {
       previewToken,
       coverPath: paths.coverPath,
       coverToken,
+      thumbnailPath: paths.thumbnailPath,
+      thumbnailToken,
     };
   } catch (err) {
     return {
@@ -1214,6 +1300,8 @@ export async function finalizeMarketplaceMaterialUploadAction(input: {
   fileName: string;
   hasPreview?: boolean;
   coverFileName?: string | null;
+  thumbnailFileName?: string | null;
+  pageCount?: number | null;
   title: string;
   description?: string;
   category: string;
@@ -1273,10 +1361,25 @@ export async function finalizeMarketplaceMaterialUploadAction(input: {
       return { success: false, error: "Cover must be JPG, PNG, or WebP." };
     }
 
-    const paths = buildMaterialPaths(input.materialId, fileExt, coverExt, Boolean(input.hasPreview));
+    const thumbnailExt = input.thumbnailFileName ? getExt(input.thumbnailFileName) : null;
+    if (thumbnailExt && !ALLOWED_COVER_EXTS.has(thumbnailExt)) {
+      return { success: false, error: "Thumbnail must be JPG, PNG, or WebP." };
+    }
+
+    let pageCount: number | null = null;
+    if (input.pageCount != null && Number.isFinite(input.pageCount)) {
+      const rounded = Math.round(input.pageCount);
+      if (rounded < 1 || rounded > 5000) {
+        return { success: false, error: "Page count must be between 1 and 5,000." };
+      }
+      pageCount = rounded;
+    }
+
+    const paths = buildMaterialPaths(input.materialId, fileExt, coverExt, Boolean(input.hasPreview), thumbnailExt);
     cleanupPaths.push(paths.filePath);
     if (paths.previewPath) cleanupPaths.push(paths.previewPath);
     if (paths.coverPath) cleanupPaths.push(paths.coverPath);
+    if (paths.thumbnailPath) cleanupPaths.push(paths.thumbnailPath);
 
     const bucket = adminClient.storage.from("project-files");
     const { data: fileInfo, error: fileInfoErr } = await bucket.info(paths.filePath);
@@ -1301,22 +1404,34 @@ export async function finalizeMarketplaceMaterialUploadAction(input: {
       }
     }
 
+    if (paths.thumbnailPath) {
+      const { data: thumbInfo } = await bucket.info(paths.thumbnailPath);
+      if (!thumbInfo || Number(thumbInfo.size || 0) <= 0 || Number(thumbInfo.size || 0) > MAX_COVER_BYTES) {
+        await bucket.remove(cleanupPaths);
+        return { success: false, error: "Uploaded thumbnail image could not be verified." };
+      }
+    }
+
+    const insertRecord: Record<string, unknown> = {
+      id: input.materialId,
+      trainer_id: user.id,
+      title,
+      description,
+      category,
+      material_type: input.materialType,
+      price_kes: Math.round(priceKes),
+      original_price_kes: originalPriceKes,
+      file_path: paths.filePath,
+      preview_path: paths.previewPath,
+      cover_path: paths.coverPath,
+      status: input.status as ContentStatus,
+    };
+    if (paths.thumbnailPath) insertRecord.thumbnail_path = paths.thumbnailPath;
+    if (pageCount != null) insertRecord.page_count = pageCount;
+
     const { data: created, error: insertErr } = await adminClient
       .from("projects")
-      .insert({
-        id: input.materialId,
-        trainer_id: user.id,
-        title,
-        description,
-        category,
-        material_type: input.materialType,
-        price_kes: Math.round(priceKes),
-        original_price_kes: originalPriceKes,
-        file_path: paths.filePath,
-        preview_path: paths.previewPath,
-        cover_path: paths.coverPath,
-        status: input.status as ContentStatus,
-      })
+      .insert(insertRecord)
       .select("id, title, status")
       .single();
 

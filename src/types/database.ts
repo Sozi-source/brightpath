@@ -64,6 +64,8 @@ export interface Project {
   category: string | null;
   material_type: MarketplaceMaterialType;
   cover_path: string | null;
+  thumbnail_path?: string | null;
+  page_count?: number | null;
   price_kes: number;
   original_price_kes?: number | null;
   file_path: string;

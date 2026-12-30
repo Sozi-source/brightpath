@@ -55,6 +55,8 @@ export function AdminMaterialUploadForm() {
   const [mainFile, setMainFile] = useState<File | null>(null);
   const [previewFile, setPreviewFile] = useState<File | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
+  const [pageCount, setPageCount] = useState("");
 
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState<string | null>(null);
@@ -69,6 +71,8 @@ export function AdminMaterialUploadForm() {
     setMainFile(null);
     setPreviewFile(null);
     setCoverFile(null);
+    setThumbnailFile(null);
+    setPageCount("");
     formRef.current?.reset();
   }
 
@@ -106,6 +110,14 @@ export function AdminMaterialUploadForm() {
       setError("Cover image must be 5 MB or smaller.");
       return;
     }
+    if (thumbnailFile && !ALLOWED_COVER_TYPES.has(thumbnailFile.type)) {
+      setError("Thumbnail image must be JPG, PNG, or WebP.");
+      return;
+    }
+    if (thumbnailFile && thumbnailFile.size > 5 * 1024 * 1024) {
+      setError("Thumbnail image must be 5 MB or smaller.");
+      return;
+    }
 
     const parsedPrice = parseFloat(priceKes || "0");
     if (!Number.isFinite(parsedPrice) || parsedPrice < 0 || parsedPrice > 1_000_000) {
@@ -113,6 +125,7 @@ export function AdminMaterialUploadForm() {
       return;
     }
     const parsedOriginal = originalPriceKes.trim() ? parseFloat(originalPriceKes) : null;
+    const parsedPages = pageCount.trim() ? Number.parseInt(pageCount.trim(), 10) : null;
 
     setBusy(true);
     setPhase("Preparing upload...");
@@ -126,6 +139,8 @@ export function AdminMaterialUploadForm() {
         previewSizeBytes: previewFile?.size || null,
         coverFileName: coverFile?.name || null,
         coverSizeBytes: coverFile?.size || null,
+        thumbnailFileName: thumbnailFile?.name || null,
+        thumbnailSizeBytes: thumbnailFile?.size || null,
       });
       if (!prepared.success) {
         setError(prepared.error);
@@ -179,12 +194,28 @@ export function AdminMaterialUploadForm() {
         }
       }
 
+      if (thumbnailFile && prepared.thumbnailPath && prepared.thumbnailToken) {
+        setPhase("Uploading thumbnail...");
+        const thumbUpload = await bucket.uploadToSignedUrl(
+          prepared.thumbnailPath,
+          prepared.thumbnailToken,
+          thumbnailFile,
+          { contentType: thumbnailFile.type || "image/png" }
+        );
+        if (thumbUpload.error) {
+          setError(thumbUpload.error.message || "Could not upload thumbnail image.");
+          return;
+        }
+      }
+
       setPhase("Saving listing...");
       const finalized = await finalizeMarketplaceMaterialUploadAction({
         materialId: prepared.materialId,
         fileName: mainFile.name,
         hasPreview: Boolean(previewFile),
         coverFileName: coverFile?.name || null,
+        thumbnailFileName: thumbnailFile?.name || null,
+        pageCount: parsedPages,
         title: title.trim() || mainFile.name.replace(/\.(pdf|docx|pptx)$/i, ""),
         description,
         category,
@@ -290,7 +321,7 @@ export function AdminMaterialUploadForm() {
         />
       </label>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-4">
         <label className="block text-xs font-semibold text-slate-700">
           Price (KES)
           <input
@@ -313,6 +344,20 @@ export function AdminMaterialUploadForm() {
             step="1"
             value={originalPriceKes}
             onChange={(e) => setOriginalPriceKes(e.target.value)}
+            placeholder="Optional"
+            className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 font-mono text-xs font-normal text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+          />
+        </label>
+
+        <label className="block text-xs font-semibold text-slate-700">
+          Pages
+          <input
+            type="number"
+            min="1"
+            max="5000"
+            step="1"
+            value={pageCount}
+            onChange={(e) => setPageCount(e.target.value)}
             placeholder="Optional"
             className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 font-mono text-xs font-normal text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-100"
           />
@@ -344,7 +389,7 @@ export function AdminMaterialUploadForm() {
         />
       </label>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <label className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs font-semibold text-slate-800">
           <span className="flex items-center gap-2">
             <span className="rounded-lg bg-blue-50 p-1.5 text-blue-700">
@@ -408,6 +453,26 @@ export function AdminMaterialUploadForm() {
           {coverFile && (
             <span className="truncate text-[11px] font-normal text-slate-500">
               {coverFile.name} · {(coverFile.size / 1024 / 1024).toFixed(1)} MB
+            </span>
+          )}
+        </label>
+
+        <label className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs font-semibold text-slate-800">
+          <span className="flex items-center gap-2">
+            <span className="rounded-lg bg-emerald-50 p-1.5 text-emerald-700">
+              <ImageIcon className="h-4 w-4" />
+            </span>
+            Card Thumbnail (16:9)
+          </span>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(e) => setThumbnailFile(e.target.files?.[0] || null)}
+            className="block w-full text-[11px] font-normal text-slate-600 file:mr-2.5 file:rounded-md file:border-0 file:bg-white file:px-2.5 file:py-1 file:text-[11px] file:font-semibold file:text-slate-700 file:shadow-xs"
+          />
+          {thumbnailFile && (
+            <span className="truncate text-[11px] font-normal text-slate-500">
+              {thumbnailFile.name} · {(thumbnailFile.size / 1024 / 1024).toFixed(1)} MB
             </span>
           )}
         </label>
