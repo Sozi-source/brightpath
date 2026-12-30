@@ -9,6 +9,7 @@ import {
 } from "@/lib/studio/businessPlanPreliminaries";
 import { createBusinessPlanDocx } from "@/lib/studio/businessPlanDocx";
 import { getWorkspaceExportFeeKes, hasPaidWorkspaceAccess } from "@/lib/paystack";
+import { hasActiveStudentPass } from "@/lib/studentPass";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function GET(_request: NextRequest, context: RouteContext<"/api/studio/[workspaceId]/export">) {
@@ -47,10 +48,12 @@ export async function GET(_request: NextRequest, context: RouteContext<"/api/stu
 
   const productionExportFeeKes = await getWorkspaceExportFeeKes();
 
-  // Enforce the one-time production document gate. Admins remain exempt.
+  // Enforce the one-time production document gate or active pass. Admins remain exempt.
+  const hasPass = await hasActiveStudentPass(user.id);
   const isUnlocked = Boolean(
     profile?.role === "admin" ||
     hasPaidWorkspaceAccess(workspace) ||
+    hasPass ||
     (workspace as unknown as { is_unlocked?: boolean })?.is_unlocked === true
   );
 

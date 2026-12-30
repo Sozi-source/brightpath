@@ -56,6 +56,9 @@ export async function updatePlatformAccessSettings(formData: FormData) {
   const { supabase } = await verifyAdmin();
   const commissionPercent = Number(formData.get("commissionPercent"));
   const productionExportFee = Number(formData.get("productionExportFee"));
+  const productionPass7dFee = Number(formData.get("productionPass7dFee"));
+  const productionPass30dFee = Number(formData.get("productionPass30dFee"));
+  const productionPass90dFee = Number(formData.get("productionPass90dFee"));
 
   if (![commissionPercent, productionExportFee].every(Number.isFinite)) {
     throw new Error("Enter valid numeric settings.");
@@ -67,10 +70,21 @@ export async function updatePlatformAccessSettings(formData: FormData) {
     throw new Error("The production document fee must be between KES 1 and KES 1,000,000.");
   }
 
-  const { error } = await supabase.from("platform_settings").update({
+  const updatePayload: Record<string, number> = {
     commission_percent: commissionPercent,
     production_export_kes: Math.round(productionExportFee),
-  }).eq("id", 1);
+  };
+  if (Number.isFinite(productionPass7dFee) && productionPass7dFee > 0) {
+    updatePayload.production_pass_7d_kes = Math.round(productionPass7dFee);
+  }
+  if (Number.isFinite(productionPass30dFee) && productionPass30dFee > 0) {
+    updatePayload.production_pass_30d_kes = Math.round(productionPass30dFee);
+  }
+  if (Number.isFinite(productionPass90dFee) && productionPass90dFee > 0) {
+    updatePayload.production_pass_90d_kes = Math.round(productionPass90dFee);
+  }
+
+  const { error } = await supabase.from("platform_settings").update(updatePayload).eq("id", 1);
   if (error) throw error;
   revalidatePath("/admin/control");
   revalidatePath("/studio");

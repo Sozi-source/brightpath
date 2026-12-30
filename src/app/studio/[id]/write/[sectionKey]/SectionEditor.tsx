@@ -16,6 +16,7 @@ import {
   Loader2,
 } from "lucide-react";
 import type { SectionPolishResult, SectionQuestionGuide } from "@/lib/studio/aiEngine";
+import type { PolishQuotaStatus } from "@/lib/studio/polishQuota";
 import type { NotebookLmPromptItem } from "@/lib/studio/notebookLmHelper";
 import type { LibraryEvidenceItem } from "@/lib/studio/researchLibraryRetrieval";
 import { UnlockExportModal } from "../../UnlockExportModal";
@@ -47,7 +48,9 @@ interface SectionEditorProps {
   phase: "proposal" | "project";
   isLocked: boolean;
   isExportUnlocked?: boolean;
+  isContentRedacted?: boolean;
   lockedWordCount?: number;
+  polishQuota?: PolishQuotaStatus;
   currentText: string;
   reviewThreads: SectionReviewThread[];
   currentSectionUpdatedAt: string;
@@ -78,7 +81,9 @@ export function SectionEditor({
   minWords = 30,
   isLocked,
   isExportUnlocked = true,
+  isContentRedacted: isContentRedactedProp,
   lockedWordCount,
+  polishQuota,
   currentText: initialText,
   reviewThreads,
   currentSectionUpdatedAt,
@@ -106,6 +111,9 @@ export function SectionEditor({
   const [, setShowCopyWarning] = useState(false);
   const [isPolishing, startPolishing] = useTransition();
   const [polishResult, setPolishResult] = useState<SectionPolishResult | null>(null);
+  const [polishRemaining, setPolishRemaining] = useState<number>(
+    polishQuota?.remaining ?? 0
+  );
 
   useEffect(() => {
     if (isExportUnlocked === false) {
@@ -120,12 +128,14 @@ export function SectionEditor({
   }, [isExportUnlocked]);
 
   const isContentRedacted =
-    isExportUnlocked === false && typeof lockedWordCount === "number" && lockedWordCount > 0;
+    typeof isContentRedactedProp === "boolean"
+      ? isContentRedactedProp
+      : isExportUnlocked === false && typeof lockedWordCount === "number" && lockedWordCount > 0;
   const isEditable = !isLocked && !isContentRedacted;
   const isDirty = text !== savedBaseline;
 
   const wordsCount = isContentRedacted
-    ? lockedWordCount
+    ? (lockedWordCount ?? 0)
     : text.trim()
       ? text.trim().split(/\s+/).length
       : 0;
@@ -171,7 +181,17 @@ export function SectionEditor({
 
   const handlePolish = () => {
     if (!polishAction || !isEditable || !text.trim()) return;
+    if (polishQuota && !polishQuota.isUnlimited && polishRemaining <= 0) {
+      setSaveStatus("error");
+      setErrorMessage(
+        polishQuota.tier === "sandbox"
+          ? "Free AI Polish limit reached (5/5). Unlock Production or refer a classmate (+15 polishes)."
+          : "AI Polish quota reached for this plan."
+      );
+      return;
+    }
     setErrorMessage("");
+    setSaveStatus("idle");
     setPolishResult(null);
     startPolishing(async () => {
       try {
@@ -179,8 +199,15 @@ export function SectionEditor({
         formData.append("workspaceId", workspaceId);
         formData.append("sectionKey", sectionKey);
         formData.append("draftText", text);
-        setPolishResult(await polishAction(formData));
+        const res = await polishAction(formData);
+        setPolishResult(res);
+        if (typeof res.quotaRemaining === "number") {
+          setPolishRemaining(res.quotaRemaining);
+        } else if (polishQuota && !polishQuota.isUnlimited) {
+          setPolishRemaining((prev) => Math.max(0, prev - 1));
+        }
       } catch (error) {
+        setSaveStatus("error");
         setErrorMessage(error instanceof Error ? error.message : "Could not polish this draft.");
       }
     });
@@ -343,7 +370,12 @@ export function SectionEditor({
                     <button
                       type="button"
                       onClick={handlePolish}
-                      disabled={isPolishing || !isEditable || !text.trim()}
+                      disabled={
+                        isPolishing ||
+                        !isEditable ||
+                        !text.trim() ||
+                        (Boolean(polishQuota) && !polishQuota?.isUnlimited && polishRemaining <= 0)
+                      }
                       className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 text-xs font-medium text-amber-900 hover:bg-amber-100 transition-colors cursor-pointer disabled:opacity-45"
                     >
                       {isPolishing ? (
@@ -351,7 +383,13 @@ export function SectionEditor({
                       ) : (
                         <Sparkles className="h-3.5 w-3.5 text-amber-600" />
                       )}
-                      <span>{isPolishing ? "Polishing..." : "Polish Draft"}</span>
+                      <span>
+                        {isPolishing
+                          ? "Polishing..."
+                          : polishQuota && !polishQuota.isUnlimited
+                            ? `Polish Draft (${polishRemaining} left)`
+                            : "Polish Draft"}
+                      </span>
                     </button>
                   )}
 

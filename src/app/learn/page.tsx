@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import type { UserProfile } from "@/types/database";
 import { formatBriefTitle } from "@/lib/marketplace";
+import { getReferralDashboardSummary } from "@/lib/referrals";
+import { ReferralInviteCard } from "@/components/referrals/ReferralInviteCard";
 
 const resourceCards = [
   { title: "Business plans", description: "Ready examples and templates", href: "/projects?type=business_plan", icon: BriefcaseBusiness, tone: "bg-blue-50 text-[#092B68]", tag: "Plan" },
@@ -34,9 +36,10 @@ export default async function LearningHubPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?redirect=/learn");
 
-  const [{ data: profileData }, { data: workspaces }] = await Promise.all([
+  const [{ data: profileData }, { data: workspaces }, referralSummary] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).single(),
     supabase.from("project_workspaces").select("id, title, status, updated_at").eq("student_id", user.id).order("updated_at", { ascending: false }).limit(3),
+    getReferralDashboardSummary(user.id, user.user_metadata?.full_name as string | undefined),
   ]);
   const profile = profileData as UserProfile | null;
   const canAccessStudio = hasStudioAccess(profile);
@@ -114,6 +117,10 @@ export default async function LearningHubPage() {
           </div>
         )}
         <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs"><span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-[#092B68]"><GraduationCap className="h-5 w-5" /></span><h2 className="mt-4 text-xl font-semibold tracking-tight text-slate-900">Need direction?</h2><Link href="/projects" className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#092B68]">View all <ArrowRight className="h-3.5 w-3.5" /></Link></div>
+      </section>
+
+      <section>
+        <ReferralInviteCard summary={referralSummary} />
       </section>
     </AppShell>
   );

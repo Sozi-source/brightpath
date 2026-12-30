@@ -7,7 +7,8 @@ import {
   queryDarajaStkPushStatus,
   verifyDarajaCallbackToken,
 } from "@/lib/mpesaTill";
-import { activateWorkspaceProductionPass, getWorkspaceExportFeeKes } from "@/lib/paystack";
+import { activateWorkspaceProductionPass, getWorkspaceExportFeeKes, unlockWorkspaceExport } from "@/lib/paystack";
+import { redeemCheckoutWalletAndRewards } from "@/lib/referrals";
 
 interface CallbackMetadataItem {
   Name?: string;
@@ -121,7 +122,7 @@ export async function POST(request: NextRequest) {
   // 1. Check matching marketplace/cart orders
   const { data: matchingOrders } = await adminClient
     .from("orders")
-    .select("id, amount_kes, status, paystack_reference")
+    .select("id, student_id, amount_kes, status, paystack_reference")
     .ilike("paystack_reference", `${stkRefPrefix}%`);
 
   if (matchingOrders && matchingOrders.length > 0) {
@@ -131,9 +132,11 @@ export async function POST(request: NextRequest) {
     );
     if (paidAmount >= expectedTotal) {
       const nowIso = new Date().toISOString();
+      let settledAny = false;
       for (let i = 0; i < matchingOrders.length; i += 1) {
         const order = matchingOrders[i];
         if (order.status === "paid") continue;
+        settledAny = true;
         await adminClient
           .from("orders")
           .update({
@@ -142,6 +145,13 @@ export async function POST(request: NextRequest) {
             ...(receiptCode ? { paystack_reference: formatTillOrderReference(receiptCode, i) } : {}),
           })
           .eq("id", order.id);
+      }
+      if (settledAny && matchingOrders[0]?.student_id) {
+        await redeemCheckoutWalletAndRewards({
+          buyerUserId: matchingOrders[0].student_id,
+          orderReference: receiptCode ? formatTillOrderReference(receiptCode) : stkRefPrefix,
+          paidAmountKes: paidAmount,
+        });
       }
     }
     return NextResponse.json({ ResultCode: 0, ResultDesc: "Accepted" });
@@ -157,13 +167,15 @@ export async function POST(request: NextRequest) {
   const productionWorkspace = productionWorkspaces?.[0];
   if (productionWorkspace) {
     const specs = (productionWorkspace.business_plan_specs as Record<string, unknown>) || {};
-    const productionReq = specs.production_pass_request as { amount_kes?: number; pass_days?: number; status?: string } | undefined;
+    const productionReq = specs.production_pass_request as { amount_kes?: number; pass_days?: number; wallet_applied_kes?: number; status?: string } | undefined;
     if (productionReq?.status === "pending" && paidAmount >= Number(productionReq.amount_kes || 0)) {
       const activated = await activateWorkspaceProductionPass(
         productionWorkspace.id,
         Number(productionReq.pass_days || 30),
         receiptCode ? formatTillOrderReference(receiptCode) : stkRefPrefix,
-        stkRefPrefix
+        stkRefPrefix,
+        paidAmount,
+        Number(productionReq.wallet_applied_kes || 0)
       );
       if (activated.success) {
         await adminClient.from("project_workspaces").update({
@@ -178,28 +190,32 @@ export async function POST(request: NextRequest) {
   }
 
   const productionExportFeeKes = await getWorkspaceExportFeeKes();
-  if (paidAmount >= productionExportFeeKes) {
-    const { data: workspaces } = await adminClient
-      .from("project_workspaces")
-      .select("id, business_plan_specs")
-      .filter("business_plan_specs->till_unlock_request->>checkout_request_id", "eq", checkoutRequestId)
-      .limit(1);
+  const { data: workspaces } = await adminClient
+    .from("project_workspaces")
+    .select("id, business_plan_specs")
+    .filter("business_plan_specs->till_unlock_request->>checkout_request_id", "eq", checkoutRequestId)
+    .limit(1);
 
-    const ws = workspaces?.[0];
-    if (ws) {
+  const ws = workspaces?.[0];
+  if (ws) {
+    const specs = (ws.business_plan_specs as Record<string, unknown>) || {};
+    const existingReq = (specs.till_unlock_request as { amount_kes?: number; wallet_applied_kes?: number } | undefined) || {};
+    const expectedFee = Number(existingReq.amount_kes || 0) > 0 ? Number(existingReq.amount_kes) : productionExportFeeKes;
+    if (paidAmount >= expectedFee) {
       const ref = receiptCode ? formatTillOrderReference(receiptCode) : stkRefPrefix;
-      const specs = (ws.business_plan_specs as Record<string, unknown>) || {};
-      const existingReq = (specs.till_unlock_request as Record<string, unknown>) || {};
       const nowIso = new Date().toISOString();
+      await unlockWorkspaceExport(ws.id, ref, expectedFee, Number(existingReq.wallet_applied_kes || 0));
+      const { data: freshWs } = await adminClient
+        .from("project_workspaces")
+        .select("business_plan_specs")
+        .eq("id", ws.id)
+        .maybeSingle();
+      const freshSpecs = (freshWs?.business_plan_specs as Record<string, unknown>) || specs;
       await adminClient
         .from("project_workspaces")
         .update({
           business_plan_specs: {
-            ...specs,
-            export_unlocked: true,
-            unlocked_at: (specs.unlocked_at as string) || nowIso,
-            unlock_paystack_reference: ref,
-            unlock_amount_kes: productionExportFeeKes,
+            ...freshSpecs,
             till_unlock_request: {
               ...existingReq,
               code: receiptCode || checkoutRequestId,
@@ -208,10 +224,6 @@ export async function POST(request: NextRequest) {
             },
           },
         })
-        .eq("id", ws.id);
-      await adminClient
-        .from("project_workspaces")
-        .update({ workspace_mode: "production", access_plan: "production_export", access_expires_at: null })
         .eq("id", ws.id);
     }
   }

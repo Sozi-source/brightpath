@@ -29,8 +29,9 @@ import { resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/b
 import { UnlockExportModal } from "./UnlockExportModal";
 import { StudioDownloadModal } from "./StudioDownloadModal";
 import { ProductionPassModal } from "./ProductionPassModal";
-import { verifyWorkspaceProductionPassWithPaystack, verifyWorkspaceUnlockWithPaystack, WORKSPACE_EXPORT_FEE_KES, hasPaidWorkspaceAccess, isProductionPassExpired, downgradeExpiredWorkspaceAccess } from "@/lib/paystack";
+import { verifyWorkspaceProductionPassWithPaystack, verifyWorkspaceUnlockWithPaystack, WORKSPACE_EXPORT_FEE_KES, hasPaidWorkspaceAccess, isProductionPassExpired, downgradeExpiredWorkspaceAccess, getPlatformPricingSettings } from "@/lib/paystack";
 import { getProductionPassPlans } from "@/lib/productionPassPlans";
+import { getActiveStudentPass } from "@/lib/studentPass";
 import { isBusinessPlanProviderConfigured } from "@/lib/studio/businessPlanGeneration";
 import { formatBriefTitle } from "@/lib/marketplace";
 import { TopicPolishCard } from "./TopicPolishCard";
@@ -70,11 +71,7 @@ export default async function WorkspaceOverviewPage({
 
   const db = getServerDbClient(supabase);
 
-  const { data: productionExportSettings } = await db
-    .from("platform_settings")
-    .select("production_export_kes, production_pass_7d_kes, production_pass_30d_kes, production_pass_90d_kes")
-    .eq("id", 1)
-    .maybeSingle();
+  const productionExportSettings = await getPlatformPricingSettings();
   const productionExportFeeKes = Number.isFinite(Number(productionExportSettings?.production_export_kes)) && Number(productionExportSettings?.production_export_kes) > 0
     ? Math.round(Number(productionExportSettings?.production_export_kes))
     : WORKSPACE_EXPORT_FEE_KES;
@@ -195,9 +192,11 @@ export default async function WorkspaceOverviewPage({
     topicPolish?: TopicPolishBrief;
   } | null;
   const hasPlanContent = (isBusiness || isResearch || isTrade) && sections.some((section) => section.current_text.trim());
+  const activeStudentPass = await getActiveStudentPass(user.id);
   const isUnlocked = Boolean(
     profile?.role === "admin" ||
-    hasPaidWorkspaceAccess(workspace)
+    hasPaidWorkspaceAccess(workspace) ||
+    activeStudentPass.active
   );
   const canOfferProductionPass = profile?.role !== "admin" && !["production_export", "legacy"].includes(workspace.access_plan || "");
   const tillUnlockRequest = wsMeta?.till_unlock_request;

@@ -2,23 +2,30 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   getPaystackSecretKey,
+  getPlatformPricingSettings,
   normalizeCheckoutEmail,
   unlockWorkspaceExport,
   getWorkspaceExportFeeKes,
   activateWorkspaceProductionPass,
   getProductionPassPlan,
 } from "@/lib/paystack";
+import {
+  distributeDiscountAcrossItems,
+  getCheckoutDiscountPreview,
+  redeemCheckoutWalletAndRewards,
+} from "@/lib/referrals";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
-  const { projectId, projectIds, workspaceId, email: rawEmail, workspaceAccess, workspacePassDays } = body as {
+  const { projectId, projectIds, workspaceId, email: rawEmail, workspaceAccess, workspacePassDays, applyWallet = true } = body as {
     projectId?: string;
     projectIds?: string[];
     workspaceId?: string;
     email?: string;
     workspaceAccess?: "production_pass";
     workspacePassDays?: number;
+    applyWallet?: boolean;
   };
 
   const supabase = await createClient();
@@ -76,12 +83,8 @@ export async function POST(request: NextRequest) {
     }
 
     if (workspaceAccess === "production_pass") {
-      const accessSettings = await createAdminClient()
-        .from("platform_settings")
-        .select("production_pass_7d_kes, production_pass_30d_kes, production_pass_90d_kes")
-        .eq("id", 1)
-        .maybeSingle();
-      const plan = getProductionPassPlan(workspacePassDays, accessSettings.data);
+      const accessSettings = await getPlatformPricingSettings();
+      const plan = getProductionPassPlan(workspacePassDays, accessSettings);
       if (!plan) return NextResponse.json({ error: "Select a valid Production pass." }, { status: 400 });
 
       const { data: accessWorkspace } = await supabase
@@ -94,6 +97,13 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ alreadyUnlocked: true, authorization_url: `${siteUrl}/studio/${workspaceId}?production=true` });
       }
 
+      const discount = await getCheckoutDiscountPreview({
+        userId: user.id,
+        grossAmountKes: plan.amountKes,
+        applyWallet: applyWallet !== false,
+      });
+      const netPassAmountKes = discount.netAmountKes;
+
       const productionReference = `BP_PROD_${workspaceId.replace(/-/g, "").slice(0, 8)}_${Date.now()}`;
       const adminClient = createAdminClient();
       const { error: accessOrderError } = await adminClient.from("workspace_access_orders").insert({
@@ -101,28 +111,62 @@ export async function POST(request: NextRequest) {
         student_id: user.id,
         access_mode: "production",
         pass_days: plan.days,
-        amount_kes: plan.amountKes,
+        amount_kes: netPassAmountKes,
         payment_method: "paystack",
         payment_reference: productionReference,
         status: "pending",
       });
       if (accessOrderError) return NextResponse.json({ error: accessOrderError.message || "Could not create access order." }, { status: 500 });
 
+      if (netPassAmountKes <= 0) {
+        const activated = await activateWorkspaceProductionPass(
+          workspaceId,
+          plan.days,
+          productionReference,
+          productionReference,
+          0,
+          discount.walletCreditAppliedKes
+        );
+        if (!activated.success) {
+          return NextResponse.json({ error: activated.error || "Could not activate pass with wallet credits." }, { status: 500 });
+        }
+        return NextResponse.json({
+          authorization_url: `${siteUrl}/studio/${workspaceId}?production=true`,
+          reference: productionReference,
+          amountKes: 0,
+        });
+      }
+
       if (!paystackKey) {
         if (process.env.NODE_ENV !== "production") {
-          await activateWorkspaceProductionPass(workspaceId, plan.days, productionReference);
-          return NextResponse.json({ authorization_url: `${siteUrl}/studio/${workspaceId}?production=true&dev=true`, reference: productionReference, amountKes: plan.amountKes });
+          await activateWorkspaceProductionPass(
+            workspaceId,
+            plan.days,
+            productionReference,
+            productionReference,
+            netPassAmountKes,
+            discount.walletCreditAppliedKes
+          );
+          return NextResponse.json({ authorization_url: `${siteUrl}/studio/${workspaceId}?production=true&dev=true`, reference: productionReference, amountKes: netPassAmountKes });
         }
-        return NextResponse.json({ error: "Payment gateway is not configured yet.", reference: productionReference, amountKes: plan.amountKes }, { status: 503 });
+        return NextResponse.json({ error: "Payment gateway is not configured yet.", reference: productionReference, amountKes: netPassAmountKes }, { status: 503 });
       }
 
       const productionPayload: Record<string, unknown> = {
         email,
-        amount: Math.round(plan.amountKes * 100),
+        amount: Math.round(netPassAmountKes * 100),
         currency: "KES",
         reference: productionReference,
         callback_url: `${siteUrl}/studio/${workspaceId}?reference=${productionReference}&production=true`,
-        metadata: { type: "workspace_production_pass", workspace_id: workspaceId, student_id: user.id, pass_days: plan.days, pass_id: plan.id, pass_amount_kes: plan.amountKes },
+        metadata: {
+          type: "workspace_production_pass",
+          workspace_id: workspaceId,
+          student_id: user.id,
+          pass_days: plan.days,
+          pass_id: plan.id,
+          pass_amount_kes: netPassAmountKes,
+          wallet_applied_kes: discount.walletCreditAppliedKes,
+        },
       };
       try {
         const res = await fetch("https://api.paystack.co/transaction/initialize", {
@@ -147,13 +191,28 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const amountKes = await getWorkspaceExportFeeKes();
+    const grossAmountKes = await getWorkspaceExportFeeKes();
+    const discount = await getCheckoutDiscountPreview({
+      userId: user.id,
+      grossAmountKes,
+      applyWallet: applyWallet !== false,
+    });
+    const amountKes = discount.netAmountKes;
     const reference = `BP_WS_${workspaceId.replace(/-/g, "").slice(0, 8)}_${Date.now()}`;
+
+    if (amountKes <= 0) {
+      await unlockWorkspaceExport(workspaceId, reference, 0, discount.walletCreditAppliedKes);
+      return NextResponse.json({
+        authorization_url: `${siteUrl}/studio/${workspaceId}?unlocked=true`,
+        reference,
+        amountKes: 0,
+      });
+    }
 
     if (!paystackKey) {
       // In development or when Paystack gateway key is pending, enable instant unlock for seamless testing
       if (process.env.NODE_ENV !== "production") {
-        await unlockWorkspaceExport(workspaceId, reference);
+        await unlockWorkspaceExport(workspaceId, reference, amountKes, discount.walletCreditAppliedKes);
         return NextResponse.json({
           authorization_url: `${siteUrl}/studio/${workspaceId}?unlocked=true&dev=true`,
           reference,
@@ -182,6 +241,7 @@ export async function POST(request: NextRequest) {
         workspace_id: workspaceId,
         student_id: user?.id ?? null,
         amount_kes: amountKes,
+        wallet_applied_kes: discount.walletCreditAppliedKes,
       },
     };
 
@@ -252,10 +312,21 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const amountKes = purchasable.reduce((sum, p) => sum + Number(p.price_kes || 0), 0);
+  const grossAmountKes = purchasable.reduce((sum, p) => sum + Number(p.price_kes || 0), 0);
+  const discount = await getCheckoutDiscountPreview({
+    userId: user?.id,
+    grossAmountKes,
+    applyWallet: applyWallet !== false,
+  });
+  const totalDiscountKes = discount.welcomeDiscountKes + discount.walletCreditAppliedKes;
+  const itemNetPrices = distributeDiscountAcrossItems(
+    purchasable.map((p) => Number(p.price_kes || 0)),
+    totalDiscountKes
+  );
+  const amountKes = discount.netAmountKes;
   const reference = `BP_${Date.now()}_${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
 
-  // If all selected resources are free (KES 0), post completed orders immediately
+  // If all selected resources are free or fully covered by wallet credits, post completed orders immediately
   if (amountKes <= 0) {
     const nowIso = new Date().toISOString();
     const { error: orderErr } = await adminClient.from("orders").insert(
@@ -275,6 +346,15 @@ export async function POST(request: NextRequest) {
 
     if (orderErr) {
       return NextResponse.json({ error: "Failed to record order." }, { status: 500 });
+    }
+
+    if (user?.id && discount.walletCreditAppliedKes > 0) {
+      await redeemCheckoutWalletAndRewards({
+        buyerUserId: user.id,
+        orderReference: reference,
+        paidAmountKes: 0,
+        walletUsedKes: discount.walletCreditAppliedKes,
+      });
     }
 
     return NextResponse.json({
@@ -297,17 +377,20 @@ export async function POST(request: NextRequest) {
   }
 
   const { error: pendingOrderErr } = await adminClient.from("orders").insert(
-    purchasable.map((p, idx) => ({
-      student_id: user?.id ?? null,
-      buyer_email: buyerEmail,
-      project_id: p.id,
-      trainer_id: p.trainer_id,
-      amount_kes: Number(p.price_kes || 0),
-      commission_kes: Number(p.price_kes || 0),
-      trainer_share_kes: 0,
-      paystack_reference: idx === 0 ? reference : `${reference}_${idx + 1}`,
-      status: "pending" as const,
-    }))
+    purchasable.map((p, idx) => {
+      const netKes = itemNetPrices[idx] ?? Number(p.price_kes || 0);
+      return {
+        student_id: user?.id ?? null,
+        buyer_email: buyerEmail,
+        project_id: p.id,
+        trainer_id: p.trainer_id,
+        amount_kes: netKes,
+        commission_kes: netKes,
+        trainer_share_kes: 0,
+        paystack_reference: idx === 0 ? reference : `${reference}_${idx + 1}`,
+        status: "pending" as const,
+      };
+    })
   );
 
   if (pendingOrderErr) {
@@ -330,6 +413,7 @@ export async function POST(request: NextRequest) {
       project_ids: purchasable.map((p) => p.id),
       ...(user ? { student_id: user.id } : { guest_email: buyerEmail }),
       trainer_id: purchasable[0].trainer_id,
+      wallet_applied_kes: discount.walletCreditAppliedKes,
     },
   };
 

@@ -41,6 +41,10 @@ export interface UserProfile {
   institution: string | null;
   admission_number: string | null;
   institution_id: string | null;
+  referral_code?: string | null;
+  referred_by?: string | null;
+  wallet_credits_kes?: number;
+  bonus_polish_credits?: number;
   archived_at?: string | null;
   created_at: string;
   institutions?: Institution | null;
@@ -136,6 +140,9 @@ export interface PlatformSettings {
   production_pass_7d_kes?: number;
   production_pass_30d_kes?: number;
   production_pass_90d_kes?: number;
+  referral_reward_kes?: number;
+  referral_bonus_polishes?: number;
+  referral_min_order_kes?: number;
   notebook_research_url?: string | null;
   notebook_fabrication_url?: string | null;
   notebook_business_url?: string | null;

@@ -14,7 +14,8 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/layout/AppShell";
 import { ContentCard } from "@/components/layout/ContentCard";
-import { WORKSPACE_EXPORT_FEE_KES } from "@/lib/paystack";
+import { WORKSPACE_EXPORT_FEE_KES, getPlatformPricingSettings } from "@/lib/paystack";
+import { getProductionPassPlans } from "@/lib/productionPassPlans";
 import { updateClassStudioCode, updatePlatformAccessSettings } from "../actions";
 
 export default async function AdminControlPage() {
@@ -23,13 +24,19 @@ export default async function AdminControlPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?portal=faculty&redirect=/admin/control");
 
-  const [{ data: profile }, { data: settings }, { data: institution }] = await Promise.all([
+  const [{ data: profile }, { data: settings }, pricingSettings, { data: institution }] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).single(),
     supabase.from("platform_settings").select("commission_percent, production_export_kes").eq("id", 1).maybeSingle(),
+    getPlatformPricingSettings(),
     supabase.from("institutions").select("code").order("created_at", { ascending: true }).limit(1).maybeSingle(),
   ]);
 
   if (profile?.role !== "admin") redirect("/studio");
+
+  const passPlans = getProductionPassPlans(pricingSettings);
+  const pass7d = passPlans.find((p) => p.days === 7)?.amountKes ?? 299;
+  const pass30d = passPlans.find((p) => p.days === 30)?.amountKes ?? 499;
+  const pass90d = passPlans.find((p) => p.days === 90)?.amountKes ?? 899;
 
   return (
     <AppShell user={user} profile={profile} activeContextTitle="Admin Control">
@@ -55,11 +62,21 @@ export default async function AdminControlPage() {
                 <label className="text-xs font-semibold text-slate-700">Marketplace commission (%)
                   <input name="commissionPercent" type="number" min="0" max="100" step="0.01" defaultValue={settings?.commission_percent ?? 20} className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-xs font-normal text-slate-900" />
                 </label>
-                <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">Students build in Sandbox for free, then pay once to create and download final documents.</div>
+                <label className="text-xs font-semibold text-slate-700">Single-project unlock (KES)
+                  <input name="productionExportFee" type="number" min="1" step="1" defaultValue={settings?.production_export_kes ?? WORKSPACE_EXPORT_FEE_KES} className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-xs font-mono font-normal text-slate-900" />
+                </label>
               </div>
-              <label className="block max-w-xs text-xs font-semibold text-slate-700">One-time production document fee (KES)
-                <input name="productionExportFee" type="number" min="1" step="1" defaultValue={settings?.production_export_kes ?? WORKSPACE_EXPORT_FEE_KES} className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-xs font-mono font-normal text-slate-900" />
-              </label>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <label className="text-xs font-semibold text-slate-700">7-day pass (KES)
+                  <input name="productionPass7dFee" type="number" min="1" step="1" defaultValue={pass7d} className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-xs font-mono font-normal text-slate-900" />
+                </label>
+                <label className="text-xs font-semibold text-slate-700">30-day pass (KES)
+                  <input name="productionPass30dFee" type="number" min="1" step="1" defaultValue={pass30d} className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-xs font-mono font-normal text-slate-900" />
+                </label>
+                <label className="text-xs font-semibold text-slate-700">90-day pass (KES)
+                  <input name="productionPass90dFee" type="number" min="1" step="1" defaultValue={pass90d} className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-xs font-mono font-normal text-slate-900" />
+                </label>
+              </div>
               <button type="submit" className="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700">Save access settings</button>
             </form>
           </ContentCard>

@@ -26,6 +26,9 @@ import type { UserProfile } from "@/types/database";
 import { resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
 import { formatBriefTitle } from "@/lib/marketplace";
 import { hasPaidWorkspaceAccess } from "@/lib/paystack";
+import { isSectionBulkGenerated } from "@/lib/studio/sectionOrigin";
+import { getPolishQuotaStatus } from "@/lib/studio/polishQuota";
+import { getActiveStudentPass } from "@/lib/studentPass";
 
 interface WriteSectionPageProps {
   params: Promise<{ id: string; sectionKey: string }>;
@@ -175,22 +178,61 @@ export default async function WriteSectionPage({ params }: WriteSectionPageProps
     workspaceType: workspace.workspace_type,
   });
 
+  const activeStudentPass = await getActiveStudentPass(user.id);
   const isExportUnlocked = Boolean(
     profile?.role === "admin" ||
     (profile?.role === "supervisor" && workspace.supervisor_id === user.id) ||
-    hasPaidWorkspaceAccess(workspace as unknown as { access_plan?: string | null; access_expires_at?: string | null; business_plan_specs?: unknown })
+    hasPaidWorkspaceAccess(workspace as unknown as { access_plan?: string | null; access_expires_at?: string | null; business_plan_specs?: unknown }) ||
+    activeStudentPass.active
   );
 
+  const currentSectionRow = allSections.find((s) => s.section_key === sectionDef.key);
   const rawSectionText = textMap.get(sectionDef.key) || "";
   const fullSectionWordCount = rawSectionText.trim()
     ? rawSectionText.trim().split(/\s+/).filter(Boolean).length
     : 0;
-  // Never send full raw text to the client while workspace content is locked.
-  const clientSafeText = isExportUnlocked
-    ? rawSectionText
-    : fullSectionWordCount > 0
-      ? `${rawSectionText.trim().split(/\s+/).slice(0, 22).join(" ")} …`
-      : "";
+  const isBulkGenerated =
+    !isExportUnlocked && currentSectionRow
+      ? await isSectionBulkGenerated({
+          id: currentSectionRow.id,
+          current_text: rawSectionText,
+          starterTemplate: sectionDef.starterTemplate,
+        })
+      : false;
+  const isSectionRedacted = !isExportUnlocked && isBulkGenerated;
+
+  // Never send full bulk-generated text to the client while workspace content is locked,
+  // while keeping student-typed Sandbox text completely readable and editable.
+  const clientSafeText = isSectionRedacted
+    ? `${rawSectionText.trim().split(/\s+/).slice(0, 22).join(" ")} …`
+    : rawSectionText;
+
+  const quotaWorkspace =
+    activeStudentPass.active &&
+    !hasPaidWorkspaceAccess(workspace as unknown as { access_plan?: string | null; access_expires_at?: string | null; business_plan_specs?: unknown })
+      ? {
+          id: workspace.id,
+          access_plan: "production_pass",
+          access_expires_at: activeStudentPass.expiresAt,
+          business_plan_specs: {
+            ...((workspace.business_plan_specs as Record<string, unknown>) || {}),
+            production_pass_reference: activeStudentPass.reference,
+            production_pass_activated_at: activeStudentPass.activatedAt,
+            production_pass_request: { pass_days: activeStudentPass.days },
+          },
+        }
+      : {
+          id: workspace.id,
+          access_plan: (workspace as { access_plan?: string | null }).access_plan,
+          access_expires_at: (workspace as { access_expires_at?: string | null }).access_expires_at,
+          business_plan_specs: workspace.business_plan_specs,
+        };
+
+  const polishQuota = await getPolishQuotaStatus({
+    userId: user.id,
+    workspace: quotaWorkspace,
+    role: profile?.role,
+  });
 
   let libraryEvidence: LibraryEvidenceItem[] = [];
   if (shouldAttachLibraryEvidence(sectionDef.key, workspace.workspace_type)) {
@@ -198,7 +240,7 @@ export default async function WriteSectionPage({ params }: WriteSectionPageProps
       sectionDef.title,
       workspace.title,
       workspace.problem_area,
-      isExportUnlocked ? rawSectionText.slice(0, 300) : "",
+      !isSectionRedacted ? rawSectionText.slice(0, 300) : "",
     ]
       .filter(Boolean)
       .join(" ");
@@ -232,10 +274,12 @@ export default async function WriteSectionPage({ params }: WriteSectionPageProps
         phase={sectionDef.phase}
         isLocked={isLocked}
         isExportUnlocked={isExportUnlocked}
-        lockedWordCount={isExportUnlocked ? undefined : fullSectionWordCount}
+        isContentRedacted={isSectionRedacted}
+        lockedWordCount={isSectionRedacted ? fullSectionWordCount : undefined}
+        polishQuota={polishQuota}
         currentText={clientSafeText}
         reviewThreads={sectionReviewThreads.filter((thread) => thread.section_key === sectionDef.key)}
-        currentSectionUpdatedAt={allSections.find((section) => section.section_key === sectionDef.key)?.updated_at || ""}
+        currentSectionUpdatedAt={currentSectionRow?.updated_at || ""}
         viewerRole={profile?.role || "student"}
         canReview={(profile?.role === "admin" || (profile?.role === "supervisor" && workspace.supervisor_id === user.id)) && workspace.status !== "closed" && workspace.final_project_status !== "approved"}
         canReply={workspace.status !== "closed" && workspace.final_project_status !== "approved"}
@@ -250,7 +294,7 @@ export default async function WriteSectionPage({ params }: WriteSectionPageProps
         nextStep={nextStepDef ? { key: nextStepDef.key, title: nextStepDef.title } : null}
         saveAction={saveSectionText}
         polishAction={
-          isExportUnlocked
+          !isLocked && !isSectionRedacted
             ? workspace.workspace_type === "business_plan"
               ? polishBusinessPlanSectionAction
               : polishResearchSectionAction

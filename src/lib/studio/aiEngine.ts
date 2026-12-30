@@ -66,6 +66,8 @@ export interface SectionPolishResult {
   citations: CitationInfo[];
   /** Things the student must double-check before accepting. */
   warnings: string[];
+  quotaRemaining?: number;
+  quotaTierLabel?: string;
 }
 
 export interface AcademicLevelSpec {

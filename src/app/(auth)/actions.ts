@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { UserRole } from "@/types/database";
+import { captureReferralOnSignup, ensureUserReferralCode } from "@/lib/referrals";
 
 async function getAuthCallbackUrl(): Promise<string> {
   const hdrs = await headers();
@@ -123,6 +124,7 @@ export async function signup(formData: FormData) {
   const email = formData.get("email")?.toString().trim();
   const password = formData.get("password")?.toString();
   const classCode = formData.get("classCode")?.toString().trim() || "";
+  const referralCode = formData.get("referralCode")?.toString().trim() || "";
   const redirectUrl = formData.get("redirect")?.toString();
   const safeRedirect = redirectUrl && isAllowedRoleRedirect("student", redirectUrl) ? redirectUrl : undefined;
 
@@ -177,6 +179,11 @@ export async function signup(formData: FormData) {
         institution: matchedInstitution ? matchedInstitution.name : null,
       })
       .eq("id", data.user.id);
+
+    await Promise.all([
+      ensureUserReferralCode(data.user.id, fullName),
+      captureReferralOnSignup(data.user.id, referralCode),
+    ]);
   }
 
   // If email confirmation is enabled and user is not confirmed yet

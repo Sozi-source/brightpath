@@ -133,6 +133,13 @@ function CheckoutPaymentModalBody({
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [stkWaitingMessage, setStkWaitingMessage] = useState<string | null>(null);
+  const [applyWallet, setApplyWallet] = useState(true);
+  const [discountPreview, setDiscountPreview] = useState<{
+    welcomeDiscountKes: number;
+    walletBalanceKes: number;
+    walletCreditAppliedKes: number;
+    netAmountKes: number;
+  } | null>(null);
 
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const activeStkRef = useRef<{
@@ -183,13 +190,37 @@ function CheckoutPaymentModalBody({
     };
   }, [stopPolling]);
 
+  useEffect(() => {
+    if (!hasAccount || amountKes <= 0) {
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/checkout/preview?grossKes=${Math.round(amountKes)}&applyWallet=${applyWallet ? "1" : "0"}`, {
+      cache: "no-store",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data && typeof data.netAmountKes === "number") {
+          setDiscountPreview(data);
+        }
+      })
+      .catch(() => {
+        // Non-blocking preview fetch
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [hasAccount, amountKes, applyWallet]);
+
+  const effectiveAmountKes = hasAccount && amountKes > 0 && discountPreview ? discountPreview.netAmountKes : amountKes;
+
   const displayTitle = /^cart\s+checkout\b/i.test(title)
     ? title
     : /^unlock\s+word\s+export\s*:\s*/i.test(title)
     ? `Unlock Word Export: ${formatBriefTitle(title.replace(/^unlock\s+word\s+export\s*:\s*/i, ""))}`
     : formatBriefTitle(title);
 
-  const formattedAmount = Math.round(amountKes).toLocaleString();
+  const formattedAmount = Math.round(effectiveAmountKes).toLocaleString();
   const isBusy = isClaimingFree || isSubmittingTill || Boolean(stkWaitingMessage);
 
   function handleSafeClose() {
@@ -263,10 +294,10 @@ function CheckoutPaymentModalBody({
     setIsClaimingFree(true);
     try {
       const targetPayload = workspaceId
-        ? { workspaceId, ...(workspaceAccess ? { workspaceAccess, workspacePassDays } : {}) }
+        ? { workspaceId, applyWallet, ...(workspaceAccess ? { workspaceAccess, workspacePassDays } : {}) }
         : projectIds && projectIds.length > 0
-        ? { projectIds }
-        : { projectId };
+        ? { projectIds, applyWallet }
+        : { projectId, applyWallet };
       const payload = needsGuestEmail
         ? { ...targetPayload, email: trimmedEmail }
         : targetPayload;
@@ -312,10 +343,10 @@ function CheckoutPaymentModalBody({
     setIsSubmittingTill(true);
     try {
       const targetPayload = workspaceId
-        ? { workspaceId, ...(workspaceAccess ? { workspaceAccess, workspacePassDays } : {}) }
+        ? { workspaceId, applyWallet, ...(workspaceAccess ? { workspaceAccess, workspacePassDays } : {}) }
         : projectIds?.length
-        ? { projectIds }
-        : { projectId };
+        ? { projectIds, applyWallet }
+        : { projectId, applyWallet };
       const payload = {
         ...targetPayload,
         ...(needsGuestEmail ? { email: trimmedEmail } : {}),
@@ -413,22 +444,52 @@ function CheckoutPaymentModalBody({
         </div>
 
         {/* Structured Order Summary Row */}
-        <div className="flex items-start justify-between gap-3 rounded-lg border border-slate-200/90 bg-slate-50/80 px-3.5 py-3">
-          <h2
-            id="checkout-dialog-title"
-            className="bp-project-title min-w-0 flex-1 text-sm font-semibold leading-snug text-slate-900 line-clamp-2"
-            title={title}
-          >
-            {displayTitle}
-          </h2>
-          <div className="shrink-0 text-right leading-none pt-0.5">
-            <span className="whitespace-nowrap font-sans text-base font-semibold tabular-nums text-[#092B68]">
-              <span className="mr-1 text-[10px] font-medium uppercase tracking-tight text-slate-500">
-                KES
+        <div className="space-y-2 rounded-lg border border-slate-200/90 bg-slate-50/80 px-3.5 py-3">
+          <div className="flex items-start justify-between gap-3">
+            <h2
+              id="checkout-dialog-title"
+              className="bp-project-title min-w-0 flex-1 text-sm font-semibold leading-snug text-slate-900 line-clamp-2"
+              title={title}
+            >
+              {displayTitle}
+            </h2>
+            <div className="shrink-0 text-right leading-none pt-0.5">
+              <span className="whitespace-nowrap font-sans text-base font-semibold tabular-nums text-[#092B68]">
+                <span className="mr-1 text-[10px] font-medium uppercase tracking-tight text-slate-500">
+                  KES
+                </span>
+                {formattedAmount}
               </span>
-              {formattedAmount}
-            </span>
+            </div>
           </div>
+
+          {discountPreview &&
+            (discountPreview.welcomeDiscountKes > 0 || discountPreview.walletBalanceKes > 0) && (
+              <div className="space-y-1 border-t border-slate-200/80 pt-2 text-[11px] text-slate-600">
+                {discountPreview.welcomeDiscountKes > 0 && (
+                  <div className="flex items-center justify-between text-emerald-700 font-medium">
+                    <span>Friend referral welcome discount</span>
+                    <span className="font-mono">-KES {discountPreview.welcomeDiscountKes.toLocaleString()}</span>
+                  </div>
+                )}
+                {discountPreview.walletBalanceKes > 0 && (
+                  <label className="flex items-center justify-between gap-2 cursor-pointer">
+                    <span className="inline-flex items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={applyWallet}
+                        onChange={(e) => setApplyWallet(e.target.checked)}
+                        className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                      />
+                      <span>Use wallet credits (KES {discountPreview.walletBalanceKes.toLocaleString()})</span>
+                    </span>
+                    <span className="font-mono text-emerald-700 font-medium">
+                      {applyWallet ? `-KES ${discountPreview.walletCreditAppliedKes.toLocaleString()}` : "KES 0"}
+                    </span>
+                  </label>
+                )}
+              </div>
+            )}
         </div>
 
         {isAuthChecking ? (
@@ -436,7 +497,7 @@ function CheckoutPaymentModalBody({
             <Loader2 className="h-4 w-4 animate-spin" />
             <span>Checking account session...</span>
           </div>
-        ) : amountKes <= 0 ? (
+        ) : effectiveAmountKes <= 0 ? (
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -464,7 +525,11 @@ function CheckoutPaymentModalBody({
                 </>
               ) : (
                 <>
-                  <span>Claim Free Resource</span>
+                  <span>
+                    {discountPreview && discountPreview.walletCreditAppliedKes > 0
+                      ? "Unlock with Wallet Credits"
+                      : "Claim Free Resource"}
+                  </span>
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}

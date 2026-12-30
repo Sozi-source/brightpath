@@ -60,7 +60,12 @@ export async function POST(request: NextRequest) {
         expectedAmountKes > 0 &&
         paidSubunit >= expectedAmountKes * 100
       ) {
-        await unlockWorkspaceExport(metadataWorkspaceId, event.data.reference, expectedAmountKes);
+        await unlockWorkspaceExport(
+          metadataWorkspaceId,
+          event.data.reference,
+          expectedAmountKes,
+          Number(event.data.metadata?.wallet_applied_kes || 0)
+        );
       } else {
         console.warn(
           `[Paystack Webhook] Workspace unlock verification failed for ${event.data.reference}`
@@ -82,7 +87,10 @@ export async function POST(request: NextRequest) {
         const activated = await activateWorkspaceProductionPass(
           metadataWorkspaceId,
           plan.days,
-          event.data.reference
+          event.data.reference,
+          event.data.reference,
+          Math.round(paidSubunit / 100),
+          Number(event.data.metadata?.wallet_applied_kes || 0)
         );
         if (!activated.success) {
           console.warn(`[Paystack Webhook] Production activation failed for ${event.data.reference}: ${activated.error}`);

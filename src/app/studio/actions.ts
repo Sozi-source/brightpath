@@ -40,6 +40,9 @@ import type { BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
 import { hasStudioAccess } from "@/lib/studio/access";
 import { hasPaidWorkspaceAccess } from "@/lib/paystack";
 import { consumeSandboxBuildQuota } from "@/lib/studio/buildQuota";
+import { isSectionBulkGenerated } from "@/lib/studio/sectionOrigin";
+import { consumeStudioPolishQuota } from "@/lib/studio/polishQuota";
+import { getActiveStudentPass } from "@/lib/studentPass";
 import { NUTRITION_VENTURES } from "@/lib/studio/catalog/nutritionVentures";
 import {
   correctConsultancyLocationClaims,
@@ -251,6 +254,20 @@ export async function createWorkspace(formData: FormData) {
     finalProblem = finalProblem || researchBlueprint.problemContext;
   }
 
+  const activeStudentPass = isAdminMaster ? null : await getActiveStudentPass(user.id);
+  const effectiveSpecs =
+    activeStudentPass?.active && !isAdminMaster
+      ? {
+          ...(businessPlanSpecs || {}),
+          production_pass_reference: activeStudentPass.reference,
+          production_pass_activated_at: activeStudentPass.activatedAt || new Date().toISOString(),
+          production_pass_request: {
+            pass_days: activeStudentPass.days,
+            status: "approved",
+          },
+        }
+      : businessPlanSpecs;
+
   // 2. Insert new project workspace
   const { data: workspace, error: wsErr } = await db
     .from("project_workspaces")
@@ -259,15 +276,15 @@ export async function createWorkspace(formData: FormData) {
       supervisor_id: supervisorId,
       institution_id: institutionId,
       workspace_type: workspaceType,
-      // New workspaces always begin in Sandbox. Production access is granted only
-      // by a verified payment callback, never by a client-supplied form value.
-      workspace_mode: "sandbox",
-      access_plan: "sandbox_free",
+      // New workspaces begin in Sandbox unless the student holds an active Production pass.
+      workspace_mode: activeStudentPass?.active ? "production" : "sandbox",
+      access_plan: activeStudentPass?.active ? "production_pass" : "sandbox_free",
+      access_expires_at: activeStudentPass?.active ? activeStudentPass.expiresAt : null,
       level,
       course,
       title: finalTitle,
       problem_area: finalProblem,
-      business_plan_specs: businessPlanSpecs,
+      business_plan_specs: effectiveSpecs,
       status: workspaceType === "business_plan" ? "approved" : (finalTitle ? "proposal_pending" : "ideation"),
     })
     .select("id")
@@ -309,12 +326,27 @@ export async function createWorkspace(formData: FormData) {
     };
   });
 
-  const { error: sectionsErr } = await db
+  const { data: insertedSections, error: sectionsErr } = await db
     .from("workspace_sections")
-    .insert(sectionsPayload);
+    .insert(sectionsPayload)
+    .select("id, section_key");
 
   if (sectionsErr) {
     throw new Error("Failed to initialize workspace section checklist: " + sectionsErr.message);
+  }
+
+  if (prebuiltResearchMap.size > 0 && insertedSections && insertedSections.length > 0) {
+    const versionRows = insertedSections
+      .filter((sec) => prebuiltResearchMap.has(sec.section_key))
+      .map((sec) => ({
+        section_id: sec.id,
+        text: prebuiltResearchMap.get(sec.section_key) || "",
+        source: "ai_generated_draft" as const,
+        ai_chars_accepted: 0,
+      }));
+    if (versionRows.length > 0) {
+      await createAdminClient().from("section_versions").insert(versionRows);
+    }
   }
 
   revalidatePath("/studio");
@@ -632,7 +664,7 @@ export async function saveSectionText(formData: FormData) {
   if (!workspaceId || !sectionKey) throw new Error("Missing workspace or section key.");
 
   // Fetch profile role, section, and workspace
-  const [{ data: profile }, { data: section }, { data: workspace }] = await Promise.all([
+  const [{ data: profile }, { data: section }, { data: workspace }, activeStudentPass] = await Promise.all([
     db.from("profiles").select("role").eq("id", user.id).maybeSingle(),
     db
       .from("workspace_sections")
@@ -642,9 +674,10 @@ export async function saveSectionText(formData: FormData) {
       .single(),
     db
       .from("project_workspaces")
-      .select("status, student_id, final_project_status, workspace_type, business_plan_specs, access_plan, access_expires_at")
+      .select("status, student_id, final_project_status, workspace_type, level, business_plan_specs, access_plan, access_expires_at")
       .eq("id", workspaceId)
       .single(),
+    getActiveStudentPass(user.id),
   ]);
 
   if (!section) throw new Error("Section not found.");
@@ -660,6 +693,7 @@ export async function saveSectionText(formData: FormData) {
     isAdminMaster?: boolean;
   } | null;
   const isUploadedDraft = wsMeta?.isUploadedDraft === true;
+  const isWorkspaceUnlocked = isAdminUser || hasPaidWorkspaceAccess(workspace) || activeStudentPass.active;
 
   if (
     workspace.workspace_type !== "business_plan" &&
@@ -669,13 +703,25 @@ export async function saveSectionText(formData: FormData) {
   ) {
     throw new Error("Project sections are locked during or after final review.");
   }
-  if (
-    workspace.workspace_type === "business_plan" &&
-    !isAdminUser &&
-    Boolean(section.current_text?.trim()) &&
-    !hasPaidWorkspaceAccess(workspace)
-  ) {
-    throw new Error("Pay the one-time production document fee to edit generated business plan sections.");
+  if (!isWorkspaceUnlocked && Boolean(section.current_text?.trim())) {
+    const resolvedModel =
+      workspace.workspace_type === "business_plan"
+        ? resolveBusinessPlanModel(workspace.business_plan_specs as Partial<BusinessPlanSpecs> | null)
+        : undefined;
+    const starterTemplate = getSectionStarterContent(
+      workspace.workspace_type,
+      workspace.level,
+      sectionKey,
+      resolvedModel
+    );
+    const isBulk = await isSectionBulkGenerated({
+      id: section.id,
+      current_text: section.current_text,
+      starterTemplate,
+    });
+    if (isBulk) {
+      throw new Error("Unlock Production to edit AI-generated draft sections.");
+    }
   }
 
   // Enforce KNEC Rule 6: project chapters locked before proposal approval
@@ -875,26 +921,78 @@ export async function polishBusinessPlanSectionAction(formData: FormData) {
   if (!draftText.trim()) throw new Error("Write a draft before asking for a polish.");
 
   const db = getServerDbClient(supabase);
-  const { data: workspace } = await db
-    .from("project_workspaces")
-    .select("id, student_id, workspace_type, level, course, title, problem_area, status, business_plan_specs, access_plan, access_expires_at")
-    .eq("id", workspaceId)
-    .single();
-  if (!workspace || workspace.student_id !== user.id) throw new Error("Unauthorized.");
+  const [{ data: profile }, { data: workspace }, { data: wsSection }, activeStudentPass] = await Promise.all([
+    db.from("profiles").select("role").eq("id", user.id).maybeSingle(),
+    db
+      .from("project_workspaces")
+      .select("id, student_id, workspace_type, level, course, title, problem_area, status, business_plan_specs, access_plan, access_expires_at")
+      .eq("id", workspaceId)
+      .single(),
+    db
+      .from("workspace_sections")
+      .select("id, current_text")
+      .eq("workspace_id", workspaceId)
+      .eq("section_key", sectionKey)
+      .maybeSingle(),
+    getActiveStudentPass(user.id),
+  ]);
+  if (!workspace || (workspace.student_id !== user.id && profile?.role !== "admin")) {
+    throw new Error("Unauthorized.");
+  }
   if (workspace.workspace_type !== "business_plan") {
     throw new Error("This writing polish is for business plan sections.");
-  }
-  if (!hasPaidWorkspaceAccess(workspace)) {
-    throw new Error("Pay the one-time production document fee to polish and edit business plan sections.");
   }
   if (workspace.status !== "approved" && workspace.status !== "submitted") {
     throw new Error("The business plan must be approved before drafting chapters.");
   }
 
-  const section = getWorkspaceSections("business_plan", workspace.level).find(
+  const resolvedModel = resolveBusinessPlanModel(
+    workspace.business_plan_specs as Partial<BusinessPlanSpecs> | null
+  );
+  const section = getWorkspaceSections("business_plan", workspace.level, resolvedModel).find(
     (item) => item.key === sectionKey
   );
   if (!section) throw new Error("Section is not part of the business plan template.");
+
+  const hasUnlockedWorkspace =
+    profile?.role === "admin" || hasPaidWorkspaceAccess(workspace) || activeStudentPass.active;
+  if (!hasUnlockedWorkspace && wsSection?.current_text?.trim()) {
+    const isBulk = await isSectionBulkGenerated({
+      id: wsSection.id,
+      current_text: wsSection.current_text,
+      starterTemplate: section.starterTemplate,
+    });
+    if (isBulk) {
+      throw new Error("Unlock Production to polish AI-generated sections.");
+    }
+  }
+
+  const quotaWorkspace = activeStudentPass.active && !hasPaidWorkspaceAccess(workspace)
+    ? {
+        id: workspace.id,
+        access_plan: "production_pass",
+        access_expires_at: activeStudentPass.expiresAt,
+        business_plan_specs: {
+          ...((workspace.business_plan_specs as Record<string, unknown>) || {}),
+          production_pass_reference: activeStudentPass.reference,
+          production_pass_activated_at: activeStudentPass.activatedAt,
+          production_pass_request: { pass_days: activeStudentPass.days },
+        },
+      }
+    : workspace;
+
+  const quotaResult = await consumeStudioPolishQuota({
+    userId: user.id,
+    workspace: quotaWorkspace,
+    role: profile?.role,
+  });
+  if (!quotaResult.allowed) {
+    throw new Error(
+      quotaResult.status.tier === "sandbox"
+        ? "You have used all 5 free Sandbox AI Polishes. Unlock Production or refer a classmate (+15 polishes) to continue."
+        : `AI Polish limit (${quotaResult.status.limit}) reached for your ${quotaResult.status.tierLabel}.`
+    );
+  }
 
   const context: WorkspaceContext = {
     title: workspace.title,
@@ -926,7 +1024,11 @@ export async function polishBusinessPlanSectionAction(formData: FormData) {
       : "unavailable",
   });
 
-  return result;
+  return {
+    ...result,
+    quotaRemaining: quotaResult.status.remaining,
+    quotaTierLabel: quotaResult.status.tierLabel,
+  };
 }
 
 export async function polishResearchSectionAction(formData: FormData) {
@@ -944,17 +1046,26 @@ export async function polishResearchSectionAction(formData: FormData) {
   if (!draftText.trim()) throw new Error("Write a draft before asking for a polish.");
 
   const db = getServerDbClient(supabase);
-  const { data: workspace } = await db
-    .from("project_workspaces")
-    .select("id, student_id, supervisor_id, workspace_type, level, course, title, problem_area, status, business_plan_specs, access_plan, access_expires_at")
-    .eq("id", workspaceId)
-    .single();
-  if (!workspace || workspace.student_id !== user.id) throw new Error("Unauthorized.");
+  const [{ data: profile }, { data: workspace }, { data: wsSection }, activeStudentPass] = await Promise.all([
+    db.from("profiles").select("role").eq("id", user.id).maybeSingle(),
+    db
+      .from("project_workspaces")
+      .select("id, student_id, supervisor_id, workspace_type, level, course, title, problem_area, status, business_plan_specs, access_plan, access_expires_at")
+      .eq("id", workspaceId)
+      .single(),
+    db
+      .from("workspace_sections")
+      .select("id, current_text")
+      .eq("workspace_id", workspaceId)
+      .eq("section_key", sectionKey)
+      .maybeSingle(),
+    getActiveStudentPass(user.id),
+  ]);
+  if (!workspace || (workspace.student_id !== user.id && profile?.role !== "admin")) {
+    throw new Error("Unauthorized.");
+  }
   if (workspace.workspace_type !== "research_secondary" && workspace.workspace_type !== "trade_fabrication") {
     throw new Error("This writing polish is for research and project sections.");
-  }
-  if (!hasPaidWorkspaceAccess(workspace)) {
-    throw new Error("Unlock this workspace to polish and cite sections.");
   }
   if (workspace.status !== "approved" && workspace.status !== "submitted") {
     throw new Error("The project topic must be approved before polishing sections.");
@@ -964,6 +1075,46 @@ export async function polishResearchSectionAction(formData: FormData) {
     (item) => item.key === sectionKey
   );
   if (!section) throw new Error("Section is not part of this project template.");
+
+  const hasUnlockedWorkspace =
+    profile?.role === "admin" || hasPaidWorkspaceAccess(workspace) || activeStudentPass.active;
+  if (!hasUnlockedWorkspace && wsSection?.current_text?.trim()) {
+    const isBulk = await isSectionBulkGenerated({
+      id: wsSection.id,
+      current_text: wsSection.current_text,
+      starterTemplate: section.starterTemplate,
+    });
+    if (isBulk) {
+      throw new Error("Unlock Production to polish AI-generated sections.");
+    }
+  }
+
+  const quotaWorkspace = activeStudentPass.active && !hasPaidWorkspaceAccess(workspace)
+    ? {
+        id: workspace.id,
+        access_plan: "production_pass",
+        access_expires_at: activeStudentPass.expiresAt,
+        business_plan_specs: {
+          ...((workspace.business_plan_specs as Record<string, unknown>) || {}),
+          production_pass_reference: activeStudentPass.reference,
+          production_pass_activated_at: activeStudentPass.activatedAt,
+          production_pass_request: { pass_days: activeStudentPass.days },
+        },
+      }
+    : workspace;
+
+  const quotaResult = await consumeStudioPolishQuota({
+    userId: user.id,
+    workspace: quotaWorkspace,
+    role: profile?.role,
+  });
+  if (!quotaResult.allowed) {
+    throw new Error(
+      quotaResult.status.tier === "sandbox"
+        ? "You have used all 5 free Sandbox AI Polishes. Unlock Production or refer a classmate (+15 polishes) to continue."
+        : `AI Polish limit (${quotaResult.status.limit}) reached for your ${quotaResult.status.tierLabel}.`
+    );
+  }
 
   const context: WorkspaceContext = {
     title: workspace.title,
@@ -1016,7 +1167,11 @@ export async function polishResearchSectionAction(formData: FormData) {
         : "deterministic",
   });
 
-  return result;
+  return {
+    ...result,
+    quotaRemaining: quotaResult.status.remaining,
+    quotaTierLabel: quotaResult.status.tierLabel,
+  };
 }
 
 export async function deleteDraftWorkspace(formData: FormData) {

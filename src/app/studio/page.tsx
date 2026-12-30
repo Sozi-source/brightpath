@@ -8,6 +8,8 @@ import { StudioWorkspaceClient, type StudioProjectItem } from "./StudioWorkspace
 import { hasStudioAccess } from "@/lib/studio/access";
 import type { ProjectWorkspace } from "@/types/database";
 import { formatBriefTitle } from "@/lib/marketplace";
+import { getReferralDashboardSummary } from "@/lib/referrals";
+import { ReferralInviteCard } from "@/components/referrals/ReferralInviteCard";
 
 function formatShortDate(iso: string): string {
   const date = new Date(iso);
@@ -139,6 +141,9 @@ export default async function StudioDashboardPage() {
   }
 
   const canUseStudio = hasStudioAccess(profile);
+  const referralSummary = canUseStudio
+    ? await getReferralDashboardSummary(user.id, profile?.full_name)
+    : null;
 
   return (
     <AppShell
@@ -149,7 +154,10 @@ export default async function StudioDashboardPage() {
       studioWorkspaces={canUseStudio ? sidebarWorkspaces : undefined}
     >
       {canUseStudio ? (
-        <StudioWorkspaceClient items={studioItems} />
+        <div className="space-y-4">
+          <StudioWorkspaceClient items={studioItems} />
+          {referralSummary && <ReferralInviteCard summary={referralSummary} compact />}
+        </div>
       ) : (
         <StudioAccessGate />
       )}

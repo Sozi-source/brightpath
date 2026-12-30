@@ -5,13 +5,14 @@ import { BrandLogo } from "@/components/ui/BrandLogo";
 import { ArrowRight, ShieldCheck, AlertCircle } from "lucide-react";
 
 interface SignupPageProps {
-  searchParams: Promise<{ error?: string; redirect?: string }>;
+  searchParams: Promise<{ error?: string; redirect?: string; ref?: string }>;
 }
 
 export default async function SignupPage({ searchParams }: SignupPageProps) {
   const params = await searchParams;
   const error = params?.error;
   const redirectUrl = params?.redirect;
+  const refCode = params?.ref?.trim() || "";
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center overflow-y-auto bg-[#f4f7fb] px-3.5 py-6 sm:px-6 sm:py-10">
@@ -114,6 +115,23 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
                 name="classCode"
                 type="text"
                 className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-mono text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 transition-all"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="referralCode"
+                className="block text-xs font-semibold text-slate-700 mb-1"
+              >
+                Referral code <span className="font-normal text-slate-400">(optional · KES 50 off)</span>
+              </label>
+              <input
+                id="referralCode"
+                name="referralCode"
+                type="text"
+                defaultValue={refCode}
+                placeholder="BP-XXXXX"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-mono uppercase text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 transition-all"
               />
             </div>
 

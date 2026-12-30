@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getProductionPassPlan } from "@/lib/productionPassPlans";
+import { getProductionPassPlan, type ProductionPassSettings } from "@/lib/productionPassPlans";
+import { redeemCheckoutWalletAndRewards } from "@/lib/referrals";
 
 export const WORKSPACE_EXPORT_FEE_KES = 350;
 
@@ -53,13 +54,31 @@ export async function downgradeExpiredWorkspaceAccess(workspaceId: string): Prom
   return !error && (count ?? 0) > 0;
 }
 
-export async function getProductionPassSettings() {
-  const { data } = await createAdminClient()
+export async function getPlatformPricingSettings(): Promise<
+  (ProductionPassSettings & { production_export_kes?: number | null }) | null
+> {
+  const admin = createAdminClient();
+  const { data, error } = await admin
     .from("platform_settings")
-    .select("production_pass_7d_kes, production_pass_30d_kes, production_pass_90d_kes")
+    .select(
+      "production_export_kes, production_pass_7d_kes, production_pass_30d_kes, production_pass_90d_kes, referral_reward_kes"
+    )
     .eq("id", 1)
     .maybeSingle();
-  return data;
+
+  if (!error) return data;
+
+  // Fallback before balanced quota SQL migration adds referral_reward_kes
+  const { data: legacy } = await admin
+    .from("platform_settings")
+    .select("production_export_kes, production_pass_7d_kes, production_pass_30d_kes, production_pass_90d_kes")
+    .eq("id", 1)
+    .maybeSingle();
+  return legacy;
+}
+
+export async function getProductionPassSettings() {
+  return await getPlatformPricingSettings();
 }
 
 export function normalizeCheckoutEmail(raw: string | null | undefined): string | null {
@@ -229,6 +248,13 @@ export async function fulfillOrder({
         return { success: false, orderId: orderGroup[0].id, status: "failed", error: updateErr.message };
       }
 
+      await redeemCheckoutWalletAndRewards({
+        buyerUserId: orderGroup[0].student_id,
+        orderReference: reference,
+        paidAmountKes: Math.round(paidSubunit / 100),
+        walletUsedKes: Number(metadata?.wallet_applied_kes || 0),
+      });
+
       return { success: true, orderId: orderGroup[0].id, status: "paid" };
     }
   }
@@ -317,6 +343,13 @@ export async function fulfillOrder({
       });
     }
 
+    await redeemCheckoutWalletAndRewards({
+      buyerUserId: studentId,
+      orderReference: reference,
+      paidAmountKes: Math.round(paidSubunit / 100),
+      walletUsedKes: Number(metadata?.wallet_applied_kes || 0),
+    });
+
     return { success: true, orderId: insertedOrders[0].id, status: "paid" };
   }
 
@@ -380,6 +413,13 @@ export async function fulfillOrder({
     });
   }
 
+  await redeemCheckoutWalletAndRewards({
+    buyerUserId: order.student_id,
+    orderReference: reference,
+    paidAmountKes: Math.round(paidSubunit / 100),
+    walletUsedKes: Number(metadata?.wallet_applied_kes || 0),
+  });
+
   return { success: true, orderId: order.id, status: "paid" };
 }
 
@@ -430,16 +470,17 @@ export async function verifyTransactionWithPaystack(reference: string): Promise<
 export async function unlockWorkspaceExport(
   workspaceId: string,
   reference?: string,
-  amountKes = WORKSPACE_EXPORT_FEE_KES
+  amountKes = WORKSPACE_EXPORT_FEE_KES,
+  walletUsedKes = 0
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const normalizedAmountKes = Number.isFinite(Number(amountKes)) && Number(amountKes) > 0
+    const normalizedAmountKes = Number.isFinite(Number(amountKes)) && Number(amountKes) >= 0
       ? Math.round(Number(amountKes))
       : WORKSPACE_EXPORT_FEE_KES;
     const adminClient = createAdminClient();
     const { data: ws, error: wsErr } = await adminClient
       .from("project_workspaces")
-      .select("id, business_plan_specs")
+      .select("id, student_id, business_plan_specs")
       .eq("id", workspaceId)
       .maybeSingle();
 
@@ -448,6 +489,7 @@ export async function unlockWorkspaceExport(
     }
 
     const currentSpecs = (ws.business_plan_specs as Record<string, unknown>) || {};
+    const pendingWallet = Number((currentSpecs.till_unlock_request as { wallet_applied_kes?: number } | undefined)?.wallet_applied_kes || 0);
     const updatedSpecs = {
       ...currentSpecs,
       export_unlocked: true,
@@ -470,6 +512,13 @@ export async function unlockWorkspaceExport(
       return { success: false, error: updateErr.message };
     }
 
+    await redeemCheckoutWalletAndRewards({
+      buyerUserId: ws.student_id,
+      orderReference: reference || `BP_WS_${workspaceId}`,
+      paidAmountKes: normalizedAmountKes,
+      walletUsedKes: walletUsedKes || pendingWallet,
+    });
+
     return { success: true };
   } catch (err) {
     return {
@@ -484,9 +533,12 @@ export async function activateWorkspaceProductionPass(
   workspaceId: string,
   days: number,
   reference?: string,
-  ledgerReference?: string
+  ledgerReference?: string,
+  paidAmountKes?: number,
+  walletUsedKes = 0
 ): Promise<{ success: boolean; error?: string; expiresAt?: string }> {
-  let plan = getProductionPassPlan(days);
+  const pricingSettings = await getPlatformPricingSettings();
+  let plan = getProductionPassPlan(days, pricingSettings);
   if (!plan) return { success: false, error: "Invalid Production pass." };
 
   const adminClient = createAdminClient();
@@ -502,10 +554,10 @@ export async function activateWorkspaceProductionPass(
         .eq("payment_reference", orderRef)
         .eq("workspace_id", workspaceId)
         .eq("status", "pending")
-        .select("pass_days");
+        .select("pass_days, amount_kes");
       if (claimedRows && claimedRows.length > 0) {
         claimed = true;
-        plan = getProductionPassPlan(claimedRows[0].pass_days) || plan;
+        plan = getProductionPassPlan(claimedRows[0].pass_days, pricingSettings) || plan;
       } else {
         const { data: existing } = await adminClient
           .from("workspace_access_orders")
@@ -525,7 +577,7 @@ export async function activateWorkspaceProductionPass(
 
     const { data: workspace, error: workspaceError } = await adminClient
       .from("project_workspaces")
-      .select("id, workspace_mode, access_plan, access_expires_at, business_plan_specs")
+      .select("id, student_id, workspace_mode, access_plan, access_expires_at, business_plan_specs")
       .eq("id", workspaceId)
       .maybeSingle();
 
@@ -563,6 +615,30 @@ export async function activateWorkspaceProductionPass(
       }
       return { success: false, error: updateError.message };
     }
+
+    // Apply the Production pass across all other Sandbox/Pass workspaces owned by the same student.
+    if (workspace.student_id) {
+      await adminClient
+        .from("project_workspaces")
+        .update({
+          workspace_mode: "production",
+          access_plan: "production_pass",
+          access_expires_at: expiresAt,
+        })
+        .eq("student_id", workspace.student_id)
+        .neq("id", workspaceId)
+        .in("access_plan", ["sandbox_free", "production_pass"]);
+    }
+
+    const reqWallet = Number(
+      (currentSpecs.production_pass_request as { wallet_applied_kes?: number } | undefined)?.wallet_applied_kes || 0
+    );
+    await redeemCheckoutWalletAndRewards({
+      buyerUserId: workspace.student_id,
+      orderReference: orderRef || `BP_PROD_${workspaceId}`,
+      paidAmountKes: Number.isFinite(Number(paidAmountKes)) ? Number(paidAmountKes) : plan.amountKes,
+      walletUsedKes: walletUsedKes || reqWallet,
+    });
 
     return { success: true, expiresAt };
   } catch (err) {
@@ -616,7 +692,14 @@ export async function verifyWorkspaceProductionPassWithPaystack(
       return { success: false, error: `Underpaid: expected KES ${expectedKes}.` };
     }
 
-    const activated = await activateWorkspaceProductionPass(workspaceId, plan.days, reference);
+    const activated = await activateWorkspaceProductionPass(
+      workspaceId,
+      plan.days,
+      reference,
+      reference,
+      Math.round(Number(data.amount ?? 0) / 100),
+      Number(metadata.wallet_applied_kes || 0)
+    );
     return activated.success ? { success: true } : { success: false, error: activated.error };
   } catch (err) {
     return { success: false, error: err instanceof Error ? err.message : "Failed to verify Production payment." };
@@ -685,7 +768,12 @@ export async function verifyWorkspaceUnlockWithPaystack(
       return { success: false, error: "Transaction does not match this workspace" };
     }
 
-    return await unlockWorkspaceExport(workspaceId, reference, expectedAmountKes);
+    return await unlockWorkspaceExport(
+      workspaceId,
+      reference,
+      expectedAmountKes,
+      Number(data.metadata?.wallet_applied_kes || 0)
+    );
   } catch (err) {
     return {
       success: false,

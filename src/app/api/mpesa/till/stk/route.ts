@@ -1,8 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getWorkspaceExportFeeKes, normalizeCheckoutEmail } from "@/lib/paystack";
-import { getProductionPassPlan } from "@/lib/paystack";
+import {
+  getPlatformPricingSettings,
+  getProductionPassPlan,
+  getWorkspaceExportFeeKes,
+  normalizeCheckoutEmail,
+  activateWorkspaceProductionPass,
+  unlockWorkspaceExport,
+} from "@/lib/paystack";
+import {
+  distributeDiscountAcrossItems,
+  getCheckoutDiscountPreview,
+} from "@/lib/referrals";
 import {
   buildDarajaCallbackUrl,
   getPublicTillConfig,
@@ -12,7 +22,7 @@ import {
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
-  const { projectId, projectIds, workspaceId, workspaceAccess, workspacePassDays, phone: rawPhone, email: rawEmail } = body as {
+  const { projectId, projectIds, workspaceId, workspaceAccess, workspacePassDays, phone: rawPhone, email: rawEmail, applyWallet = true } = body as {
     projectId?: string;
     projectIds?: string[];
     workspaceId?: string;
@@ -20,6 +30,7 @@ export async function POST(request: NextRequest) {
     workspacePassDays?: number;
     phone?: string;
     email?: string;
+    applyWallet?: boolean;
   };
 
   const supabase = await createClient();
@@ -76,11 +87,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (workspaceAccess === "production_pass") {
-      const { data: accessSettings } = await adminClient
-        .from("platform_settings")
-        .select("production_pass_7d_kes, production_pass_30d_kes, production_pass_90d_kes")
-        .eq("id", 1)
-        .maybeSingle();
+      const accessSettings = await getPlatformPricingSettings();
       const plan = getProductionPassPlan(workspacePassDays, accessSettings);
       if (!plan) return NextResponse.json({ error: "Select a valid Production pass." }, { status: 400 });
       const currentExpiry = (workspace as { access_expires_at?: string | null }).access_expires_at;
@@ -88,10 +95,33 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ alreadyUnlocked: true });
       }
 
+      const discount = await getCheckoutDiscountPreview({
+        userId: user.id,
+        grossAmountKes: plan.amountKes,
+        applyWallet: applyWallet !== false,
+      });
+      const netPassKes = discount.netAmountKes;
+
+      if (netPassKes <= 0) {
+        const ref = `BP_CREDITS_${workspaceId.replace(/-/g, "").slice(0, 8)}_${Date.now()}`;
+        const activated = await activateWorkspaceProductionPass(
+          workspaceId,
+          plan.days,
+          ref,
+          ref,
+          0,
+          discount.walletCreditAppliedKes
+        );
+        if (!activated.success) {
+          return NextResponse.json({ error: activated.error || "Could not activate with wallet credits." }, { status: 500 });
+        }
+        return NextResponse.json({ alreadyUnlocked: true, coveredByCredits: true });
+      }
+
       try {
         const stk = await initiateDarajaTillStkPush({
           phone254,
-          amountKes: plan.amountKes,
+          amountKes: netPassKes,
           accountReference: `PROD_${workspaceId.replace(/-/g, "").slice(0, 8)}`,
           description: `Production ${plan.label} pass`,
           callbackUrl,
@@ -104,7 +134,7 @@ export async function POST(request: NextRequest) {
           student_id: user.id,
           access_mode: "production",
           pass_days: plan.days,
-          amount_kes: plan.amountKes,
+          amount_kes: netPassKes,
           payment_method: "mpesa_stk",
           payment_reference: accessReference,
           status: "pending",
@@ -116,7 +146,8 @@ export async function POST(request: NextRequest) {
             ...currentSpecs,
             production_pass_request: {
               checkout_request_id: stk.checkoutRequestId,
-              amount_kes: plan.amountKes,
+              amount_kes: netPassKes,
+              wallet_applied_kes: discount.walletCreditAppliedKes,
               pass_days: plan.days,
               status: "pending",
               submitted_at: new Date().toISOString(),
@@ -124,7 +155,7 @@ export async function POST(request: NextRequest) {
           },
         }).eq("id", workspaceId);
 
-        return NextResponse.json({ success: true, checkoutRequestId: stk.checkoutRequestId, customerMessage: stk.customerMessage, amountKes: plan.amountKes });
+        return NextResponse.json({ success: true, checkoutRequestId: stk.checkoutRequestId, customerMessage: stk.customerMessage, amountKes: netPassKes });
       } catch (err) {
         return NextResponse.json({ error: err instanceof Error ? err.message : "STK push failed." }, { status: 502 });
       }
@@ -136,10 +167,23 @@ export async function POST(request: NextRequest) {
     }
 
     try {
-      const productionExportFeeKes = await getWorkspaceExportFeeKes();
+      const grossExportFeeKes = await getWorkspaceExportFeeKes();
+      const discount = await getCheckoutDiscountPreview({
+        userId: user.id,
+        grossAmountKes: grossExportFeeKes,
+        applyWallet: applyWallet !== false,
+      });
+      const netExportFeeKes = discount.netAmountKes;
+
+      if (netExportFeeKes <= 0) {
+        const ref = `BP_CREDITS_${workspaceId.replace(/-/g, "").slice(0, 8)}_${Date.now()}`;
+        await unlockWorkspaceExport(workspaceId, ref, 0, discount.walletCreditAppliedKes);
+        return NextResponse.json({ alreadyUnlocked: true, coveredByCredits: true });
+      }
+
       const stk = await initiateDarajaTillStkPush({
         phone254,
-        amountKes: productionExportFeeKes,
+        amountKes: netExportFeeKes,
         accountReference: `WS_${workspaceId.replace(/-/g, "").slice(0, 8)}`,
         description: "Studio Export",
         callbackUrl,
@@ -153,7 +197,8 @@ export async function POST(request: NextRequest) {
             till_unlock_request: {
               code: stk.checkoutRequestId,
               phone: phone254,
-              amount_kes: productionExportFeeKes,
+              amount_kes: netExportFeeKes,
+              wallet_applied_kes: discount.walletCreditAppliedKes,
               status: "pending",
               submitted_at: new Date().toISOString(),
               checkout_request_id: stk.checkoutRequestId,
@@ -166,7 +211,7 @@ export async function POST(request: NextRequest) {
         success: true,
         checkoutRequestId: stk.checkoutRequestId,
         customerMessage: stk.customerMessage,
-        amountKes: productionExportFeeKes,
+        amountKes: netExportFeeKes,
       });
     } catch (err) {
       return NextResponse.json(
@@ -232,13 +277,30 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const amountKes = purchasable.reduce((sum, p) => sum + Number(p.price_kes || 0), 0);
-  if (amountKes <= 0) {
+  const grossAmountKes = purchasable.reduce((sum, p) => sum + Number(p.price_kes || 0), 0);
+  if (grossAmountKes <= 0) {
     return NextResponse.json(
       { error: "Free items do not require M-Pesa payment." },
       { status: 400 }
     );
   }
+
+  const discount = await getCheckoutDiscountPreview({
+    userId: user?.id,
+    grossAmountKes,
+    applyWallet: applyWallet !== false,
+  });
+  const amountKes = discount.netAmountKes;
+  if (amountKes <= 0) {
+    return NextResponse.json(
+      { error: "Your wallet credits cover this purchase completely. Claim directly without M-Pesa." },
+      { status: 400 }
+    );
+  }
+  const itemNetPrices = distributeDiscountAcrossItems(
+    purchasable.map((p) => Number(p.price_kes || 0)),
+    discount.welcomeDiscountKes + discount.walletCreditAppliedKes
+  );
 
   try {
     const stk = await initiateDarajaTillStkPush({
@@ -253,7 +315,7 @@ export async function POST(request: NextRequest) {
       .from("orders")
       .insert(
         purchasable.map((p, idx) => {
-          const itemKes = Number(p.price_kes || 0);
+          const itemKes = itemNetPrices[idx] ?? Number(p.price_kes || 0);
           const baseRef = `MPESA_STK_${stk.checkoutRequestId}`;
           return {
             student_id: user?.id ?? null,

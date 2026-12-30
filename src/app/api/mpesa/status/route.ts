@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { queryDarajaStkPushStatus } from "@/lib/mpesaTill";
-import { activateWorkspaceProductionPass, getWorkspaceExportFeeKes, normalizeCheckoutEmail } from "@/lib/paystack";
+import { activateWorkspaceProductionPass, getWorkspaceExportFeeKes, normalizeCheckoutEmail, unlockWorkspaceExport } from "@/lib/paystack";
+import { redeemCheckoutWalletAndRewards } from "@/lib/referrals";
 
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
@@ -110,18 +111,19 @@ export async function GET(request: NextRequest) {
         const nowIso = new Date().toISOString();
         if (query.success) {
           const productionExportFeeKes = Number(req?.amount_kes) || await getWorkspaceExportFeeKes();
+          const walletUsed = Number((req as { wallet_applied_kes?: number })?.wallet_applied_kes || 0);
+          await unlockWorkspaceExport(workspaceId, `MPESA_STK_${stkId}`, productionExportFeeKes, walletUsed);
+          const { data: freshWs } = await adminClient
+            .from("project_workspaces")
+            .select("business_plan_specs")
+            .eq("id", workspaceId)
+            .maybeSingle();
+          const freshSpecs = (freshWs?.business_plan_specs as Record<string, unknown>) || specs;
           await adminClient
             .from("project_workspaces")
             .update({
-              workspace_mode: "production",
-              access_plan: "production_export",
-              access_expires_at: null,
               business_plan_specs: {
-                ...specs,
-                export_unlocked: true,
-                unlocked_at: nowIso,
-                unlock_paystack_reference: `MPESA_STK_${stkId}`,
-                unlock_amount_kes: productionExportFeeKes,
+                ...freshSpecs,
                 till_unlock_request: {
                   ...req,
                   status: "approved",
@@ -159,10 +161,10 @@ export async function GET(request: NextRequest) {
   }
 
   const query = user
-    ? adminClient.from("orders").select("id, status, paystack_reference").eq("student_id", user.id)
+    ? adminClient.from("orders").select("id, status, amount_kes, student_id, paystack_reference").eq("student_id", user.id)
     : adminClient
         .from("orders")
-        .select("id, status, paystack_reference")
+        .select("id, status, amount_kes, student_id, paystack_reference")
         .is("student_id", null)
         .eq("buyer_email", guestEmail as string);
   const { data: orders } =
@@ -190,13 +192,22 @@ export async function GET(request: NextRequest) {
   if (inferredCheckoutId) {
     const stkQuery = await queryDarajaStkPushStatus(inferredCheckoutId);
     if (stkQuery.settled) {
-      const targetIds = orders.filter((o) => o.status === "pending").map((o) => o.id);
+      const pendingOrders = orders.filter((o) => o.status === "pending");
+      const targetIds = pendingOrders.map((o) => o.id);
       if (targetIds.length > 0) {
         if (stkQuery.success) {
           await adminClient
             .from("orders")
             .update({ status: "paid", paid_at: new Date().toISOString() })
             .in("id", targetIds);
+          if (pendingOrders[0]?.student_id) {
+            const totalNet = pendingOrders.reduce((s, o) => s + Number(o.amount_kes || 0), 0);
+            await redeemCheckoutWalletAndRewards({
+              buyerUserId: pendingOrders[0].student_id,
+              orderReference: `MPESA_STK_${inferredCheckoutId}`,
+              paidAmountKes: totalNet,
+            });
+          }
           return NextResponse.json({ status: "paid" });
         }
         await adminClient
