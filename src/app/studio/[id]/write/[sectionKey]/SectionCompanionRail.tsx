@@ -8,7 +8,7 @@ import {
   MessageSquare,
   Plus,
 } from "lucide-react";
-import type { SectionQuestionGuide } from "@/lib/studio/aiEngine";
+import type { SectionQuestionGuide } from "@/lib/studio/drafts/aiEngine";
 import { SectionReviewThreads } from "@/app/supervisor/[workspaceId]/SectionReviewThreads";
 import type { SectionReviewThread, UserRole } from "@/types/database";
 

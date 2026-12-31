@@ -4,11 +4,11 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getServerDbClient } from "@/lib/supabase/admin";
 import { getWorkspaceSections, type SectionDefinition } from "@/lib/studio/templates";
-import { getSectionReviewThreads } from "@/lib/studio/sectionReviewData";
+import { getSectionReviewThreads } from "@/lib/studio/drafts/sectionReviewData";
 import { AppShell, type SidebarWorkspaceItem } from "@/components/layout/AppShell";
 import { ContentCard } from "@/components/layout/ContentCard";
 import { StructuredDescription } from "@/components/ui/StructuredDescription";
-import { hasStudioAccess } from "@/lib/studio/access";
+import { hasStudioAccess } from "@/lib/studio/quotas/access";
 import { BusinessPlanBuilderModal } from "./BusinessPlanBuilderModal";
 import { ResearchBuilderButton } from "./ResearchBuilderButton";
 import { RebuildUploadedDraftButton } from "./RebuildUploadedDraftButton";
@@ -25,17 +25,17 @@ import {
   FileText,
 } from "lucide-react";
 import type { ProjectWorkspace, WorkspaceSection, SupervisorReview } from "@/types/database";
-import { resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
+import { resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/business-plan/businessPlanTypes";
 import { UnlockExportModal } from "./UnlockExportModal";
 import { StudioDownloadModal } from "./StudioDownloadModal";
 import { ProductionPassModal } from "./ProductionPassModal";
-import { verifyWorkspaceProductionPassWithPaystack, verifyWorkspaceUnlockWithPaystack, WORKSPACE_EXPORT_FEE_KES, hasPaidWorkspaceAccess, isProductionPassExpired, downgradeExpiredWorkspaceAccess, getPlatformPricingSettings } from "@/lib/paystack";
-import { getProductionPassPlans } from "@/lib/productionPassPlans";
-import { getActiveStudentPass } from "@/lib/studentPass";
-import { isBusinessPlanProviderConfigured } from "@/lib/studio/businessPlanGeneration";
+import { verifyWorkspaceProductionPassWithPaystack, verifyWorkspaceUnlockWithPaystack, WORKSPACE_EXPORT_FEE_KES, hasPaidWorkspaceAccess, isProductionPassExpired, downgradeExpiredWorkspaceAccess, getPlatformPricingSettings } from "@/lib/billing/paystack";
+import { getProductionPassPlans } from "@/lib/billing/productionPassPlans";
+import { getActiveStudentPass } from "@/lib/billing/studentPass";
+import { isBusinessPlanProviderConfigured } from "@/lib/studio/business-plan/businessPlanGeneration";
 import { formatBriefTitle } from "@/lib/marketplace";
 import { TopicPolishCard } from "./TopicPolishCard";
-import type { TopicPolishBrief } from "@/lib/studio/topicPolisher";
+import type { TopicPolishBrief } from "@/lib/studio/drafts/topicPolisher";
 
 interface WorkspaceOverviewPageProps {
   params: Promise<{ id: string }>;

@@ -8,7 +8,7 @@ import {
   generateJson,
   isBusinessPlanProviderConfigured,
   type BusinessPlanAIProvider,
-} from "@/lib/studio/businessPlanGeneration";
+} from "@/lib/studio/business-plan/businessPlanGeneration";
 import {
   buildResearchStoragePath,
   chunkResearchText,
@@ -21,8 +21,8 @@ import {
   validateResearchPdf,
   validateResearchPdfMetadata,
   type ResearchSourceChunkDraft,
-} from "@/lib/researchSources";
-import { retrieveWorkspaceLibraryEvidence } from "@/lib/studio/researchLibraryRetrieval";
+} from "@/lib/studio/research/researchSources";
+import { retrieveWorkspaceLibraryEvidence } from "@/lib/studio/research/researchLibraryRetrieval";
 import type { ResearchSourceExtractionStatus, ResearchSourceOrigin, ResearchSourceScope } from "@/types/database";
 
 export type ResearchActionResult =

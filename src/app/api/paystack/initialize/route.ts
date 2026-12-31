@@ -8,12 +8,12 @@ import {
   getWorkspaceExportFeeKes,
   activateWorkspaceProductionPass,
   getProductionPassPlan,
-} from "@/lib/paystack";
+} from "@/lib/billing/paystack";
 import {
   distributeDiscountAcrossItems,
   getCheckoutDiscountPreview,
   redeemCheckoutWalletAndRewards,
-} from "@/lib/referrals";
+} from "@/lib/billing/referrals";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function POST(request: NextRequest) {

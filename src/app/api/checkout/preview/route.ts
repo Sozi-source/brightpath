@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getCheckoutDiscountPreview } from "@/lib/referrals";
+import { getCheckoutDiscountPreview } from "@/lib/billing/referrals";
 
 export async function GET(request: NextRequest) {
   const grossRaw = Number(request.nextUrl.searchParams.get("grossKes") || 0);

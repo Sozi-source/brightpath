@@ -7,11 +7,11 @@ import { PageHeaderCard } from "@/components/layout/PageHeaderCard";
 import { Download, Layers, ShieldCheck, Clock } from "lucide-react";
 import type { Order, Project, UserProfile } from "@/types/database";
 import { submitProjectReview } from "./actions";
-import { claimGuestOrdersForUser, verifyTransactionWithPaystack } from "@/lib/paystack";
+import { claimGuestOrdersForUser, verifyTransactionWithPaystack } from "@/lib/billing/paystack";
 import { PersonalizeDocumentModal } from "./PersonalizeDocumentModal";
 import { StructuredDescription } from "@/components/ui/StructuredDescription";
 import { formatBriefTitle, getMaterialTypeLabel } from "@/lib/marketplace";
-import { hasActiveStudentPass, PASS_INCLUDED_MATERIAL_TYPES } from "@/lib/studentPass";
+import { hasActiveStudentPass, PASS_INCLUDED_MATERIAL_TYPES } from "@/lib/billing/studentPass";
 
 interface PurchasedProjectOrder extends Order {
   projects?: Project | null;

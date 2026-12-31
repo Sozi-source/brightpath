@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getServerDbClient } from "@/lib/supabase/admin";
 import { getWorkspaceSections, type SectionDefinition } from "@/lib/studio/templates";
-import { getRubricForWorkspace } from "@/lib/studio/rubrics";
+import { getRubricForWorkspace } from "@/lib/studio/drafts/rubrics";
 import {
 
   approveCompletedProjectForMarketplace,
@@ -17,7 +17,7 @@ import { PageHeaderCard } from "@/components/layout/PageHeaderCard";
 import { ContentCard } from "@/components/layout/ContentCard";
 import { WholeDocumentReviewPanel } from "./WholeDocumentReviewPanel";
 import { ManuscriptReader, type ManuscriptChapter } from "./ManuscriptReader";
-import { getSectionReviewThreads } from "@/lib/studio/sectionReviewData";
+import { getSectionReviewThreads } from "@/lib/studio/drafts/sectionReviewData";
 import { SupervisorDecisionForm } from "./SupervisorDecisionForm";
 import {
   CheckCircle2,

@@ -2,7 +2,7 @@ import type { WorkspaceType, WorkspaceLevel } from "@/types/database";
 import { TRADE_FABRICATION_SECTIONS, type SectionDef } from "./trade";
 import { RESEARCH_SECONDARY_SECTIONS } from "./research";
 import { BUSINESS_PLAN_SECTIONS } from "./business";
-import type { BusinessPlanModel } from "../businessPlanTypes";
+import type { BusinessPlanModel } from "../business-plan/businessPlanTypes";
 
 export type { SectionDef, SectionDef as SectionDefinition };
 

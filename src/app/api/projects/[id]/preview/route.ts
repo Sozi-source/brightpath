@@ -1,6 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { createBusinessPlanHtml, type BusinessPlanDocumentDetails } from "@/lib/studio/businessPlanHtml";
+import { createBusinessPlanHtml, type BusinessPlanDocumentDetails } from "@/lib/studio/business-plan/businessPlanHtml";
 import { NextResponse } from "next/server";
 
 const PREVIEW_VALUES: Record<string, string> = {

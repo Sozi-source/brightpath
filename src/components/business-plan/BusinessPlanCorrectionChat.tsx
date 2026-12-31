@@ -7,7 +7,7 @@ import {
   applyBusinessPlanCorrectionProposalAction,
   chatAboutBusinessPlanFindingAction,
 } from "@/app/studio/actions";
-import type { BusinessPlanAIProvider } from "@/lib/studio/businessPlanGeneration";
+import type { BusinessPlanAIProvider } from "@/lib/studio/business-plan/businessPlanGeneration";
 
 type Message = { role: "user" | "assistant"; content: string };
 

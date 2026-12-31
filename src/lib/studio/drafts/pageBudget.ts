@@ -8,7 +8,7 @@
  * Page counts come from the same layout simulation that drives the Word table of
  * contents, so the estimate matches the exported document.
  */
-import { computeBusinessPlanLayout } from "./businessPlanDocx";
+import { computeBusinessPlanLayout } from "../business-plan/businessPlanDocx";
 
 export type BudgetLevel = "craft" | "diploma";
 

@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { captureReferralOnSignup, ensureUserReferralCode } from "@/lib/referrals";
+import { captureReferralOnSignup, ensureUserReferralCode } from "@/lib/billing/referrals";
 import type { UserRole } from "@/types/database";
 
 const ROLE_HOME: Record<UserRole, string> = {

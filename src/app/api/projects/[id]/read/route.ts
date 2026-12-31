@@ -1,6 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { hasPassAccessToMaterial } from "@/lib/studentPass";
+import { hasPassAccessToMaterial } from "@/lib/billing/studentPass";
 import { NextResponse } from "next/server";
 
 const READER_HEADERS = {

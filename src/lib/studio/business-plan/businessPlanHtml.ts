@@ -1,7 +1,7 @@
 import { computeBusinessPlanTocEntries, resolveCoverVariant, type BusinessPlanDocxSection } from "./businessPlanDocx";
 import { getVerifiedBusinessPlanAbbreviations } from "./businessPlanGlossary";
 import { cleanDiagramLines, parseFlowSteps, parseOrgDiagram } from "./businessPlanDiagrams";
-import { BUSINESS_PLAN_SECTIONS } from "./templates/business";
+import { BUSINESS_PLAN_SECTIONS } from "../templates/business";
 
 export interface BusinessPlanDocumentDetails {
   title: string;

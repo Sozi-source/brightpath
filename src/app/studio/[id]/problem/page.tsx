@@ -10,7 +10,7 @@ import {
 import { TopicCoach } from "./TopicCoach";
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeaderCard } from "@/components/layout/PageHeaderCard";
-import { hasStudioAccess } from "@/lib/studio/access";
+import { hasStudioAccess } from "@/lib/studio/quotas/access";
 import { ChevronLeft, Sparkles } from "lucide-react";
 import type { UserProfile } from "@/types/database";
 import { formatBriefTitle } from "@/lib/marketplace";

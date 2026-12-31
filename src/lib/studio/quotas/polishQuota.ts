@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { hasActiveProductionAccess } from "@/lib/paystack";
+import { hasActiveProductionAccess } from "@/lib/billing/paystack";
 
 export const SANDBOX_FREE_POLISH_LIMIT = 5;
 export const PRODUCTION_EXPORT_POLISH_LIMIT = 40;

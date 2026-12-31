@@ -1,4 +1,4 @@
-import { hashSeed, ngramOverlap } from "./researchSimilarity";
+import { hashSeed, ngramOverlap } from "../research/researchSimilarity";
 import type { StudentEvidencePacket, ProjectUniquenessMatch, WorkspaceType } from "@/types/database";
 
 export interface ProjectUniquenessInput {

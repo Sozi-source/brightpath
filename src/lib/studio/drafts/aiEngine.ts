@@ -23,9 +23,9 @@ import {
   type CitationInfo,
   type EvidenceNote,
 } from "./sources";
-import { generateSecondaryDataTopics } from "./secondaryTopics";
+import { generateSecondaryDataTopics } from "../research/secondaryTopics";
 import { buildSectionQuestionGuide } from "./questionGuides";
-import type { LibraryEvidenceItem } from "./researchLibraryRetrieval";
+import type { LibraryEvidenceItem } from "../research/researchLibraryRetrieval";
 
 export interface TopicNarrowingOption {
   id: string;

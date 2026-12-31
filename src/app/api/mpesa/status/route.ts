@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { queryDarajaStkPushStatus } from "@/lib/mpesaTill";
-import { activateWorkspaceProductionPass, getWorkspaceExportFeeKes, normalizeCheckoutEmail, unlockWorkspaceExport } from "@/lib/paystack";
-import { redeemCheckoutWalletAndRewards } from "@/lib/referrals";
+import { queryDarajaStkPushStatus } from "@/lib/billing/mpesaTill";
+import { activateWorkspaceProductionPass, getWorkspaceExportFeeKes, normalizeCheckoutEmail, unlockWorkspaceExport } from "@/lib/billing/paystack";
+import { redeemCheckoutWalletAndRewards } from "@/lib/billing/referrals";
 
 export async function GET(request: NextRequest) {
   const supabase = await createClient();

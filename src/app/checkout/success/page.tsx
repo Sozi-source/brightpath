@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CheckCircle2, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { claimGuestOrdersForUser } from "@/lib/paystack";
+import { claimGuestOrdersForUser } from "@/lib/billing/paystack";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 
 export const metadata: Metadata = {

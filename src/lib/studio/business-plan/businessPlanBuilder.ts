@@ -12,8 +12,8 @@ import {
   buildVariedBusinessPlanPreliminaries,
   buildVariedBrandSymbolismBlock,
 } from "./businessPlanPreliminaries";
-import { getWorkspaceSections } from "./templates";
-import { fitToPageBudget } from "./pageBudget";
+import { getWorkspaceSections } from "../templates";
+import { fitToPageBudget } from "../drafts/pageBudget";
 
 export interface GeneratedSectionPayload {
   section_key: string;

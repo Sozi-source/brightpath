@@ -4,7 +4,7 @@
  * Contains realistic Kenyan equipment, raw materials, payroll, and statutory fees.
  */
 
-import type { BusinessPlanSpecs, BusinessPlanModel } from "../businessPlanTypes";
+import type { BusinessPlanSpecs, BusinessPlanModel } from "../business-plan/businessPlanTypes";
 
 export interface NutritionVentureDefinition {
   id: string;

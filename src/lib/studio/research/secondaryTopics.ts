@@ -6,7 +6,7 @@
  * facility reports, existing school or clinic records, or published studies.
  * No questionnaires, interviews or new measurements are proposed.
  */
-import type { TopicNarrowingOption, TopicNarrowingResult } from "./aiEngine";
+import type { TopicNarrowingOption, TopicNarrowingResult } from "../drafts/aiEngine";
 
 type Objectives = [string, string, string];
 

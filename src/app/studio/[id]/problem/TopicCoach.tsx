@@ -6,7 +6,7 @@ import {
   CheckCircle2,
   ArrowRight,
 } from "lucide-react";
-import type { TopicNarrowingOption, TopicNarrowingResult } from "@/lib/studio/aiEngine";
+import type { TopicNarrowingOption, TopicNarrowingResult } from "@/lib/studio/drafts/aiEngine";
 import { formatBriefTitle } from "@/lib/marketplace";
 
 interface TopicCoachProps {

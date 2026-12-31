@@ -14,7 +14,7 @@ import {
   Lock,
   RefreshCw,
 } from "lucide-react";
-import type { PublicTillConfig } from "@/lib/mpesaTill";
+import type { PublicTillConfig } from "@/lib/billing/mpesaTill";
 import { useCart } from "@/components/cart/CartProvider";
 import { formatBriefTitle } from "@/lib/marketplace";
 

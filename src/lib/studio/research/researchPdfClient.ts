@@ -2,7 +2,7 @@ import {
   maxResearchPdfBytes,
   RESEARCH_SOURCE_MAX_PAGES,
   RESEARCH_SOURCE_MAX_TEXT_CHARS,
-} from "@/lib/researchSources";
+} from "@/lib/studio/research/researchSources";
 import type { ResearchSourceOrigin } from "@/types/database";
 
 export interface ClientPdfExtractionResult {

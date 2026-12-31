@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getServerDbClient } from "@/lib/supabase/admin";
 import { AppShell } from "@/components/layout/AppShell";
 import { ResearchDesk } from "@/components/research/ResearchDesk";
-import { RESEARCH_SOURCE_LIST_COLUMNS } from "@/lib/researchSources";
+import { RESEARCH_SOURCE_LIST_COLUMNS } from "@/lib/studio/research/researchSources";
 import type { ResearchSource, UserProfile } from "@/types/database";
 
 export default async function AdminSourcesPage() {

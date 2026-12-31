@@ -7,7 +7,7 @@ import {
   getProductionPassPlan,
   unlockWorkspaceExport,
   getWorkspaceExportFeeKes,
-} from "@/lib/paystack";
+} from "@/lib/billing/paystack";
 
 export async function POST(request: NextRequest) {
   const secret = getPaystackSecretKey();

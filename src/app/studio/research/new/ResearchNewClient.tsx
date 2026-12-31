@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { BookOpen, Sparkles, Loader2, ArrowLeft, Database } from "lucide-react";
-import { RESEARCH_TOPIC_CATALOGUE } from "@/lib/studio/researchTopics";
+import { RESEARCH_TOPIC_CATALOGUE } from "@/lib/studio/research/researchTopics";
 import { createAndBuildResearchWorkspace } from "../../actions";
 import { formatBriefTitle } from "@/lib/marketplace";
 

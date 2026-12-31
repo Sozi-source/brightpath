@@ -1,12 +1,12 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getWorkspaceSections } from "@/lib/studio/templates";
-import { resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
-import { getBusinessModelConflictFindings } from "@/lib/studio/businessPlanProfiles";
+import { resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/business-plan/businessPlanTypes";
+import { getBusinessModelConflictFindings } from "@/lib/studio/business-plan/businessPlanProfiles";
 import {
   buildVariedBusinessPlanPreliminaries,
   buildVariedBrandSymbolismBlock,
-} from "@/lib/studio/businessPlanPreliminaries";
+} from "@/lib/studio/business-plan/businessPlanPreliminaries";
 
 export interface PublishListingOptions {
   autoPublish?: boolean;

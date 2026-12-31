@@ -4,7 +4,7 @@ import {
   getBusinessModelConflictFindings,
   getBusinessPlanGeographicFindings,
 } from "./businessPlanProfiles";
-import type { SectionDef } from "./templates";
+import type { SectionDef } from "../templates";
 
 export interface BusinessPlanResearchSource {
   title: string;

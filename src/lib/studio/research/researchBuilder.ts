@@ -4,8 +4,8 @@
  * using verified Kenya secondary indicators from researchDataSnapshot.json.
  */
 
-import type { GeneratedSectionPayload } from "./businessPlanBuilder";
-import { fitToPageBudget, countWords } from "./pageBudget";
+import type { GeneratedSectionPayload } from "../business-plan/businessPlanBuilder";
+import { fitToPageBudget, countWords } from "../drafts/pageBudget";
 import {
   computeIndicatorStats,
   filterSeriesByYears,

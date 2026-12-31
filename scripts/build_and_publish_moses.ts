@@ -4,10 +4,10 @@ import { createRequire } from "node:module";
 import {
   createBusinessPlanDocx,
   computeBusinessPlanLayout,
-} from "../src/lib/studio/businessPlanDocx";
-import { computeBusinessPlanFinancials } from "../src/lib/studio/businessPlanMath";
-import type { GeneratedSectionPayload } from "../src/lib/studio/businessPlanBuilder";
-import type { BusinessPlanSpecs } from "../src/lib/studio/businessPlanTypes";
+} from "../src/lib/studio/business-plan/businessPlanDocx";
+import { computeBusinessPlanFinancials } from "../src/lib/studio/business-plan/businessPlanMath";
+import type { GeneratedSectionPayload } from "../src/lib/studio/business-plan/businessPlanBuilder";
+import type { BusinessPlanSpecs } from "../src/lib/studio/business-plan/businessPlanTypes";
 import {
   CHOWC_BASE_SPECS,
   buildChowcBusinessPlanSections,

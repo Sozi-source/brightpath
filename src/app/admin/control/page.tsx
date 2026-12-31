@@ -14,8 +14,8 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/layout/AppShell";
 import { ContentCard } from "@/components/layout/ContentCard";
-import { WORKSPACE_EXPORT_FEE_KES, getPlatformPricingSettings } from "@/lib/paystack";
-import { getProductionPassPlans } from "@/lib/productionPassPlans";
+import { WORKSPACE_EXPORT_FEE_KES, getPlatformPricingSettings } from "@/lib/billing/paystack";
+import { getProductionPassPlans } from "@/lib/billing/productionPassPlans";
 import { updateClassStudioCode, updatePlatformAccessSettings } from "../actions";
 
 export default async function AdminControlPage() {

@@ -1,4 +1,4 @@
-import type { GeneratedSectionPayload } from "../../src/lib/studio/businessPlanBuilder";
+import type { GeneratedSectionPayload } from "../../src/lib/studio/business-plan/businessPlanBuilder";
 
 export interface ResearchIdentity {
   candidateName: string;

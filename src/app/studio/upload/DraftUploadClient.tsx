@@ -17,8 +17,8 @@ import {
   Wrench,
   Briefcase,
 } from "lucide-react";
-import type { DraftAnalysisResult, MappedSectionItem } from "@/lib/studio/draftParser";
-import type { BusinessPlanModel } from "@/lib/studio/businessPlanTypes";
+import type { DraftAnalysisResult, MappedSectionItem } from "@/lib/studio/drafts/draftParser";
+import type { BusinessPlanModel } from "@/lib/studio/business-plan/businessPlanTypes";
 import type { WorkspaceLevel, WorkspaceType } from "@/types/database";
 import {
   analyzeUploadedDraftAction,

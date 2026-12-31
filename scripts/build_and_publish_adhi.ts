@@ -4,9 +4,9 @@ import { createRequire } from "node:module";
 import {
   createBusinessPlanDocx,
   computeBusinessPlanLayout,
-} from "../src/lib/studio/businessPlanDocx";
-import type { GeneratedSectionPayload } from "../src/lib/studio/businessPlanBuilder";
-import type { BusinessPlanSpecs } from "../src/lib/studio/businessPlanTypes";
+} from "../src/lib/studio/business-plan/businessPlanDocx";
+import type { GeneratedSectionPayload } from "../src/lib/studio/business-plan/businessPlanBuilder";
+import type { BusinessPlanSpecs } from "../src/lib/studio/business-plan/businessPlanTypes";
 import {
   ADHI_RESEARCH_IDENTITY,
   PREVIEW_DIABETES_RESEARCH_IDENTITY,

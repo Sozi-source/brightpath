@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Fetches verified secondary-data indicators for Kenya from the World Bank
- * Indicators API (v2) and writes src/lib/studio/researchDataSnapshot.json.
+ * Indicators API (v2) and writes src/lib/studio/research/researchDataSnapshot.json.
  *
  * Run: node scripts/fetch-research-data.mjs
  */
@@ -253,7 +253,7 @@ async function fetchIndicator(meta) {
 }
 
 async function main() {
-  const outPath = path.resolve(process.cwd(), "src/lib/studio/researchDataSnapshot.json");
+  const outPath = path.resolve(process.cwd(), "src/lib/studio/research/researchDataSnapshot.json");
   const existingMap = new Map();
   if (fs.existsSync(outPath)) {
     try {

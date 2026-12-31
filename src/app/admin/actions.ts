@@ -5,13 +5,13 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { queueApprovedBusinessPlanListing } from "@/lib/studio/marketplaceListing";
+import { queueApprovedBusinessPlanListing } from "@/lib/studio/drafts/marketplaceListing";
 import { isMarketplaceMaterialType } from "@/lib/marketplace";
 import type { ContentStatus } from "@/types/database";
-import { BUSINESS_PLAN_PRESETS, resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
+import { BUSINESS_PLAN_PRESETS, resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/business-plan/businessPlanTypes";
 import { getWorkspaceSections, getSectionStarterContent } from "@/lib/studio/templates";
-import { unlockWorkspaceExport } from "@/lib/paystack";
-import { normalizeMpesaReceiptCode, parseTillReceiptFromReference } from "@/lib/mpesaTill";
+import { unlockWorkspaceExport } from "@/lib/billing/paystack";
+import { normalizeMpesaReceiptCode, parseTillReceiptFromReference } from "@/lib/billing/mpesaTill";
 
 async function verifyAdmin() {
   const supabase = await createClient();

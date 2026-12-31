@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { BookOpen, Sparkles, Loader2, CheckCircle2, Lock } from "lucide-react";
 import { buildCompleteResearchProjectAction } from "../actions";
-import { RESEARCH_TOPIC_CATALOGUE, findBestResearchBlueprint } from "@/lib/studio/researchTopics";
+import { RESEARCH_TOPIC_CATALOGUE, findBestResearchBlueprint } from "@/lib/studio/research/researchTopics";
 import { formatBriefTitle } from "@/lib/marketplace";
 
 interface ResearchBuilderButtonProps {

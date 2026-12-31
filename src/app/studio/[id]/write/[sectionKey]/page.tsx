@@ -3,24 +3,24 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getServerDbClient } from "@/lib/supabase/admin";
 import { getWorkspaceSections } from "@/lib/studio/templates";
-import { getSectionReviewThreads } from "@/lib/studio/sectionReviewData";
+import { getSectionReviewThreads } from "@/lib/studio/drafts/sectionReviewData";
 import {
   polishBusinessPlanSectionAction,
   polishResearchSectionAction,
   saveSectionText,
 } from "@/app/studio/actions";
-import { getSectionQuestionGuide, type WorkspaceContext } from "@/lib/studio/aiEngine";
+import { getSectionQuestionGuide, type WorkspaceContext } from "@/lib/studio/drafts/aiEngine";
 import { SectionEditor, type StepItem } from "./SectionEditor";
 import { AppShell } from "@/components/layout/AppShell";
-import { hasStudioAccess } from "@/lib/studio/access";
+import { hasStudioAccess } from "@/lib/studio/quotas/access";
 import type { UserProfile } from "@/types/database";
-import { resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
+import { resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/business-plan/businessPlanTypes";
 import { formatBriefTitle } from "@/lib/marketplace";
-import { WORKSPACE_EXPORT_FEE_KES, getPlatformPricingSettings, hasPaidWorkspaceAccess } from "@/lib/paystack";
-import { getProductionPassPlans } from "@/lib/productionPassPlans";
-import { isSectionBulkGenerated } from "@/lib/studio/sectionOrigin";
-import { getPolishQuotaStatus } from "@/lib/studio/polishQuota";
-import { getActiveStudentPass } from "@/lib/studentPass";
+import { WORKSPACE_EXPORT_FEE_KES, getPlatformPricingSettings, hasPaidWorkspaceAccess } from "@/lib/billing/paystack";
+import { getProductionPassPlans } from "@/lib/billing/productionPassPlans";
+import { isSectionBulkGenerated } from "@/lib/studio/drafts/sectionOrigin";
+import { getPolishQuotaStatus } from "@/lib/studio/quotas/polishQuota";
+import { getActiveStudentPass } from "@/lib/billing/studentPass";
 
 interface WriteSectionPageProps {
   params: Promise<{ id: string; sectionKey: string }>;

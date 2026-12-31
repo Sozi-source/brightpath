@@ -1,15 +1,15 @@
 import { createClient } from "@/lib/supabase/server";
 import { getServerDbClient } from "@/lib/supabase/admin";
 import { getWorkspaceSections } from "@/lib/studio/templates";
-import { resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
+import { resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/business-plan/businessPlanTypes";
 import {
   buildVariedBusinessPlanPreliminaries,
   buildVariedBrandSymbolismBlock,
   isPlaceholderPreliminary,
-} from "@/lib/studio/businessPlanPreliminaries";
-import { createBusinessPlanDocx } from "@/lib/studio/businessPlanDocx";
-import { getWorkspaceExportFeeKes, hasPaidWorkspaceAccess } from "@/lib/paystack";
-import { hasActiveStudentPass } from "@/lib/studentPass";
+} from "@/lib/studio/business-plan/businessPlanPreliminaries";
+import { createBusinessPlanDocx } from "@/lib/studio/business-plan/businessPlanDocx";
+import { getWorkspaceExportFeeKes, hasPaidWorkspaceAccess } from "@/lib/billing/paystack";
+import { hasActiveStudentPass } from "@/lib/billing/studentPass";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function GET(_request: NextRequest, context: RouteContext<"/api/studio/[workspaceId]/export">) {

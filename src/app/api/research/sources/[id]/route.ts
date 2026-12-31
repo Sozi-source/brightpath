@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { RESEARCH_SOURCE_BUCKET } from "@/lib/researchSources";
+import { RESEARCH_SOURCE_BUCKET } from "@/lib/studio/research/researchSources";
 
 export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;

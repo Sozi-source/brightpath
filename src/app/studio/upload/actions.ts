@@ -3,19 +3,19 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient, getServerDbClient } from "@/lib/supabase/admin";
-import { hasStudioAccess } from "@/lib/studio/access";
-import { queueApprovedBusinessPlanListing } from "@/lib/studio/marketplaceListing";
+import { hasStudioAccess } from "@/lib/studio/quotas/access";
+import { queueApprovedBusinessPlanListing } from "@/lib/studio/drafts/marketplaceListing";
 import {
   analyzeDraftDocument,
   parseUploadedDraftFile,
   type DraftAnalysisResult,
-} from "@/lib/studio/draftParser";
+} from "@/lib/studio/drafts/draftParser";
 import {
   refineDraftToKnecTemplate,
   type DraftSectionInput,
-} from "@/lib/studio/draftRefiner";
-import type { BusinessPlanAIProvider } from "@/lib/studio/businessPlanGeneration";
-import type { BusinessPlanModel, BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
+} from "@/lib/studio/drafts/draftRefiner";
+import type { BusinessPlanAIProvider } from "@/lib/studio/business-plan/businessPlanGeneration";
+import type { BusinessPlanModel, BusinessPlanSpecs } from "@/lib/studio/business-plan/businessPlanTypes";
 import { getWorkspaceSections } from "@/lib/studio/templates";
 import type { WorkspaceLevel, WorkspaceType } from "@/types/database";
 

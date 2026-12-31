@@ -3,14 +3,14 @@ import type { WorkspaceLevel, WorkspaceType } from "@/types/database";
 import {
   resolveBusinessPlanModel,
   type BusinessPlanModel,
-} from "./businessPlanTypes";
-import { getWorkspaceSections } from "./templates";
+} from "../business-plan/businessPlanTypes";
+import { getWorkspaceSections } from "../templates";
 import {
   extractPdfTextWithGemini,
   generateJson,
   isBusinessPlanProviderConfigured,
   type BusinessPlanAIProvider,
-} from "./businessPlanGeneration";
+} from "../business-plan/businessPlanGeneration";
 
 export interface ExtractedDraftBlock {
   heading: string;

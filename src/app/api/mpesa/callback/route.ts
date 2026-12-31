@@ -6,9 +6,9 @@ import {
   normalizeMpesaReceiptCode,
   queryDarajaStkPushStatus,
   verifyDarajaCallbackToken,
-} from "@/lib/mpesaTill";
-import { activateWorkspaceProductionPass, getWorkspaceExportFeeKes, unlockWorkspaceExport } from "@/lib/paystack";
-import { redeemCheckoutWalletAndRewards } from "@/lib/referrals";
+} from "@/lib/billing/mpesaTill";
+import { activateWorkspaceProductionPass, getWorkspaceExportFeeKes, unlockWorkspaceExport } from "@/lib/billing/paystack";
+import { redeemCheckoutWalletAndRewards } from "@/lib/billing/referrals";
 
 interface CallbackMetadataItem {
   Name?: string;

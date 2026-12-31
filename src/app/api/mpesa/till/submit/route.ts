@@ -6,8 +6,8 @@ import {
   getPublicTillConfig,
   normalizeKenyanPhone,
   normalizeMpesaReceiptCode,
-} from "@/lib/mpesaTill";
-import { getWorkspaceExportFeeKes } from "@/lib/paystack";
+} from "@/lib/billing/mpesaTill";
+import { getWorkspaceExportFeeKes } from "@/lib/billing/paystack";
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient();

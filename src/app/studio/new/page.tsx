@@ -7,7 +7,7 @@ import { UploadCloud } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { ProjectAreaCatalog } from "@/components/studio/ProjectAreaCatalog";
 import { StudioAccessGate } from "../StudioAccessGate";
-import { hasStudioAccess } from "@/lib/studio/access";
+import { hasStudioAccess } from "@/lib/studio/quotas/access";
 
 export default async function NewWorkspacePage() {
   await connection();

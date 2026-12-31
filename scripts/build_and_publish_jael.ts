@@ -4,8 +4,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   computeBusinessPlanLayout,
   createBusinessPlanDocx,
-} from "../src/lib/studio/businessPlanDocx";
-import { computeBusinessPlanFinancials } from "../src/lib/studio/businessPlanMath";
+} from "../src/lib/studio/business-plan/businessPlanDocx";
+import { computeBusinessPlanFinancials } from "../src/lib/studio/business-plan/businessPlanMath";
 import {
   JAEL_DAIRY_BASE_SPECS,
   MARKETPLACE_DAIRY_SPECS,

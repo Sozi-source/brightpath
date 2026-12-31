@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getPublicTillConfig } from "@/lib/mpesaTill";
+import { getPublicTillConfig } from "@/lib/billing/mpesaTill";
 
 export const dynamic = "force-dynamic";
 

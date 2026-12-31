@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/layout/AppShell";
-import { hasStudioAccess } from "@/lib/studio/access";
+import { hasStudioAccess } from "@/lib/studio/quotas/access";
 import {
   ArrowRight,
   BookOpen,
@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import type { UserProfile } from "@/types/database";
 import { formatBriefTitle } from "@/lib/marketplace";
-import { getReferralDashboardSummary } from "@/lib/referrals";
+import { getReferralDashboardSummary } from "@/lib/billing/referrals";
 import { ReferralInviteCard } from "@/components/referrals/ReferralInviteCard";
 
 const resourceCards = [

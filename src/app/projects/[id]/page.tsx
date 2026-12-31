@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { BookOpen, Download, Eye, FileText, Star, CheckCircle2, ChevronRight, ArrowLeft } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { BuyButton } from "@/components/BuyButton";
-import { hasPassAccessToMaterial } from "@/lib/studentPass";
+import { hasPassAccessToMaterial } from "@/lib/billing/studentPass";
 import { SecurePdfViewer } from "@/components/SecurePdfViewer";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { AmazonPrice } from "@/components/ui/AmazonPrice";

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, Copy, Gift, Share2, Sparkles, Wallet } from "lucide-react";
-import type { ReferralDashboardSummary } from "@/lib/referrals";
+import type { ReferralDashboardSummary } from "@/lib/billing/referrals";
 
 interface ReferralInviteCardProps {
   summary: ReferralDashboardSummary;

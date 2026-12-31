@@ -6,10 +6,10 @@ import {
   getWorkspaceSections,
   getSectionStarterContent,
 } from "@/lib/studio/templates";
-import { refineDraftToKnecTemplate, type DraftSectionInput } from "@/lib/studio/draftRefiner";
-import { buildCompleteBusinessPlan } from "@/lib/studio/businessPlanBuilder";
-import { buildResearchDocument } from "@/lib/studio/researchBuilder";
-import { RESEARCH_TOPIC_CATALOGUE, buildResearchSpecsFromBlueprint, findBestResearchBlueprint } from "@/lib/studio/researchTopics";
+import { refineDraftToKnecTemplate, type DraftSectionInput } from "@/lib/studio/drafts/draftRefiner";
+import { buildCompleteBusinessPlan } from "@/lib/studio/business-plan/businessPlanBuilder";
+import { buildResearchDocument } from "@/lib/studio/research/researchBuilder";
+import { RESEARCH_TOPIC_CATALOGUE, buildResearchSpecsFromBlueprint, findBestResearchBlueprint } from "@/lib/studio/research/researchTopics";
 import {
   draftBusinessPlanSections,
   reviewWholeBusinessPlan,
@@ -20,37 +20,37 @@ import {
   type BusinessPlanAIProvider,
   type BusinessPlanCorrectionChatMessage,
   type BusinessPlanResearch,
-} from "@/lib/studio/businessPlanGeneration";
+} from "@/lib/studio/business-plan/businessPlanGeneration";
 import {
   narrowDownTopic,
   polishAndAlignSection,
   type WorkspaceContext,
   type TopicNarrowingResult,
-} from "@/lib/studio/aiEngine";
+} from "@/lib/studio/drafts/aiEngine";
 import {
   retrieveWorkspaceLibraryEvidence,
   shouldAttachLibraryEvidence,
-} from "@/lib/studio/researchLibraryRetrieval";
+} from "@/lib/studio/research/researchLibraryRetrieval";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { assessWorkspaceUniqueness, saveWorkspaceUniqueness } from "@/lib/studio/projectUniquenessServer";
+import { assessWorkspaceUniqueness, saveWorkspaceUniqueness } from "@/lib/studio/drafts/projectUniquenessServer";
 import type { WorkspaceType, WorkspaceLevel } from "@/types/database";
-import { resolveBusinessPlanModel } from "@/lib/studio/businessPlanTypes";
-import type { BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
-import { hasStudioAccess } from "@/lib/studio/access";
-import { hasPaidWorkspaceAccess } from "@/lib/paystack";
-import { consumeSandboxBuildQuota } from "@/lib/studio/buildQuota";
-import { isSectionBulkGenerated } from "@/lib/studio/sectionOrigin";
-import { consumeStudioPolishQuota } from "@/lib/studio/polishQuota";
-import { getActiveStudentPass } from "@/lib/studentPass";
+import { resolveBusinessPlanModel } from "@/lib/studio/business-plan/businessPlanTypes";
+import type { BusinessPlanSpecs } from "@/lib/studio/business-plan/businessPlanTypes";
+import { hasStudioAccess } from "@/lib/studio/quotas/access";
+import { hasPaidWorkspaceAccess } from "@/lib/billing/paystack";
+import { consumeSandboxBuildQuota } from "@/lib/studio/quotas/buildQuota";
+import { isSectionBulkGenerated } from "@/lib/studio/drafts/sectionOrigin";
+import { consumeStudioPolishQuota } from "@/lib/studio/quotas/polishQuota";
+import { getActiveStudentPass } from "@/lib/billing/studentPass";
 import { NUTRITION_VENTURES } from "@/lib/studio/catalog/nutritionVentures";
 import {
   correctConsultancyLocationClaims,
   getConsultancyLocationRationaleCorrection,
   getBusinessModelConflictFindings,
   validateBusinessPlanModelSpecs,
-} from "@/lib/studio/businessPlanProfiles";
-import { queueApprovedBusinessPlanListing } from "@/lib/studio/marketplaceListing";
+} from "@/lib/studio/business-plan/businessPlanProfiles";
+import { queueApprovedBusinessPlanListing } from "@/lib/studio/drafts/marketplaceListing";
 
 function getBusinessPlanAIProvider(formData: FormData): BusinessPlanAIProvider {
   const value = formData.get("aiProvider")?.toString();

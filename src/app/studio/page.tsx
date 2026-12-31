@@ -5,10 +5,10 @@ import { getServerDbClient } from "@/lib/supabase/admin";
 import { AppShell, type SidebarWorkspaceItem } from "@/components/layout/AppShell";
 import { StudioAccessGate } from "./StudioAccessGate";
 import { StudioWorkspaceClient, type StudioProjectItem } from "./StudioWorkspaceClient";
-import { hasStudioAccess } from "@/lib/studio/access";
+import { hasStudioAccess } from "@/lib/studio/quotas/access";
 import type { ProjectWorkspace } from "@/types/database";
 import { formatBriefTitle } from "@/lib/marketplace";
-import { getReferralDashboardSummary } from "@/lib/referrals";
+import { getReferralDashboardSummary } from "@/lib/billing/referrals";
 import { ReferralInviteCard } from "@/components/referrals/ReferralInviteCard";
 
 function formatShortDate(iso: string): string {

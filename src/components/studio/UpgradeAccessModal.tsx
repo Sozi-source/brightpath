@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { CheckoutPaymentModal } from "@/components/payments/CheckoutPaymentModal";
-import type { ProductionPassPlan } from "@/lib/productionPassPlans";
+import type { ProductionPassPlan } from "@/lib/billing/productionPassPlans";
 import { formatBriefTitle } from "@/lib/marketplace";
 
 interface UpgradeAccessModalProps {

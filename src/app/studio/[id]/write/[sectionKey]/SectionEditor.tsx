@@ -15,13 +15,13 @@ import {
   Sparkles,
   Loader2,
 } from "lucide-react";
-import type { SectionPolishResult, SectionQuestionGuide } from "@/lib/studio/aiEngine";
-import type { PolishQuotaStatus } from "@/lib/studio/polishQuota";
+import type { SectionPolishResult, SectionQuestionGuide } from "@/lib/studio/drafts/aiEngine";
+import type { PolishQuotaStatus } from "@/lib/studio/quotas/polishQuota";
 import { UnlockExportModal } from "../../UnlockExportModal";
 import { UpgradeAccessModal } from "@/components/studio/UpgradeAccessModal";
 import { SectionCompanionRail } from "./SectionCompanionRail";
 import { HarperWritingSurface } from "@/components/studio/HarperWritingSurface";
-import type { ProductionPassPlan } from "@/lib/productionPassPlans";
+import type { ProductionPassPlan } from "@/lib/billing/productionPassPlans";
 import type { SectionReviewThread, UserRole } from "@/types/database";
 
 export interface StepItem {

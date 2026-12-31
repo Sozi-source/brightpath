@@ -4,8 +4,8 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, FileText, Loader2, RefreshCw, Search, ShieldCheck, UploadCloud, XCircle } from "lucide-react";
 import type { ResearchSource, ResearchSourceOrigin } from "@/types/database";
-import { formatResearchSourceStatus, RESEARCH_SOURCE_BUCKET, sourceScopeLabel } from "@/lib/researchSources";
-import { extractStoredSourcePdfClient, inspectAndExtractPdfClient } from "@/lib/researchPdfClient";
+import { formatResearchSourceStatus, RESEARCH_SOURCE_BUCKET, sourceScopeLabel } from "@/lib/studio/research/researchSources";
+import { extractStoredSourcePdfClient, inspectAndExtractPdfClient } from "@/lib/studio/research/researchPdfClient";
 import { createClient } from "@/lib/supabase/client";
 import {
   askResearchDeskAction,

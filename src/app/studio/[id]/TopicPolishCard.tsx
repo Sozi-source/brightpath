@@ -1,4 +1,4 @@
-import type { TopicPolishBrief } from "@/lib/studio/topicPolisher";
+import type { TopicPolishBrief } from "@/lib/studio/drafts/topicPolisher";
 
 interface TopicPolishCardProps {
   brief: TopicPolishBrief;

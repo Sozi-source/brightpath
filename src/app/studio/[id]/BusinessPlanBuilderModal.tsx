@@ -19,14 +19,14 @@ import {
   Filter,
   Check,
 } from "lucide-react";
-import { BUSINESS_PLAN_PRESETS, resolveBusinessPlanModel } from "@/lib/studio/businessPlanTypes";
-import type { BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
+import { BUSINESS_PLAN_PRESETS, resolveBusinessPlanModel } from "@/lib/studio/business-plan/businessPlanTypes";
+import type { BusinessPlanSpecs } from "@/lib/studio/business-plan/businessPlanTypes";
 import { NUTRITION_VENTURES, type NutritionVentureDefinition } from "@/lib/studio/catalog/nutritionVentures";
 import {
   getBusinessPlanModelGuidance,
   getConsultancyLocationRationaleCorrection,
-} from "@/lib/studio/businessPlanProfiles";
-import { computeBusinessPlanFinancials } from "@/lib/studio/businessPlanMath";
+} from "@/lib/studio/business-plan/businessPlanProfiles";
+import { computeBusinessPlanFinancials } from "@/lib/studio/business-plan/businessPlanMath";
 import { BusinessPlanCorrectionChat } from "@/components/business-plan/BusinessPlanCorrectionChat";
 import {
   buildCompleteBusinessPlanAction,

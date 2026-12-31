@@ -3,16 +3,16 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient, getServerDbClient } from "@/lib/supabase/admin";
 import { getWorkspaceSections } from "@/lib/studio/templates";
-import { queueApprovedBusinessPlanListing } from "@/lib/studio/marketplaceListing";
+import { queueApprovedBusinessPlanListing } from "@/lib/studio/drafts/marketplaceListing";
 import {
   reviewWholeBusinessPlan,
   type BusinessPlanAIProvider,
   type BusinessPlanResearch,
-} from "@/lib/studio/businessPlanGeneration";
-import { resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
-import { getBusinessModelConflictFindings } from "@/lib/studio/businessPlanProfiles";
-import { polishApprovedTopic } from "@/lib/studio/topicPolisher";
-import { assessWorkspaceUniqueness, saveWorkspaceUniqueness } from "@/lib/studio/projectUniquenessServer";
+} from "@/lib/studio/business-plan/businessPlanGeneration";
+import { resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/business-plan/businessPlanTypes";
+import { getBusinessModelConflictFindings } from "@/lib/studio/business-plan/businessPlanProfiles";
+import { polishApprovedTopic } from "@/lib/studio/drafts/topicPolisher";
+import { assessWorkspaceUniqueness, saveWorkspaceUniqueness } from "@/lib/studio/drafts/projectUniquenessServer";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SectionReviewKind, SectionReviewStatus } from "@/types/database";
 import { revalidatePath } from "next/cache";

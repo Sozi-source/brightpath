@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getServerDbClient } from "@/lib/supabase/admin";
 import { AppShell } from "@/components/layout/AppShell";
 import { StudioAccessGate } from "../../StudioAccessGate";
-import { hasStudioAccess } from "@/lib/studio/access";
+import { hasStudioAccess } from "@/lib/studio/quotas/access";
 import { ResearchNewClient } from "./ResearchNewClient";
 
 export default async function NewResearchProjectPage() {

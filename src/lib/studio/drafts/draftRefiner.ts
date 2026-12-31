@@ -1,17 +1,17 @@
 import type { WorkspaceLevel, WorkspaceType } from "@/types/database";
-import { buildCompleteBusinessPlan } from "./businessPlanBuilder";
+import { buildCompleteBusinessPlan } from "../business-plan/businessPlanBuilder";
 import {
   generateJson,
   resolveAvailableBusinessPlanProvider,
   type BusinessPlanAIProvider,
-} from "./businessPlanGeneration";
-import { getBusinessModelConflictFindings } from "./businessPlanProfiles";
+} from "../business-plan/businessPlanGeneration";
+import { getBusinessModelConflictFindings } from "../business-plan/businessPlanProfiles";
 import {
   resolveBusinessPlanModel,
   type BusinessPlanModel,
   type BusinessPlanSpecs,
-} from "./businessPlanTypes";
-import { getWorkspaceSections, type SectionDef } from "./templates";
+} from "../business-plan/businessPlanTypes";
+import { getWorkspaceSections, type SectionDef } from "../templates";
 
 export interface DraftSectionInput {
   key: string;

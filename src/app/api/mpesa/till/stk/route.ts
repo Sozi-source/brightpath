@@ -8,17 +8,17 @@ import {
   normalizeCheckoutEmail,
   activateWorkspaceProductionPass,
   unlockWorkspaceExport,
-} from "@/lib/paystack";
+} from "@/lib/billing/paystack";
 import {
   distributeDiscountAcrossItems,
   getCheckoutDiscountPreview,
-} from "@/lib/referrals";
+} from "@/lib/billing/referrals";
 import {
   buildDarajaCallbackUrl,
   getPublicTillConfig,
   initiateDarajaTillStkPush,
   normalizeKenyanPhone,
-} from "@/lib/mpesaTill";
+} from "@/lib/billing/mpesaTill";
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));

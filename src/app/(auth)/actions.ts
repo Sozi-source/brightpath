@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { UserRole } from "@/types/database";
-import { captureReferralOnSignup, ensureUserReferralCode } from "@/lib/referrals";
+import { captureReferralOnSignup, ensureUserReferralCode } from "@/lib/billing/referrals";
 
 async function getAuthCallbackUrl(): Promise<string> {
   const hdrs = await headers();

@@ -1,11 +1,11 @@
 import crypto from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getProductionPassPlan, type ProductionPassSettings } from "@/lib/productionPassPlans";
-import { redeemCheckoutWalletAndRewards } from "@/lib/referrals";
+import { getProductionPassPlan, type ProductionPassSettings } from "@/lib/billing/productionPassPlans";
+import { redeemCheckoutWalletAndRewards } from "@/lib/billing/referrals";
 
 export const WORKSPACE_EXPORT_FEE_KES = 350;
 
-export { getProductionPassPlan } from "@/lib/productionPassPlans";
+export { getProductionPassPlan } from "@/lib/billing/productionPassPlans";
 
 export function hasActiveProductionAccess(
   accessPlan: string | null | undefined,

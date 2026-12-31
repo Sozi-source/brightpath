@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { extractResearchQueryTerms, rankResearchChunks } from "@/lib/researchSources";
+import { extractResearchQueryTerms, rankResearchChunks } from "@/lib/studio/research/researchSources";
 
 export interface LibraryEvidenceItem {
   tokenId: string;

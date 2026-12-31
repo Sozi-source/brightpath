@@ -1,6 +1,6 @@
-import { computeBusinessPlanFinancials } from "../../src/lib/studio/businessPlanMath";
-import type { BusinessPlanSpecs } from "../../src/lib/studio/businessPlanTypes";
-import type { GeneratedSectionPayload } from "../../src/lib/studio/businessPlanBuilder";
+import { computeBusinessPlanFinancials } from "../../src/lib/studio/business-plan/businessPlanMath";
+import type { BusinessPlanSpecs } from "../../src/lib/studio/business-plan/businessPlanTypes";
+import type { GeneratedSectionPayload } from "../../src/lib/studio/business-plan/businessPlanBuilder";
 
 export const CHOWC_BASE_SPECS: BusinessPlanSpecs = {
   businessModel: "clinical",
