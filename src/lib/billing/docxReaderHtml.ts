@@ -980,7 +980,7 @@ export function renderDocxBufferToProtectedHtml(buffer: Buffer, title: string): 
       --doc-surface-muted: light-dark(#f1f5f9, #1b2230);
     }
     html, body { margin: 0; padding: 0; background: var(--doc-bg); color: var(--doc-text); font-family: "Lexend", "Geist", ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.72; user-select: none; -webkit-user-select: none; }
-    .doc-shell { max-width: 62rem; margin: 0 auto; padding: 24px clamp(16px, 3vw, 32px) 56px; background: var(--doc-sheet); min-height: 100vh; border-left: 1px solid var(--doc-border); border-right: 1px solid var(--doc-border); }
+    .doc-shell { max-width: 80rem; margin: 0 auto; padding: 24px clamp(16px, 3vw, 32px) 56px; background: var(--doc-sheet); min-height: 100vh; border-left: 1px solid var(--doc-border); border-right: 1px solid var(--doc-border); }
     h1 { font-size: 1.4rem; color: var(--doc-h1); margin: 0 0 16px; font-weight: 600; border-bottom: 2px solid var(--doc-border); padding-bottom: 10px; text-wrap: balance; }
     h2 { font-size: 1.15rem; color: var(--doc-h2); margin: 26px 0 10px; font-weight: 600; border-bottom: 1px solid var(--doc-border); padding-bottom: 5px; text-wrap: balance; }
     h3 { font-size: 1.0rem; color: var(--doc-h1); margin: 18px 0 6px; font-weight: 600; text-wrap: balance; }

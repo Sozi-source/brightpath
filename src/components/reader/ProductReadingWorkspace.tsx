@@ -169,15 +169,21 @@ export function ProductReadingWorkspace({
       <div
         ref={workspaceTopRef}
         className={`scroll-mt-20 transition-colors ${
-          isDarkStage
-            ? "rounded-2xl bg-[#0a0e14] p-2 sm:p-3 text-slate-100"
+          isReadingMode
+            ? `fixed inset-0 z-40 flex flex-col overflow-hidden p-2 sm:p-3 ${
+                isDarkStage
+                  ? "bg-[#0a0e14] text-slate-100"
+                  : isWarmStage
+                  ? "bg-[#efe5cf] text-stone-900"
+                  : "bg-[#f4f7fb] text-slate-900"
+              }`
             : ""
         }`}
       >
         {isReadingMode && (
           <div
             data-reader-theme={readerTheme}
-            className={`mb-3 overflow-hidden rounded-xl border shadow-xs transition-colors ${
+            className={`mb-2 shrink-0 overflow-hidden rounded-xl border shadow-xs transition-colors ${
               isDarkStage
                 ? "border-[#263244] bg-[#0f141d] text-slate-100"
                 : isWarmStage
@@ -266,13 +272,22 @@ export function ProductReadingWorkspace({
         <div
           className={
             isReadingMode
-              ? "w-full"
+              ? "flex min-h-0 flex-1 w-full flex-col"
               : "grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]"
           }
         >
-          <main className={isReadingMode ? "space-y-0" : "space-y-5"}>
+          <main className={isReadingMode ? "flex min-h-0 flex-1 flex-col" : "space-y-5"}>
             {!isReadingMode ? <div key="hero">{heroSection}</div> : null}
-            <div key="study-pane">{activeStudyPane}</div>
+            <div
+              key="study-pane"
+              className={
+                isReadingMode
+                  ? "flex min-h-0 flex-1 flex-col [&>section]:flex [&>section]:min-h-0 [&>section]:flex-1 [&>section]:flex-col"
+                  : undefined
+              }
+            >
+              {activeStudyPane}
+            </div>
             {!isReadingMode && secondaryPreviewPane ? (
               <div key="secondary-preview">{secondaryPreviewPane}</div>
             ) : null}

@@ -841,10 +841,8 @@ export function WebStudyReader({
 
   const heightClass = fullscreen
     ? "fixed inset-0 z-50 flex flex-col"
-    : fullViewport
+    : fullViewport || workspace?.isReadingMode
     ? "relative flex h-full min-h-0 flex-1 flex-col"
-    : workspace?.isReadingMode
-    ? "relative flex h-[calc(100vh-11rem)] min-h-[580px] flex-col"
     : `relative flex ${previewMode ? "h-[580px]" : "h-[680px]"} flex-col`;
 
   const chromeBorder = isDark
