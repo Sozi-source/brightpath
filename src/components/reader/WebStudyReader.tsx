@@ -1861,8 +1861,8 @@ export function WebStudyReader({
                     </div>
                   </div>
 
-                  {/* Interactive Cover Contents */}
-                  <div className={`border-t pt-5 ${chromeBorder}`}>
+                  {/* Interactive Cover Contents (Desktop only; mobile uses Outline drawer / dropdown) */}
+                  <div className={`hidden md:block border-t pt-5 ${chromeBorder}`}>
                     <div className="mb-2.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider opacity-65">
                       <span>Content Outline</span>
                       <span className="font-mono tabular-nums">{total} sections</span>
@@ -1873,7 +1873,7 @@ export function WebStudyReader({
                           key={sec.id}
                           type="button"
                           onClick={() => selectPage(sec.index + 1)}
-                          className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-[11.5px] transition-colors cursor-pointer ${
+                          className={`flex min-w-0 w-full items-center justify-between gap-2 overflow-hidden rounded-lg border px-2.5 py-1.5 text-left text-[11.5px] transition-colors cursor-pointer ${
                             isDark
                               ? "border-slate-700/80 bg-slate-800/50 text-slate-200 hover:border-indigo-400/60 hover:bg-slate-800"
                               : isWarm
