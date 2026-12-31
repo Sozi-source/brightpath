@@ -2406,32 +2406,37 @@ export function WebStudyReader({
                     <HighlightText text={stripTopicPrefix(currentSection.title)} query={query} />
                   </h2>
 
-                  {/* Subtopic & Review Questions Jump Chips */}
+                  {/* Symmetrical Subtopic & Review Questions Grid */}
                   {(currentSubheadings.length >= 2 || Boolean(reviewBlockKey)) && (
-                    <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
+                    <div className="mt-3.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                       {currentSubheadings.map((sub) => (
                         <button
                           key={sub.key}
                           type="button"
                           onClick={() => jumpToBlock(currentSection.index, sub.key)}
-                          className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                          className={`flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-left text-[11px] font-medium transition-colors cursor-pointer ${
                             activeBlockKey === sub.key
                               ? isDark
                                 ? "border-indigo-400 bg-indigo-950/70 text-indigo-200 font-semibold"
                                 : "border-indigo-500 bg-indigo-50 text-indigo-700 font-semibold"
                               : isDark
                               ? "border-slate-700 bg-slate-800/70 text-slate-300 hover:border-indigo-400/60 hover:text-white"
+                              : isWarm
+                              ? "border-[#e2d6bc] bg-[#f4ecda]/70 text-stone-800 hover:border-indigo-400/60 hover:bg-[#efe5cf]"
                               : "border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/60"
                           }`}
                         >
-                          {sub.text}
+                          <span className="min-w-0 leading-snug">{sub.text}</span>
+                          <ChevronRight className="h-3 w-3 shrink-0 opacity-45" aria-hidden="true" />
                         </button>
                       ))}
                       {reviewBlockKey && (
                         <button
                           type="button"
                           onClick={() => jumpToBlock(currentSection.index, reviewBlockKey)}
-                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                          className={`flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-left text-[11px] font-semibold transition-colors cursor-pointer ${
+                            currentSubheadings.length % 2 === 0 ? "sm:col-span-2" : ""
+                          } ${
                             activeBlockKey === reviewBlockKey
                               ? isDark
                                 ? "border-emerald-400 bg-emerald-950/70 text-emerald-200"
@@ -2441,8 +2446,11 @@ export function WebStudyReader({
                               : "border-emerald-200 bg-emerald-50 text-emerald-800 hover:border-emerald-400"
                           }`}
                         >
-                          <HelpCircle className="h-3 w-3 shrink-0" />
-                          <span>Review Questions</span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <HelpCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span>Review Questions</span>
+                          </span>
+                          <ChevronRight className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
                         </button>
                       )}
                     </div>
