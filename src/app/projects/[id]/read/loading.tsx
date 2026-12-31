@@ -15,7 +15,7 @@ export default function ProjectReadLoading() {
       </header>
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        <aside className="hidden w-60 shrink-0 border-r border-slate-200 bg-[#eef2f6] shadow-[2px_0_10px_-4px_rgba(15,23,42,0.08)] p-3 md:block space-y-2">
+        <aside className="hidden w-52 shrink-0 border-r border-slate-200 bg-[#eef2f6] shadow-[2px_0_10px_-4px_rgba(15,23,42,0.08)] p-2.5 md:block space-y-1.5">
           <div className="h-3.5 w-24 animate-pulse rounded bg-slate-200" />
           {Array.from({ length: 8 }).map((_, idx) => (
             <div key={idx} className="h-8 w-full animate-pulse rounded-lg bg-slate-200/75" />

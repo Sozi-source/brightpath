@@ -942,8 +942,11 @@ export function WebStudyReader({
               <span>Outline</span>
             </button>
 
-            {/* Always-visible Quick Topic Selector Dropdown */}
-            <div ref={topicMenuRef} className="relative min-w-0">
+            {/* Quick Topic Selector Dropdown (only shown when sidebar rail is hidden/collapsed) */}
+            <div
+              ref={topicMenuRef}
+              className={`relative min-w-0 ${desktopRailOpen ? "md:hidden" : ""}`}
+            >
               <button
                 type="button"
                 onClick={() => setTopicMenuOpen((v) => !v)}
@@ -986,7 +989,7 @@ export function WebStudyReader({
                 <div
                   role="listbox"
                   aria-label="Jump to topic"
-                  className={`reader-scroller absolute left-0 top-full z-40 mt-1.5 max-h-80 w-72 sm:w-80 overflow-y-auto rounded-xl border p-1.5 shadow-xl ${
+                  className={`reader-scroller font-sans font-light absolute left-0 top-full z-50 mt-1.5 max-h-80 w-60 sm:w-64 overflow-y-auto rounded-xl border p-1 shadow-xl ${
                     isDark
                       ? "border-slate-700 bg-[#141a25] text-slate-100"
                       : isWarm
@@ -997,22 +1000,22 @@ export function WebStudyReader({
                   <button
                     type="button"
                     onClick={() => selectPage(0)}
-                    className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors cursor-pointer ${
+                    className={`flex w-full items-center gap-1.5 rounded-lg px-2 py-1 text-left text-[10.5px] transition-colors cursor-pointer ${
                       isCoverPage
-                        ? "bg-indigo-600 font-semibold text-white"
+                        ? "bg-indigo-600 font-medium text-white"
                         : isDark
                         ? "text-slate-200 hover:bg-slate-800"
                         : "text-slate-700 hover:bg-slate-100"
                     }`}
                   >
                     <span
-                      className={`font-mono text-[10.5px] shrink-0 tabular-nums ${
+                      className={`font-mono text-[9.5px] shrink-0 tabular-nums ${
                         isCoverPage ? "text-white/90" : "opacity-60"
                       }`}
                     >
                       00
                     </span>
-                    <span className="flex-1 truncate">Cover Page & Contents</span>
+                    <span className="flex-1 truncate leading-[1.3]">Cover Page & Contents</span>
                   </button>
                   <div className={`my-1 border-t ${chromeBorder}`} />
                   {sections.map((sec) => {
@@ -1023,9 +1026,9 @@ export function WebStudyReader({
                         key={sec.id}
                         type="button"
                         onClick={() => selectPage(sec.index + 1)}
-                        className={`flex w-full items-start gap-1.5 rounded-lg px-2 py-1.5 text-left text-[11px] transition-colors cursor-pointer ${
+                        className={`flex w-full items-start gap-1.5 rounded-lg px-2 py-1 text-left text-[10.5px] transition-colors cursor-pointer ${
                           isActive
-                            ? "bg-indigo-600 font-semibold text-white"
+                            ? "bg-indigo-600 font-medium text-white"
                             : sec.locked
                             ? "opacity-60 hover:opacity-85"
                             : isDark
@@ -1034,18 +1037,18 @@ export function WebStudyReader({
                         }`}
                       >
                         <span
-                          className={`mt-0.5 font-mono text-[10px] shrink-0 tabular-nums ${
+                          className={`mt-0.5 font-mono text-[9.5px] shrink-0 tabular-nums ${
                             isActive ? "text-white/90" : "opacity-60"
                           }`}
                         >
                           {String(sec.index + 1).padStart(2, "0")}
                         </span>
-                        <span className="flex-1 leading-[1.35]">{stripTopicPrefix(sec.title)}</span>
+                        <span className="flex-1 leading-[1.3]">{stripTopicPrefix(sec.title)}</span>
                         {sec.locked ? (
-                          <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-70" />
+                          <Lock className="mt-0.5 h-3 w-3 shrink-0 opacity-70" />
                         ) : isSaved ? (
                           <Bookmark
-                            className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
+                            className={`mt-0.5 h-3 w-3 shrink-0 ${
                               isActive ? "fill-white text-white" : "fill-amber-400 text-amber-500"
                             }`}
                           />
@@ -1582,11 +1585,11 @@ export function WebStudyReader({
         {/* Contents Outline Rail */}
         <aside
           aria-label="Content outline"
-          className={`${
+          className={`font-sans font-light ${
             drawerOpen ? "translate-x-0" : "-translate-x-full"
           } ${
             desktopRailOpen ? "md:static md:z-auto md:translate-x-0 md:transform-none" : "md:hidden"
-          } absolute inset-y-0 left-0 z-30 flex w-60 shrink-0 flex-col border-r transition-transform duration-150 ${chromeBorder} ${
+          } absolute inset-y-0 left-0 z-30 flex w-52 shrink-0 flex-col border-r transition-transform duration-150 ${chromeBorder} ${
             drawerOpen ? "shadow-xl" : "shadow-none"
           } ${
             isDark
@@ -1596,12 +1599,12 @@ export function WebStudyReader({
               : "bg-[#eef2f6] text-slate-800 md:shadow-[2px_0_10px_-4px_rgba(15,23,42,0.08)]"
           }`}
         >
-          <div className={`flex items-center justify-between border-b px-3 py-2 ${chromeBorder}`}>
-            <span className="text-[10px] font-semibold uppercase tracking-wider opacity-65">
+          <div className={`flex items-center justify-between border-b px-2.5 py-1.5 ${chromeBorder}`}>
+            <span className="text-[9.5px] font-medium uppercase tracking-wider opacity-65">
               Contents ({filteredSections.length})
             </span>
             {!previewMode && bookmarks.length > 0 && (
-              <div className={`inline-flex rounded-md border p-0.5 text-[10px] font-semibold ${pillGroupBg}`}>
+              <div className={`inline-flex rounded-md border p-0.5 text-[9.5px] font-medium ${pillGroupBg}`}>
                 <button
                   type="button"
                   onClick={() => setTopicFilter("all")}
@@ -1628,29 +1631,29 @@ export function WebStudyReader({
               className="rounded p-1 opacity-70 hover:opacity-100 md:hidden cursor-pointer"
               aria-label="Close topics"
             >
-              <X className="h-4 w-4" />
+              <X className="h-3.5 w-3.5" />
             </button>
           </div>
           <nav className="reader-scroller flex-1 space-y-0.5 overflow-y-auto p-1.5">
             <button
               type="button"
               onClick={() => selectPage(0, { fromNavigation: false })}
-              className={`flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-left text-[11px] transition-colors cursor-pointer ${
+              className={`flex w-full items-center gap-1.5 rounded-lg px-2 py-1 text-left text-[10.5px] transition-colors cursor-pointer ${
                 isCoverPage
-                  ? "bg-indigo-600 font-semibold text-white shadow-2xs"
+                  ? "bg-indigo-600 font-medium text-white shadow-2xs"
                   : isDark
                   ? "text-slate-300 hover:bg-slate-800/80 hover:text-white"
                   : "text-slate-700 hover:bg-black/5 hover:text-slate-900"
               }`}
             >
               <span
-                className={`font-mono text-[10px] shrink-0 tabular-nums ${
+                className={`font-mono text-[9.5px] shrink-0 tabular-nums ${
                   isCoverPage ? "text-white/90" : "opacity-55"
                 }`}
               >
                 00
               </span>
-              <span className="flex-1 leading-[1.35]">Cover Page</span>
+              <span className="flex-1 leading-[1.3]">Cover Page</span>
             </button>
             {filteredSections.map((sec) => {
               const isActive = sec.index === activeTopicIdx;
@@ -1662,9 +1665,9 @@ export function WebStudyReader({
                   <button
                     type="button"
                     onClick={() => selectPage(sec.index + 1)}
-                    className={`flex w-full items-start gap-1.5 rounded-lg px-2 py-1.5 text-left text-[11px] transition-colors cursor-pointer ${
+                    className={`flex w-full items-start gap-1.5 rounded-lg px-2 py-1 text-left text-[10.5px] transition-colors cursor-pointer ${
                       isActive
-                        ? "bg-indigo-600 font-semibold text-white shadow-2xs"
+                        ? "bg-indigo-600 font-medium text-white shadow-2xs"
                         : sec.locked
                         ? "opacity-55 hover:opacity-80"
                         : isDark
@@ -1673,30 +1676,30 @@ export function WebStudyReader({
                     }`}
                   >
                     <span
-                      className={`mt-0.5 font-mono text-[10px] shrink-0 tabular-nums ${
+                      className={`mt-0.5 font-mono text-[9.5px] shrink-0 tabular-nums ${
                         isActive ? "text-white/90" : "opacity-55"
                       }`}
                     >
                       {String(sec.index + 1).padStart(2, "0")}
                     </span>
-                    <span className="flex-1 leading-[1.35]">{cleanTitle}</span>
+                    <span className="flex-1 leading-[1.3]">{cleanTitle}</span>
                     {sec.locked ? (
                       <Lock
-                        className={`mt-0.5 h-3 w-3 shrink-0 ${
+                        className={`mt-0.5 h-2.5 w-2.5 shrink-0 ${
                           isActive ? "text-white/80" : "opacity-60"
                         }`}
                         aria-hidden="true"
                       />
                     ) : isSaved ? (
                       <Bookmark
-                        className={`mt-0.5 h-3 w-3 shrink-0 ${
+                        className={`mt-0.5 h-2.5 w-2.5 shrink-0 ${
                           isActive ? "fill-white text-white" : "fill-amber-400 text-amber-500"
                         }`}
                         aria-hidden="true"
                       />
                     ) : isDone ? (
                       <CheckCircle2
-                        className="mt-0.5 h-3 w-3 shrink-0 text-emerald-500"
+                        className="mt-0.5 h-2.5 w-2.5 shrink-0 text-emerald-500"
                         aria-hidden="true"
                       />
                     ) : null}
@@ -1705,7 +1708,7 @@ export function WebStudyReader({
                   {/* Nested H2 Subheadings under Active Section */}
                   {isActive && currentSubheadings.length > 0 && (
                     <div
-                      className={`ml-4 mt-0.5 mb-1 space-y-0.5 border-l pl-2 ${
+                      className={`ml-3.5 mt-0.5 mb-1 space-y-0.5 border-l pl-2 ${
                         isDark ? "border-indigo-400/35" : "border-indigo-200"
                       }`}
                     >
@@ -1714,11 +1717,11 @@ export function WebStudyReader({
                           key={sub.key}
                           type="button"
                           onClick={() => jumpToBlock(sec.index, sub.key)}
-                          className={`block w-full truncate rounded px-1.5 py-0.5 text-left text-[10.5px] transition-colors cursor-pointer ${
+                          className={`block w-full truncate rounded px-1.5 py-0.5 text-left text-[10px] font-light transition-colors cursor-pointer ${
                             activeBlockKey === sub.key
                               ? isDark
-                                ? "bg-indigo-950/80 font-semibold text-indigo-300"
-                                : "bg-indigo-50 font-semibold text-indigo-700"
+                                ? "bg-indigo-950/80 font-medium text-indigo-300"
+                                : "bg-indigo-50 font-medium text-indigo-700"
                               : isDark
                               ? "text-slate-400 hover:bg-slate-800/80 hover:text-slate-100"
                               : "text-slate-600 hover:bg-black/5 hover:text-slate-900"
