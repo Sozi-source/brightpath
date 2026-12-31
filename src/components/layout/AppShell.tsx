@@ -8,7 +8,6 @@ import { BrandIcon, type BrandIconName } from "@/components/ui/BrandIcon";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { useCart } from "@/components/cart/CartProvider";
 import { ContactSupportButton } from "@/components/support/ContactSupportDialog";
-import { formatBriefTitle } from "@/lib/marketplace";
 import {
   LayoutGrid,
   Home,
@@ -22,9 +21,6 @@ import {
   ChevronRight,
   ShoppingBag,
   ShoppingCart,
-  Plus,
-  CheckCircle2,
-  Clock3,
   Users,
   Coins,
   AlertCircle,
@@ -96,8 +92,8 @@ export function AppShell({
 }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [appLauncherOpen, setAppLauncherOpen] = useState(false);
-  const [activeProjectsOpen, setActiveProjectsOpen] = useState(false);
   const [mobileHeaderHidden, setMobileHeaderHidden] = useState(false);
+  void studioWorkspaces;
   const pathname = usePathname();
 
   useEffect(() => {
@@ -517,122 +513,7 @@ export function AppShell({
                   </nav>
                 )}
               </div>
-            ) : (
-              /* Continuous Student Workspace Section (Sleek single-line rows matching Admin Modules) */
-              <nav aria-label="Student workspace" className="space-y-0.5 border-t border-slate-200/70 pt-3.5">
-                <div className="flex items-center justify-between gap-2 px-2.5 pb-1">
-                  <span className="truncate text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    {canAccessStudio ? "Studio Drafts" : "Student Access"}
-                  </span>
-                  {canAccessStudio && (
-                    <div className="flex items-center gap-1">
-                      <Link
-                        href="/studio/upload"
-                        onClick={() => setSidebarOpen(false)}
-                        className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold text-[#092B68] hover:bg-slate-100 transition-colors"
-                        title="Upload and refine draft"
-                      >
-                        <UploadCloud className="h-3 w-3" />
-                        <span>Upload</span>
-                      </Link>
-                      <Link
-                        href="/studio/new"
-                        onClick={() => setSidebarOpen(false)}
-                        className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold text-[#092B68] hover:bg-slate-100 transition-colors"
-                      >
-                        <Plus className="h-3 w-3" />
-                        <span>New</span>
-                      </Link>
-                    </div>
-                  )}
-                </div>
-
-                {canAccessStudio && studioWorkspaces && studioWorkspaces.length > 0 ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setActiveProjectsOpen((prev) => !prev)}
-                      aria-expanded={activeProjectsOpen}
-                      className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-slate-700 hover:bg-slate-100/80 hover:text-slate-900 transition-colors cursor-pointer"
-                    >
-                      <span className="flex min-w-0 items-center gap-2">
-                        <FileText className="h-4 w-4 shrink-0 text-teal-600" />
-                        <span className="truncate">Active Projects</span>
-                      </span>
-                      <span className="flex shrink-0 items-center gap-1">
-                        <span className="rounded-full bg-[#092B68] px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
-                          {studioWorkspaces.length}
-                        </span>
-                        <ChevronRight
-                          className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-150 ${
-                            activeProjectsOpen ? "rotate-90" : ""
-                          }`}
-                        />
-                      </span>
-                    </button>
-
-                    {activeProjectsOpen && (
-                      <div className="space-y-0.5 pl-2 pt-0.5">
-                        {studioWorkspaces.map((ws) => {
-                          const isApproved = ws.status === "approved";
-                          const isPending = ws.status === "pending";
-                          const isCurrent = pathname === `/studio/${ws.id}` || pathname.startsWith(`/studio/${ws.id}/`);
-                          return (
-                            <Link
-                              key={ws.id}
-                              href={`/studio/${ws.id}`}
-                              onClick={() => setSidebarOpen(false)}
-                              aria-current={isCurrent ? "page" : undefined}
-                              title={ws.title}
-                              className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs transition-colors ${
-                                isCurrent
-                                  ? "border border-indigo-600 bg-indigo-600 font-semibold text-white shadow-2xs"
-                                  : "border border-transparent font-medium text-slate-700 hover:bg-slate-100/80 hover:text-slate-900"
-                              }`}
-                            >
-                              <span className="flex min-w-0 items-center gap-2">
-                                {isApproved ? (
-                                  <CheckCircle2 className={`h-3.5 w-3.5 shrink-0 ${isCurrent ? "text-white" : "text-emerald-700"}`} />
-                                ) : isPending ? (
-                                  <Clock3 className={`h-3.5 w-3.5 shrink-0 ${isCurrent ? "text-[#F5A000]" : "text-amber-700"}`} />
-                                ) : (
-                                  <FileText className={`h-3.5 w-3.5 shrink-0 ${isCurrent ? "text-white" : "text-teal-700"}`} />
-                                )}
-                                <span className="font-title font-normal truncate">{formatBriefTitle(ws.title)}</span>
-                              </span>
-                              <span className={`shrink-0 font-mono text-[11px] ${isCurrent ? "text-white/90" : "text-slate-600"}`}>
-                                {ws.progressPct}%
-                              </span>
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    {canAccessStudio && (
-                      <Link
-                        href="/studio"
-                        onClick={() => setSidebarOpen(false)}
-                        className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-slate-700 hover:bg-slate-100/80 hover:text-slate-900 transition-colors"
-                      >
-                        <FileText className="h-4 w-4 shrink-0 text-slate-400" />
-                        <span className="truncate">My Studio Drafts</span>
-                      </Link>
-                    )}
-                    <Link
-                      href="/library"
-                      onClick={() => setSidebarOpen(false)}
-                      className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-slate-700 hover:bg-slate-100/80 hover:text-slate-900 transition-colors"
-                    >
-                      <BookOpen className="h-4 w-4 shrink-0 text-slate-400" />
-                      <span className="truncate">Purchased Downloads</span>
-                    </Link>
-                  </>
-                )}
-              </nav>
-            )}
+            ) : null}
 
             {/* Group 3: Continuous Resource Catalog Filter (Visible across all roles & routes) */}
             <nav aria-label="Marketplace categories" className="space-y-0.5 border-t border-slate-200/70 pt-3.5">
