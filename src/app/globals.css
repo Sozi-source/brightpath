@@ -431,7 +431,8 @@ dialog::backdrop {
 }
 
 .bp-study-article {
-  max-width: 66ch;
+  width: 100%;
+  max-width: 62rem;
   overflow-wrap: break-word;
 }
 

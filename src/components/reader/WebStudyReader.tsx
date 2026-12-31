@@ -54,6 +54,7 @@ interface WebStudyReaderProps {
   projectId: string;
   title: string;
   previewMode?: boolean;
+  fullViewport?: boolean;
   singleNoteKes?: number;
   fullNotesKes?: number;
   durationHours?: number;
@@ -66,6 +67,7 @@ type TopicFilter = "all" | "saved";
 
 const FONT_STYLE_KEY = "bp_reader_font_style";
 const FONT_SCALE_KEY = "bp_reader_font_scale";
+const READER_THEME_KEY = "bp_reader_theme";
 
 interface SearchHit {
   key: string;
@@ -355,6 +357,7 @@ export function WebStudyReader({
   projectId,
   title,
   previewMode = false,
+  fullViewport = false,
   singleNoteKes,
   fullNotesKes,
   durationHours = 24,
@@ -392,6 +395,11 @@ export function WebStudyReader({
         workspace.setReaderTheme(next);
       } else {
         setLocalTheme(next);
+        try {
+          window.localStorage.setItem(READER_THEME_KEY, next);
+        } catch {
+          // Ignore storage failures
+        }
       }
     },
     [workspace]
@@ -414,6 +422,7 @@ export function WebStudyReader({
     try {
       const savedStyle = window.localStorage.getItem(FONT_STYLE_KEY);
       const savedScale = window.localStorage.getItem(FONT_SCALE_KEY);
+      const savedTheme = window.localStorage.getItem(READER_THEME_KEY);
       queueMicrotask(() => {
         if (cancelled) return;
         if (savedStyle === "study" || savedStyle === "serif" || savedStyle === "sans") {
@@ -422,6 +431,9 @@ export function WebStudyReader({
         if (savedScale === "sm" || savedScale === "md" || savedScale === "lg") {
           setFontScaleState(savedScale);
         }
+        if (!workspace && (savedTheme === "white" || savedTheme === "warm" || savedTheme === "dark")) {
+          setLocalTheme(savedTheme);
+        }
       });
     } catch {
       // Ignore storage failures
@@ -429,7 +441,7 @@ export function WebStudyReader({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [workspace]);
 
   const setFontStyle = useCallback((next: FontStyleChoice) => {
     setFontStyleState(next);
@@ -825,6 +837,8 @@ export function WebStudyReader({
 
   const heightClass = fullscreen
     ? "fixed inset-0 z-50 flex flex-col"
+    : fullViewport
+    ? "relative flex h-full min-h-0 flex-1 flex-col"
     : workspace?.isReadingMode
     ? "relative flex h-[calc(100vh-11rem)] min-h-[580px] flex-col"
     : `relative flex ${previewMode ? "h-[580px]" : "h-[680px]"} flex-col`;
@@ -1271,15 +1285,17 @@ export function WebStudyReader({
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setFullscreen((f) => !f)}
-              aria-label={fullscreen ? "Exit fullscreen reader" : "Fullscreen reader"}
-              title={fullscreen ? "Exit fullscreen" : "Expand reader"}
-              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border cursor-pointer ${controlBtn}`}
-            >
-              {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-            </button>
+            {!fullViewport && (
+              <button
+                type="button"
+                onClick={() => setFullscreen((f) => !f)}
+                aria-label={fullscreen ? "Exit fullscreen reader" : "Fullscreen reader"}
+                title={fullscreen ? "Exit fullscreen" : "Expand reader"}
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border cursor-pointer ${controlBtn}`}
+              >
+                {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+              </button>
+            )}
           </div>
         </div>
 
@@ -1686,7 +1702,7 @@ export function WebStudyReader({
           ref={scrollPaneRef}
           onContextMenu={(e) => e.preventDefault()}
           onCopy={(e) => e.preventDefault()}
-          className={`reader-scroller flex-1 overflow-y-auto px-4 py-6 sm:px-9 sm:py-8 select-none transition-colors ${
+          className={`reader-scroller flex-1 overflow-y-auto px-4 py-5 sm:px-7 sm:py-6 lg:px-8 select-none transition-colors ${
             isDark
               ? "bg-[#131923] text-slate-200"
               : isWarm
@@ -1694,7 +1710,7 @@ export function WebStudyReader({
               : "bg-white text-slate-800"
           } ${fontFamilyClass}`}
         >
-          <article className="bp-study-article mx-auto">
+          <article className="bp-study-article mx-auto w-full">
             {isCoverPage ? (
               <div
                 className={`overflow-hidden rounded-xl border shadow-xs ${
