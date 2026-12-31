@@ -826,11 +826,6 @@ export function WebStudyReader({
     return list;
   }, [currentSection]);
 
-  const totalMinutes = useMemo(
-    () => sections.reduce((sum, s) => sum + (s.readingMinutes || 2), 0),
-    [sections]
-  );
-
   const textSizeClass =
     fontScale === "sm"
       ? "text-[0.9375rem] leading-[1.7]"
@@ -1638,7 +1633,7 @@ export function WebStudyReader({
             <button
               type="button"
               onClick={() => selectPage(0, { fromNavigation: false })}
-              className={`flex w-full items-center gap-1.5 rounded-lg px-2 py-1 text-left text-[10.5px] transition-colors cursor-pointer ${
+              className={`flex w-full items-center gap-1.5 rounded-lg px-2 py-1 text-left text-[10.5px] font-light transition-colors cursor-pointer ${
                 isCoverPage
                   ? "bg-indigo-600 font-medium text-white shadow-2xs"
                   : isDark
@@ -1647,13 +1642,15 @@ export function WebStudyReader({
               }`}
             >
               <span
-                className={`font-mono text-[9.5px] shrink-0 tabular-nums ${
+                className={`font-mono text-[9.5px] font-light shrink-0 tabular-nums ${
                   isCoverPage ? "text-white/90" : "opacity-55"
                 }`}
               >
                 00
               </span>
-              <span className="flex-1 leading-[1.3]">Cover Page</span>
+              <span className={`flex-1 leading-[1.3] ${isCoverPage ? "font-medium" : "font-light"}`}>
+                Cover Page
+              </span>
             </button>
             {filteredSections.map((sec) => {
               const isActive = sec.index === activeTopicIdx;
@@ -1665,7 +1662,7 @@ export function WebStudyReader({
                   <button
                     type="button"
                     onClick={() => selectPage(sec.index + 1)}
-                    className={`flex w-full items-start gap-1.5 rounded-lg px-2 py-1 text-left text-[10.5px] transition-colors cursor-pointer ${
+                    className={`flex w-full items-start gap-1.5 rounded-lg px-2 py-1 text-left text-[10.5px] font-light transition-colors cursor-pointer ${
                       isActive
                         ? "bg-indigo-600 font-medium text-white shadow-2xs"
                         : sec.locked
@@ -1676,13 +1673,15 @@ export function WebStudyReader({
                     }`}
                   >
                     <span
-                      className={`mt-0.5 font-mono text-[9.5px] shrink-0 tabular-nums ${
+                      className={`mt-0.5 font-mono text-[9.5px] font-light shrink-0 tabular-nums ${
                         isActive ? "text-white/90" : "opacity-55"
                       }`}
                     >
                       {String(sec.index + 1).padStart(2, "0")}
                     </span>
-                    <span className="flex-1 leading-[1.3]">{cleanTitle}</span>
+                    <span className={`flex-1 leading-[1.35] ${isActive ? "font-medium" : "font-light"}`}>
+                      {cleanTitle}
+                    </span>
                     {sec.locked ? (
                       <Lock
                         className={`mt-0.5 h-2.5 w-2.5 shrink-0 ${
@@ -1836,37 +1835,7 @@ export function WebStudyReader({
                       </p>
                     )}
 
-                    <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-[11px] font-medium">
-                      <span
-                        className={`rounded-lg border px-2.5 py-1 font-mono tabular-nums ${
-                          isDark
-                            ? "border-slate-700 bg-slate-800/80 text-slate-200"
-                            : "border-slate-200 bg-slate-50 text-slate-600"
-                        }`}
-                      >
-                        {total} {total === 1 ? "Section" : "Sections"}
-                      </span>
-                      <span
-                        className={`rounded-lg border px-2.5 py-1 font-mono tabular-nums ${
-                          isDark
-                            ? "border-slate-700 bg-slate-800/80 text-slate-200"
-                            : "border-slate-200 bg-slate-50 text-slate-600"
-                        }`}
-                      >
-                        ~{totalMinutes} min read
-                      </span>
-                      <span
-                        className={`rounded-lg border px-2.5 py-1 ${
-                          isDark
-                            ? "border-emerald-500/30 bg-emerald-950/50 text-emerald-300"
-                            : "border-emerald-200 bg-emerald-50 text-emerald-800"
-                        }`}
-                      >
-                        Verified KNEC Alignment
-                      </span>
-                    </div>
-
-                    <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+                    <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
                       <button
                         type="button"
                         onClick={() => selectPage(1)}

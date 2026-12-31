@@ -87,10 +87,10 @@ a, button {
   touch-action: manipulation;
 }
 
-img, svg, video, canvas { max-width: 100%; }
-button, input, select, textarea { max-width: 100%; font: inherit; }
-
 @layer base {
+  img, svg, video, canvas { max-width: 100%; }
+  button, input, select, textarea { max-width: 100%; font: inherit; }
+
   h1,h2,h3,h4,h5,h6 {
     letter-spacing: -0.015em;
     color: var(--text-heading);
