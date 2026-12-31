@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createBusinessPlanDocx } from "@/lib/studio/business-plan/businessPlanDocx";
+import { createBusinessPlanDocxAsync } from "@/lib/studio/business-plan/businessPlanDocx";
 import { stampMarketplaceBusinessPlan } from "@/lib/studio/drafts/marketplaceListing";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -373,7 +373,7 @@ async function handleDownload(request: NextRequest) {
         .replace(/[^a-z0-9]+/gi, "-")
         .replace(/^-|-$/g, "")
         .toLowerCase() || "project";
-    const docx = createBusinessPlanDocx(document);
+    const docx = await createBusinessPlanDocxAsync(document);
     await adminClient.rpc("increment_project_download", { p_project_id: project.id });
     const filename = `${stem}.docx`;
     return new Response(docx as unknown as BodyInit, {

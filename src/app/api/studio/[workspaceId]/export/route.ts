@@ -7,7 +7,7 @@ import {
   buildVariedBrandSymbolismBlock,
   isPlaceholderPreliminary,
 } from "@/lib/studio/business-plan/businessPlanPreliminaries";
-import { createBusinessPlanDocx } from "@/lib/studio/business-plan/businessPlanDocx";
+import { createBusinessPlanDocxAsync } from "@/lib/studio/business-plan/businessPlanDocx";
 import { getWorkspaceExportFeeKes, hasPaidWorkspaceAccess } from "@/lib/billing/paystack";
 import { hasActiveStudentPass } from "@/lib/billing/studentPass";
 import { NextResponse, type NextRequest } from "next/server";
@@ -197,7 +197,7 @@ export async function GET(_request: NextRequest, context: RouteContext<"/api/stu
     sections,
   };
   const stem = (workspace.title || "business-plan").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "business-plan";
-  const docx = createBusinessPlanDocx(document);
+  const docx = await createBusinessPlanDocxAsync(document);
   const filename = `${stem}.docx`;
   return new Response(docx as unknown as BodyInit, {
     headers: {

@@ -1,6 +1,8 @@
 import PizZip from "pizzip";
 import { getVerifiedBusinessPlanAbbreviations } from "./businessPlanGlossary";
 import { cleanDiagramLines, parseFlowSteps, parseOrgDiagram } from "./businessPlanDiagrams";
+import { rasterizeSvgToPng } from "../diagrams/diagramPng";
+import { renderDiagramSvg } from "../diagrams/diagramSvg";
 
 export interface BusinessPlanDocxSection {
   title: string;
@@ -1004,6 +1006,78 @@ function diagram(lines: string[], mode = "flow"): string {
   return renderFlowDiagram(lines);
 }
 
+interface DocxMediaAsset {
+  key: string;
+  rId: string;
+  target: string;
+  bytes: Uint8Array;
+  widthPx: number;
+  heightPx: number;
+  altText: string;
+}
+
+function diagramCacheKey(diagramType: string, diagramLines: string[]): string {
+  return `${diagramType.trim().toLowerCase()}|${diagramLines.join("\n")}`;
+}
+
+function renderWordDrawingParagraph(asset: DocxMediaAsset, docPrId: number): string {
+  // Printable width on A4 (11906 - 2*1270 = 9366 dxa ≈ 6.50 in = 5,947,410 EMUs).
+  // Cap width at 5,820,000 EMUs (~6.36 in) and height at 6,600,000 EMUs (~7.22 in).
+  const maxWidthEmu = 5820000;
+  const maxHeightEmu = 6600000;
+  const aspect = asset.widthPx > 0 && asset.heightPx > 0 ? asset.widthPx / asset.heightPx : 1.6;
+  let cx = maxWidthEmu;
+  let cy = Math.round(cx / aspect);
+  if (cy > maxHeightEmu) {
+    cy = maxHeightEmu;
+    cx = Math.round(cy * aspect);
+  }
+  const safeName = xml(`diagram-${docPrId}.png`);
+  const safeAlt = xml(asset.altText || "Diagram");
+  return `<w:p><w:pPr><w:jc w:val="center"/><w:keepNext/><w:spacing w:before="100" w:after="140"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="${docPrId}" name="${safeName}" descr="${safeAlt}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${docPrId}" name="${safeName}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${asset.rId}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+}
+
+async function prepareDocxDiagramMedia(
+  sections: BusinessPlanDocxSection[]
+): Promise<Map<string, DocxMediaAsset>> {
+  const mediaMap = new Map<string, DocxMediaAsset>();
+  let nextRelNum = 5; // rId1..rId4 are styles, settings, footer1, numbering
+  let mediaIndex = 1;
+
+  for (const section of sections) {
+    const lines = section.content.replace(/\r/g, "").split("\n");
+    for (let i = 0; i < lines.length; i += 1) {
+      const trimmed = lines[i].trim();
+      if (!trimmed.startsWith("```")) continue;
+      const diagramType = trimmed.slice(3).trim().toLowerCase() || "flow";
+      const diagramLines: string[] = [];
+      i += 1;
+      while (i < lines.length && !lines[i].trim().startsWith("```")) {
+        diagramLines.push(lines[i++]);
+      }
+      if (!diagramLines.some((l) => l.trim())) continue;
+      const key = diagramCacheKey(diagramType, diagramLines);
+      if (mediaMap.has(key)) continue;
+
+      const rendered = renderDiagramSvg(diagramType, diagramLines);
+      const png = await rasterizeSvgToPng(rendered.svg, 2);
+      if (!png) continue;
+
+      mediaMap.set(key, {
+        key,
+        rId: `rId${nextRelNum++}`,
+        target: `media/diagram-${mediaIndex++}.png`,
+        bytes: png.bytes,
+        widthPx: png.width,
+        heightPx: png.height,
+        altText: rendered.caption || rendered.title || `${diagramType} diagram`,
+      });
+    }
+  }
+
+  return mediaMap;
+}
+
 const PAGE_CAPACITY_DXA = 13600;
 
 interface PageLayoutTracker {
@@ -1067,7 +1141,9 @@ function markdownToWord(
   sectionTitle: string,
   includeSubheadingsInToc: boolean,
   tracker: PageLayoutTracker,
-  allocateOrderedListNumId: () => number
+  allocateOrderedListNumId: () => number,
+  mediaAssets?: Map<string, DocxMediaAsset>,
+  allocateDocPrId?: () => number
 ): string {
   const lines = content.replace(/\r/g, "").split("\n");
   const output: string[] = [];
@@ -1087,20 +1163,25 @@ function markdownToWord(
 
     if (line.startsWith("```")) {
       activeOrderedNumId = null;
-      const diagramType = line.slice(3).trim().toLowerCase();
+      const diagramType = line.slice(3).trim().toLowerCase() || "flow";
       const diagramLines: string[] = [];
       index += 1;
       while (index < lines.length && !lines[index].trim().startsWith("```")) {
         diagramLines.push(lines[index++]);
       }
-      const dHeight =
-        diagramType === "org" || diagramType === "channels"
-          ? 2400
-          : diagramType === "layout"
-            ? Math.ceil(diagramLines.length / 2) * 860 + 200
-            : diagramLines.length * 620 + 200;
+      const rendered = renderDiagramSvg(diagramType, diagramLines);
+      const dHeight = Math.min(
+        8200,
+        Math.max(1800, Math.round((9100 * rendered.height) / Math.max(1, rendered.width)) + 240)
+      );
       consumeHeight(tracker, dHeight);
-      output.push(diagram(diagramLines, diagramType));
+      const media = mediaAssets?.get(diagramCacheKey(diagramType, diagramLines));
+      if (media) {
+        const docPrId = allocateDocPrId ? allocateDocPrId() : 1;
+        output.push(renderWordDrawingParagraph(media, docPrId));
+      } else {
+        output.push(diagram(diagramLines, diagramType));
+      }
       continue;
     }
 
@@ -1340,7 +1421,7 @@ export function computeBusinessPlanLayout(
   };
 }
 
-export function createBusinessPlanDocx(params: {
+export interface CreateBusinessPlanDocxParams {
   title: string;
   candidate?: string;
   admissionNumber?: string | null;
@@ -1357,9 +1438,27 @@ export function createBusinessPlanDocx(params: {
   course: string;
   level: string;
   sections: BusinessPlanDocxSection[];
-}): Uint8Array {
-  const documentKind: DocumentKind = params.documentKind || "business_plan";
+}
+
+export async function createBusinessPlanDocxAsync(
+  params: CreateBusinessPlanDocxParams
+): Promise<Uint8Array> {
   const sections = orderSections(params.sections);
+  const mediaAssets = await prepareDocxDiagramMedia(sections);
+  return assembleBusinessPlanDocx(params, sections, mediaAssets);
+}
+
+export function createBusinessPlanDocx(params: CreateBusinessPlanDocxParams): Uint8Array {
+  const sections = orderSections(params.sections);
+  return assembleBusinessPlanDocx(params, sections);
+}
+
+function assembleBusinessPlanDocx(
+  params: CreateBusinessPlanDocxParams,
+  sections: BusinessPlanDocxSection[],
+  mediaAssets?: Map<string, DocxMediaAsset>
+): Uint8Array {
+  const documentKind: DocumentKind = params.documentKind || "business_plan";
   const rawCourse = (params.course || "Human Nutrition and Dietetics").trim();
   const rawLevel = (params.level || "Diploma").trim();
   const awardCourse = /^(?:certificate|diploma|craft|higher\s+diploma)\b/i.test(rawCourse)
@@ -1370,6 +1469,11 @@ export function createBusinessPlanDocx(params: {
   const allocateOrderedListNumId = () => {
     nextOrderedNumId += 1;
     return nextOrderedNumId;
+  };
+  let nextDocPrId = 0;
+  const allocateDocPrId = () => {
+    nextDocPrId += 1;
+    return nextDocPrId;
   };
 
   const tracker: PageLayoutTracker = {
@@ -1499,7 +1603,9 @@ export function createBusinessPlanDocx(params: {
         displayTitle,
         group.startsWith("ch"),
         tracker,
-        allocateOrderedListNumId
+        allocateOrderedListNumId,
+        mediaAssets,
+        allocateDocPrId
       )
     );
     if (["dedication", "declaration", "acknowledgements", "abbreviations"].includes(group)) {
@@ -1513,9 +1619,20 @@ export function createBusinessPlanDocx(params: {
   }
 
   const zip = new PizZip();
+  const mediaList = mediaAssets ? Array.from(mediaAssets.values()) : [];
+  for (const asset of mediaList) {
+    zip.file(`word/${asset.target}`, asset.bytes);
+  }
+  const pngDefaultType = mediaList.length > 0 ? '<Default Extension="png" ContentType="image/png"/>' : "";
+  const mediaRelationships = mediaList
+    .map(
+      (asset) =>
+        `<Relationship Id="${asset.rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${asset.target}"/>`
+    )
+    .join("");
   zip.file(
     "[Content_Types].xml",
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>`
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${pngDefaultType}<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>`
   );
   zip.file(
     "_rels/.rels",
@@ -1523,11 +1640,11 @@ export function createBusinessPlanDocx(params: {
   );
   zip.file(
     "word/_rels/document.xml.rels",
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/><Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/></Relationships>`
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/><Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>${mediaRelationships}</Relationships>`
   );
   zip.file(
     "word/document.xml",
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${content.join(
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>${content.join(
       ""
     )}<w:sectPr><w:footerReference w:type="default" r:id="rId3"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1270" w:bottom="1247" w:left="1270"/><w:pgNumType w:fmt="decimal" w:start="1"/></w:sectPr></w:body></w:document>`
   );

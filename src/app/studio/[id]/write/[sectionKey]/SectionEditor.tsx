@@ -21,6 +21,7 @@ import { UnlockExportModal } from "../../UnlockExportModal";
 import { UpgradeAccessModal } from "@/components/studio/UpgradeAccessModal";
 import { SectionCompanionRail } from "./SectionCompanionRail";
 import { HarperWritingSurface } from "@/components/studio/HarperWritingSurface";
+import { extractDiagramBlocks, VectorDiagram } from "@/components/diagrams/VectorDiagram";
 import type { ProductionPassPlan } from "@/lib/billing/productionPassPlans";
 import type { SectionReviewThread, UserRole } from "@/types/database";
 
@@ -137,6 +138,7 @@ export function SectionEditor({
       ? text.trim().split(/\s+/).length
       : 0;
   const isMinMet = wordsCount >= minWords;
+  const diagramBlocks = isContentRedacted ? [] : extractDiagramBlocks(text);
 
   const persistDraft = async (): Promise<boolean> => {
     if (!isEditable) return true;
@@ -552,6 +554,19 @@ export function SectionEditor({
                     setSaveStatus("idle");
                   }}
                 />
+              )}
+
+              {diagramBlocks.length > 0 && (
+                <div className="space-y-2 border-t border-slate-100 pt-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                      Rendered Vector Diagrams ({diagramBlocks.length})
+                    </span>
+                  </div>
+                  {diagramBlocks.map((block, idx) => (
+                    <VectorDiagram key={idx} language={block.language} code={block.code} />
+                  ))}
+                </div>
               )}
 
               {/* Footer: Previous & Save + Next (Full non-truncated labels on mobile) */}

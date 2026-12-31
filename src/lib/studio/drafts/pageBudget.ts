@@ -55,6 +55,7 @@ export function estimatePageCount(sections: { title: string; content: string }[]
 
 export function countWords(text: string): number {
   return text
+    .replace(/```[\s\S]*?```/g, " ")
     .replace(/<br\s*\/?>/gi, " ")
     .replace(/[|#*`>_-]+/g, " ")
     .split(/\s+/)

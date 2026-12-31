@@ -36,6 +36,7 @@ export function orderBySeed<T>(seed: string, items: readonly T[]): T[] {
 
 function stripNonProse(text: string): string {
   return text
+    .replace(/```[\s\S]*?```/g, " ")
     .split(/\r?\n/)
     .filter((line) => {
       const t = line.trim();

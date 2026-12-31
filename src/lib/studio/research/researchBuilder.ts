@@ -6,6 +6,11 @@
 
 import type { GeneratedSectionPayload } from "../business-plan/businessPlanBuilder";
 import { fitToPageBudget, countWords } from "../drafts/pageBudget";
+import { formatFrameworkCodeBlock } from "../diagrams/diagramAi";
+import {
+  buildStudyConceptualFrameworkSpec,
+  buildUnicefMalnutritionFrameworkSpec,
+} from "../diagrams/diagramPresets";
 import {
   computeIndicatorStats,
   filterSeriesByYears,
@@ -444,6 +449,7 @@ function buildChapter2(
     isDiploma
       ? `Applying this three-tier theoretical lens to ${bundles.map((b) => b.indicator.shortLabel.toLowerCase()).join(" and ")} ensures that observed numerical trends in Chapter Four are interpreted not merely as isolated statistical shifts, but as reflections of interacting household, health-service, and policy determinants across Kenya ${cUnicefFw}; ${cBlack}.`
       : "",
+    formatFrameworkCodeBlock(buildUnicefMalnutritionFrameworkSpec()),
   ].filter(Boolean).join("\n\n");
 
   const conceptualMatrix = isDiploma
@@ -471,6 +477,13 @@ function buildChapter2(
     isDiploma
       ? `Specifically, the framework treats health-system and policy cycles (such as antenatal nutrition counselling, community health promotion, and national action plan implementation) as intervening contextual processes that mediate how household socio-economic conditions translate into the observed prevalence trajectories of ${bundles.map((b) => b.indicator.shortLabel.toLowerCase()).join(" and ")} ${cMoh}.`
       : "",
+    formatFrameworkCodeBlock(
+      buildStudyConceptualFrameworkSpec({
+        topicTitle: specs.title,
+        dependentOutcomes: bundles.map((b) => b.indicator.shortLabel),
+        yearWindow: `${specs.yearFrom}-${specs.yearTo}`,
+      })
+    ),
     conceptualMatrix,
   ].filter(Boolean).join("\n\n");
 

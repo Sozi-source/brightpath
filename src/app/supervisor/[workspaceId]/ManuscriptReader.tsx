@@ -4,6 +4,8 @@ import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import rehypeSanitize from "rehype-sanitize";
 import { FileText } from "lucide-react";
+import { VectorDiagram } from "@/components/diagrams/VectorDiagram";
+import { isDiagramFenceLanguage } from "@/lib/studio/diagrams/diagramSvg";
 import { SectionReviewThreads, type ReviewSelection } from "./SectionReviewThreads";
 import styles from "./ManuscriptReader.module.css";
 import type { SectionReviewThread, UserRole } from "@/types/database";
@@ -27,24 +29,55 @@ function anchor(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 }
 
-function splitMarkdownTables(markdown: string) {
-  const lines = markdown.split("\n");
-  const parts: ({ type: "markdown"; value: string } | { type: "table"; rows: string[][] })[] = [];
+type MarkdownBlockPart =
+  | { type: "markdown"; value: string }
+  | { type: "table"; rows: string[][] }
+  | { type: "diagram"; language: string; code: string };
+
+function splitMarkdownBlocks(markdown: string): MarkdownBlockPart[] {
+  const lines = markdown.replace(/\r/g, "").split("\n");
+  const parts: MarkdownBlockPart[] = [];
   let prose: string[] = [];
   let index = 0;
-  const cells = (line: string) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
+  const cells = (line: string) =>
+    line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
+
+  const flushProse = () => {
+    if (prose.some((line) => line.trim())) {
+      parts.push({ type: "markdown", value: prose.join("\n") });
+    }
+    prose = [];
+  };
 
   while (index < lines.length) {
+    const trimmed = lines[index].trim();
+    if (trimmed.startsWith("```")) {
+      const lang = trimmed.slice(3).trim();
+      const body: string[] = [];
+      let cursor = index + 1;
+      while (cursor < lines.length && !lines[cursor].trim().startsWith("```")) {
+        body.push(lines[cursor]);
+        cursor += 1;
+      }
+      if (isDiagramFenceLanguage(lang) && body.some((line) => line.trim())) {
+        flushProse();
+        parts.push({ type: "diagram", language: lang, code: body.join("\n") });
+        index = cursor + 1;
+        continue;
+      }
+    }
+
     const nextLine = lines[index + 1] || "";
-    const isTableStart = lines[index].includes("|") && /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(nextLine);
+    const isTableStart =
+      lines[index].includes("|") &&
+      /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(nextLine);
     if (!isTableStart) {
       prose.push(lines[index]);
       index += 1;
       continue;
     }
 
-    if (prose.some((line) => line.trim())) parts.push({ type: "markdown", value: prose.join("\n") });
-    prose = [];
+    flushProse();
     const rows = [cells(lines[index])];
     index += 2;
     while (index < lines.length && lines[index].includes("|") && lines[index].trim()) {
@@ -54,7 +87,7 @@ function splitMarkdownTables(markdown: string) {
     parts.push({ type: "table", rows });
   }
 
-  if (prose.some((line) => line.trim())) parts.push({ type: "markdown", value: prose.join("\n") });
+  flushProse();
   return parts;
 }
 
@@ -70,16 +103,22 @@ function formatNumberedHeadings(markdown: string) {
 
 function ManuscriptText({ text }: { text: string }) {
   return <>
-    {splitMarkdownTables(text).map((part, index) => part.type === "markdown" ? (
-      <ReactMarkdown key={index} rehypePlugins={[rehypeSanitize]}>{formatNumberedHeadings(part.value)}</ReactMarkdown>
-    ) : (
-      <div key={index} className="my-4 overflow-x-auto">
-        <table>
-          <thead><tr>{part.rows[0].map((cell, cellIndex) => <th key={cellIndex}><InlineMarkdown text={cell} /></th>)}</tr></thead>
-          <tbody>{part.rows.slice(1).map((row, rowIndex) => <tr key={rowIndex}>{part.rows[0].map((_, cellIndex) => <td key={cellIndex}><InlineMarkdown text={row[cellIndex] || ""} /></td>)}</tr>)}</tbody>
-        </table>
-      </div>
-    ))}
+    {splitMarkdownBlocks(text).map((part, index) => {
+      if (part.type === "markdown") {
+        return <ReactMarkdown key={index} rehypePlugins={[rehypeSanitize]}>{formatNumberedHeadings(part.value)}</ReactMarkdown>;
+      }
+      if (part.type === "diagram") {
+        return <VectorDiagram key={index} language={part.language} code={part.code} />;
+      }
+      return (
+        <div key={index} className="my-4 overflow-x-auto">
+          <table>
+            <thead><tr>{part.rows[0].map((cell, cellIndex) => <th key={cellIndex}><InlineMarkdown text={cell} /></th>)}</tr></thead>
+            <tbody>{part.rows.slice(1).map((row, rowIndex) => <tr key={rowIndex}>{part.rows[0].map((_, cellIndex) => <td key={cellIndex}><InlineMarkdown text={row[cellIndex] || ""} /></td>)}</tr>)}</tbody>
+          </table>
+        </div>
+      );
+    })}
   </>;
 }
 

@@ -1,6 +1,6 @@
 import { computeBusinessPlanTocEntries, resolveCoverVariant, type BusinessPlanDocxSection } from "./businessPlanDocx";
 import { getVerifiedBusinessPlanAbbreviations } from "./businessPlanGlossary";
-import { cleanDiagramLines, parseFlowSteps, parseOrgDiagram } from "./businessPlanDiagrams";
+import { renderDiagramSvg } from "../diagrams/diagramSvg";
 import { BUSINESS_PLAN_SECTIONS } from "../templates/business";
 
 export interface BusinessPlanDocumentDetails {
@@ -111,28 +111,8 @@ function markdown(content: string): string {
       i += 1;
       while (i < lines.length && !lines[i].trim().startsWith("```")) code.push(lines[i++]);
       i += 1;
-      const entries = cleanDiagramLines(code);
-      if (diagramType === "org" || diagramType === "channels" || /MANAGING DIRECTOR/i.test(code.join(" "))) {
-        const { manager, reports } = diagramType === "channels"
-          ? { manager: entries[0] || "Distribution", reports: entries.slice(1) }
-          : parseOrgDiagram(code);
-        const branches = reports.length ? reports : entries.filter((item) => item !== manager);
-        const rootBadge = diagramType === "channels" ? "DISTRIBUTION ORIGIN" : "EXECUTIVE LEADERSHIP";
-        const branchMarkup = branches.map((item) => {
-          const cleanItem = item.replace(/^[-*>]+\s*/, "");
-          const parts = cleanItem.split(/\s*(?:—|--|:)\s*/);
-          const nodeHtml = parts.length > 1
-            ? `<div class="org-dept">${inline(parts[0])}</div><div class="org-role">${inline(parts.slice(1).join(" — "))}</div>`
-            : `<div class="org-role"><strong>${inline(cleanItem)}</strong></div>`;
-          return `<div class="org-branch"><span class="org-arrow">&#9660;</span><div class="diagram-node">${nodeHtml}</div></div>`;
-        }).join("");
-        out.push(`<div class="org-chart"><div class="org-root"><div class="org-badge">${rootBadge}</div><div>${inline(manager)}</div></div><div class="org-connector" aria-hidden="true"></div><div class="org-crossbar" aria-hidden="true"></div><div class="org-branches">${branchMarkup}</div></div>`);
-      } else if (diagramType === "layout") {
-        out.push(`<div class="layout-grid">${entries.map((item, index) => `<div class="layout-room"><span class="layout-number">${index + 1}</span><strong>${inline(item.replace(/^[-*>]+\s*/, ""))}</strong></div>`).join("")}</div>`);
-      } else {
-        const flowSteps = parseFlowSteps(code);
-        out.push(`<div class="diagram">${flowSteps.map((item, index) => `${index ? '<div class="diagram-arrow" aria-hidden="true">&#8595;</div>' : ""}<div class="diagram-node">${inline(item.replace(/^\[[0-9.\s]*|\]$/g, ""))}</div>`).join("")}</div>`);
-      }
+      const rendered = renderDiagramSvg(diagramType || "flow", code);
+      out.push(`<figure class="bp-diagram-figure">${rendered.svg}</figure>`);
       continue;
     }
 
@@ -380,6 +360,8 @@ code { font-family: "Courier New", monospace; font-size: 10pt; }
 .layout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8pt; margin: 14pt 0; break-inside: avoid; }
 .layout-room { position: relative; min-height: 34mm; padding: 10pt 8pt 8pt 28pt; border: 1pt solid #64748b; background: #f8fafc; display: flex; align-items: center; }
 .layout-number { position: absolute; left: 8pt; top: 8pt; width: 16pt; height: 16pt; border-radius: 50%; background: #e0e7ff; color: #3730a3; text-align: center; font-weight: bold; }
+.bp-diagram-figure { margin: 14pt auto 18pt; max-width: 168mm; break-inside: avoid; page-break-inside: avoid; text-align: center; }
+.bp-diagram-figure svg { width: 100%; height: auto; display: block; margin: 0 auto; }
 </style></head><body>
 ${coverHtml}
 <div class="page-break" style="page-break-after: always; break-after: page;"></div>
