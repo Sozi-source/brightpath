@@ -42,6 +42,7 @@ Quick directory guide for manual code review and function search.
 | `layout/` & `ui/` | Institutional `AppShell`, navigation, stat/cover cards |
 | `legal/` | Legal page shell (`LegalPageShell`) |
 | `referrals/` | Invite & wallet card (`ReferralInviteCard.tsx`) |
+| `reviews/` | Interactive 5-star review form (`ProductReviewForm.tsx`) |
 | `research/` | Research workbench (`ResearchDesk.tsx`) |
 | `studio/` | `StudioWalkthrough`, `UpgradeAccessModal`, grammar/editor widgets |
 | `admin/` | Admin management dialogs & tools |

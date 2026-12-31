@@ -6,7 +6,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { PageHeaderCard } from "@/components/layout/PageHeaderCard";
 import { Download, Layers, ShieldCheck, Clock } from "lucide-react";
 import type { Order, Project, UserProfile } from "@/types/database";
-import { submitProjectReview } from "./actions";
+import { ProductReviewForm } from "@/components/reviews/ProductReviewForm";
 import { claimGuestOrdersForUser, verifyTransactionWithPaystack } from "@/lib/billing/paystack";
 import { PersonalizeDocumentModal } from "./PersonalizeDocumentModal";
 import { StructuredDescription } from "@/components/ui/StructuredDescription";
@@ -234,20 +234,12 @@ export default async function LibraryPage({
                     className="mt-2"
                   />
                 </div>
-                <form action={submitProjectReview} className="mt-4 grid grid-cols-[100px_1fr_auto] items-end gap-2 border-t border-slate-100 pt-3">
-                  <input type="hidden" name="projectId" value={project.id} />
-                  <label className="grid gap-1 text-[11px] font-medium text-slate-600">
-                    Rating
-                    <select name="rating" defaultValue={project.project_reviews?.[0]?.rating || ""} required className="h-8 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800">
-                      <option value="" disabled>Choose</option><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option>
-                    </select>
-                  </label>
-                  <label className="grid gap-1 text-[11px] font-medium text-slate-600">
-                    Review
-                    <input name="comment" maxLength={1000} defaultValue={project.project_reviews?.[0]?.comment || ""} placeholder="Optional" className="h-8 min-w-0 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800" />
-                  </label>
-                  <button className="h-8 rounded-lg bg-[#092B68] px-3 text-xs font-semibold text-white hover:bg-[#07204f] transition-colors cursor-pointer">Save</button>
-                </form>
+                <ProductReviewForm
+                  projectId={project.id}
+                  initialRating={project.project_reviews?.[0]?.rating ?? null}
+                  initialComment={project.project_reviews?.[0]?.comment ?? null}
+                  compact
+                />
 
                 <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
                   <span className="text-[11px] font-mono text-slate-500">

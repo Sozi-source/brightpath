@@ -11,6 +11,7 @@ import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { AmazonPrice } from "@/components/ui/AmazonPrice";
 import { ProjectCoverCard } from "@/components/ui/ProjectCoverCard";
 import { StructuredDescription } from "@/components/ui/StructuredDescription";
+import { ProductReviewForm } from "@/components/reviews/ProductReviewForm";
 import { createClient } from "@/lib/supabase/server";
 import { getMaterialTypeLabel, formatBriefTitle } from "@/lib/marketplace";
 import { getCanvasPalette } from "@/lib/canvasTheme";
@@ -111,6 +112,9 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
   ]);
   const { data: paidOrder } = user && !isOwner && !isAdmin
     ? await supabase.from("orders").select("id").eq("student_id", user.id).eq("project_id", id).eq("status", "paid").maybeSingle()
+    : { data: null };
+  const { data: viewerReview } = user && paidOrder
+    ? await supabase.from("project_reviews").select("rating, comment").eq("project_id", id).eq("student_id", user.id).maybeSingle()
     : { data: null };
   const hasPassAccess = Boolean(user) && !isOwner && !isAdmin && !paidOrder
     ? await hasPassAccessToMaterial(user?.id, product.material_type)
@@ -413,6 +417,13 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
 
           <section id="reviews" className="rounded-xl border border-slate-200 bg-white shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3"><h2 className="text-sm font-semibold tracking-tight text-slate-900">Reviews</h2><span className="inline-flex items-center gap-1 text-sm font-semibold text-slate-800"><Star className="h-4 w-4 fill-amber-400 text-amber-500" />{reviewCount ? average.toFixed(1) : "—"}<span className="text-xs font-normal text-slate-600">({reviewCount})</span></span></div>
+            {paidOrder && (
+              <ProductReviewForm
+                projectId={product.id}
+                initialRating={viewerReview?.rating ?? null}
+                initialComment={viewerReview?.comment ?? null}
+              />
+            )}
             {reviews?.length ? <div className="divide-y divide-slate-100">{reviews.map((review, index) => <article key={`${review.created_at}-${index}`} className="px-4 py-3"><div className="flex items-center justify-between gap-3"><span className="text-xs font-semibold text-slate-900">Verified buyer</span><time className="text-[11px] text-slate-600">{new Date(review.created_at).toLocaleDateString()}</time></div><div className="mt-1 flex gap-0.5" aria-label={`${review.rating} out of 5 stars`}>{Array.from({ length: 5 }, (_, star) => <Star key={star} className={`h-3.5 w-3.5 ${star < review.rating ? "fill-amber-400 text-amber-500" : "text-slate-300"}`} />)}</div><p className="mt-2 whitespace-pre-line text-xs leading-5 text-slate-700">{review.comment}</p></article>)}</div> : <p className="px-4 py-8 text-center text-xs text-slate-600">No written reviews yet.</p>}
           </section>
         </main>
