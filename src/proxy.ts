@@ -21,10 +21,15 @@ export async function proxy(request: NextRequest) {
 
   const path = request.nextUrl.pathname;
 
-  // Redirect legacy /trainer link to /studio to eliminate 404s
+  // Redirect legacy /trainer and stray /& URLs to eliminate 404s
   if (path === "/trainer" || path.startsWith("/trainer/")) {
     const url = request.nextUrl.clone();
     url.pathname = "/studio";
+    return NextResponse.redirect(url, 308);
+  }
+  if (path === "/&" || path === "/%26") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/";
     return NextResponse.redirect(url, 308);
   }
 
