@@ -2,8 +2,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { hasPassAccessToMaterial, isReadableMaterialFile } from "@/lib/billing/studentPass";
 import { hasReadingPassAccess } from "@/lib/billing/readingPasses";
-import { renderDocxBufferToProtectedHtml } from "@/lib/billing/docxReaderHtml";
-import { NextResponse } from "next/server";
+import { parseDocxToStructuredReader, renderDocxBufferToProtectedHtml } from "@/lib/billing/docxReaderHtml";
+import { NextResponse, type NextRequest } from "next/server";
 
 const READER_HEADERS = {
   "Cache-Control": "private, no-store",
@@ -15,7 +15,8 @@ const READER_HEADERS = {
 };
 
 /** In-app reading of PDF and DOCX notes/past papers for pass holders. */
-export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
+export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const format = request.nextUrl.searchParams.get("format");
   const isViewerRequest = request.headers.get("x-brightpath-viewer") === "1";
   const fetchDest = request.headers.get("sec-fetch-dest");
   const isIframeRequest = fetchDest === "iframe";
@@ -49,6 +50,19 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const lowerPath = project.file_path.toLowerCase();
   if (lowerPath.endsWith(".docx")) {
     const buffer = Buffer.from(await data.arrayBuffer());
+    if (format === "json") {
+      if (!isViewerRequest) {
+        return NextResponse.json({ error: "Reading is available inside the app only." }, { status: 403 });
+      }
+      const structured = parseDocxToStructuredReader(buffer, project.title);
+      return NextResponse.json(structured, {
+        headers: {
+          "Cache-Control": "private, no-store",
+          "X-Content-Type-Options": "nosniff",
+          "X-Robots-Tag": "noindex, nofollow",
+        },
+      });
+    }
     const html = renderDocxBufferToProtectedHtml(buffer, project.title);
     return new NextResponse(html, {
       headers: { "Content-Type": "text/html; charset=utf-8", ...READER_HEADERS },

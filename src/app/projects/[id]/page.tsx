@@ -9,6 +9,7 @@ import { ReadPassButtons } from "@/components/payments/ReadPassButtons";
 import { hasPassAccessToMaterial, isPassIncludedMaterial, isReadableMaterialFile } from "@/lib/billing/studentPass";
 import { getActiveReadingPass, getReadingPassPricing } from "@/lib/billing/readingPasses";
 import { SecurePdfViewer } from "@/components/SecurePdfViewer";
+import { WebStudyReader } from "@/components/reader/WebStudyReader";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { AmazonPrice } from "@/components/ui/AmazonPrice";
 import { ProjectCoverCard } from "@/components/ui/ProjectCoverCard";
@@ -433,7 +434,7 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
               {isPdfSource ? (
                 <SecurePdfViewer src={`/api/projects/${product.id}/read`} title={`${product.title} reader`} heightClass="h-[640px]" />
               ) : (
-                <iframe title={`${product.title} reader`} src={`/api/projects/${product.id}/read`} className="h-[640px] w-full bg-white" />
+                <WebStudyReader projectId={product.id} title={briefTitle} />
               )}
             </section>
           )}
