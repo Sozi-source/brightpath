@@ -32,6 +32,7 @@ export interface CheckoutPaymentModalProps {
   workspacePassDays?: number;
   readScope?: "single" | "all_notes";
   readPlanId?: ReadPassPlanId;
+  readQuantity?: number;
   hasAccount?: boolean;
   onPaystackSuccess?: (reference?: string) => void;
 }
@@ -99,7 +100,7 @@ function GuestEmailField({
 export function CheckoutPaymentModal(props: CheckoutPaymentModalProps) {
   if (!props.isOpen || typeof document === "undefined") return null;
   return createPortal(
-    <CheckoutPaymentModalBody key={`${props.readScope || ""}-${props.readPlanId || ""}-${props.projectId || props.workspaceId || "cart"}`} {...props} />,
+    <CheckoutPaymentModalBody key={`${props.readScope || ""}-${props.readPlanId || ""}-${props.readQuantity || 1}-${props.projectId || props.workspaceId || "cart"}`} {...props} />,
     document.body,
   );
 }
@@ -115,6 +116,7 @@ function CheckoutPaymentModalBody({
   workspacePassDays,
   readScope,
   readPlanId,
+  readQuantity,
   hasAccount: hasAccountProp,
   onPaystackSuccess,
 }: CheckoutPaymentModalProps) {
@@ -306,7 +308,7 @@ function CheckoutPaymentModalBody({
       const targetPayload = workspaceId
         ? { workspaceId, applyWallet, ...(workspaceAccess ? { workspaceAccess, workspacePassDays } : {}) }
         : readScope
-        ? { readScope, readPlanId, projectId, applyWallet }
+        ? { readScope, readPlanId, ...(readQuantity ? { readQuantity } : {}), projectId, applyWallet }
         : projectIds && projectIds.length > 0
         ? { projectIds, applyWallet }
         : { projectId, applyWallet };
@@ -357,7 +359,7 @@ function CheckoutPaymentModalBody({
       const targetPayload = workspaceId
         ? { workspaceId, applyWallet, ...(workspaceAccess ? { workspaceAccess, workspacePassDays } : {}) }
         : readScope
-        ? { readScope, readPlanId, projectId, applyWallet }
+        ? { readScope, readPlanId, ...(readQuantity ? { readQuantity } : {}), projectId, applyWallet }
         : projectIds?.length
         ? { projectIds, applyWallet }
         : { projectId, applyWallet };

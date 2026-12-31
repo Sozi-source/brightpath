@@ -225,6 +225,7 @@ export default async function ProjectReadPage({ params }: ReadPageProps) {
             title={briefTitle}
             fullViewport
             previewMode={!canReadFull}
+            priceKes={product.price_kes}
             singleNoteKes={readingPricing.singleNoteKes}
             fullNotesKes={readingPricing.fullNotesKes}
             durationHours={readingPricing.durationHours}
@@ -260,7 +261,7 @@ export default async function ProjectReadPage({ params }: ReadPageProps) {
               </span>
               <div>
                 <p className="text-sm font-semibold text-slate-900">Sample unavailable for this PDF</p>
-                <p className="mt-1 text-xs text-slate-500">Unlock full in-app reading or download.</p>
+                <p className="mt-1 text-xs text-slate-500">Subscribe to read online or download a copy.</p>
               </div>
               <ReadUnlockDialogButton
                 projectId={product.id}

@@ -322,8 +322,8 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200/80 bg-emerald-50/70 px-3 py-2 text-[11px] font-semibold text-emerald-700">
                 <span>
                   {hasPassAccess
-                    ? "In-app reading included with Production pass"
-                    : `In-app reading active (${activeReadPass.scope === "all_notes" ? "All notes" : "This note"})`}
+                    ? "Online reading included with Production pass"
+                    : `Online reading active (${activeReadPass.scope === "all_notes" ? "All units" : "This unit"})`}
                 </span>
                 <Link
                   href={`/projects/${product.id}/read`}

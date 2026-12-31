@@ -30,7 +30,7 @@ import {
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
-  const { projectId, projectIds, workspaceId, workspaceAccess, workspacePassDays, readScope, readPlanId, phone: rawPhone, email: rawEmail, applyWallet = true } = body as {
+  const { projectId, projectIds, workspaceId, workspaceAccess, workspacePassDays, readScope, readPlanId, readQuantity, phone: rawPhone, email: rawEmail, applyWallet = true } = body as {
     projectId?: string;
     projectIds?: string[];
     workspaceId?: string;
@@ -38,6 +38,7 @@ export async function POST(request: NextRequest) {
     workspacePassDays?: number;
     readScope?: ReadPassScope;
     readPlanId?: ReadPassPlanId;
+    readQuantity?: number;
     phone?: string;
     email?: string;
     applyWallet?: boolean;
@@ -110,7 +111,7 @@ export async function POST(request: NextRequest) {
     }
 
     const pricing = await getReadingPassPricing();
-    const selectedPlan = resolveReadPassPlan({ readScope, readPlanId, pricing });
+    const selectedPlan = resolveReadPassPlan({ readScope, readPlanId, quantity: readQuantity, pricing });
     const grossReadKes = selectedPlan.amountKes;
     const discount = await getCheckoutDiscountPreview({
       userId: user.id,

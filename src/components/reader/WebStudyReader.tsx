@@ -62,6 +62,7 @@ interface WebStudyReaderProps {
   title: string;
   previewMode?: boolean;
   fullViewport?: boolean;
+  priceKes?: number;
   singleNoteKes?: number;
   fullNotesKes?: number;
   durationHours?: number;
@@ -371,6 +372,7 @@ export function WebStudyReader({
   title,
   previewMode = false,
   fullViewport = false,
+  priceKes,
   singleNoteKes,
   fullNotesKes,
   durationHours = 24,
@@ -402,6 +404,7 @@ export function WebStudyReader({
   const [localTheme, setLocalTheme] = useState<ReaderSurfaceTheme>("white");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  const [sampleEndModalOpen, setSampleEndModalOpen] = useState(false);
 
   const theme = workspace ? workspace.readerTheme : localTheme;
   const setTheme = useCallback(
@@ -424,6 +427,7 @@ export function WebStudyReader({
   const isWarm = theme === "warm";
 
   const scrollPaneRef = useRef<HTMLDivElement>(null);
+  const sampleModalRef = useRef<HTMLDialogElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const topicMenuRef = useRef<HTMLDivElement>(null);
   const searchWrapRef = useRef<HTMLDivElement>(null);
@@ -554,8 +558,10 @@ export function WebStudyReader({
       }
 
       if (cancelled) return;
-      if (localIdx > 0) {
+      if (localIdx > 0 && !loaded.sections[localIdx]?.locked) {
         setResumeTopicIdx(localIdx);
+      } else {
+        setResumeTopicIdx(null);
       }
       setPageIdx(0);
       setVisited(localVisited);
@@ -622,19 +628,33 @@ export function WebStudyReader({
           workspace.enterReadingMode();
         }
         const topicIdx = clamped - 1;
-        setResumeTopicIdx(topicIdx);
-        setVisited((prev) => {
-          const next = prev.includes(topicIdx) ? prev : [...prev, topicIdx];
-          persistState(topicIdx, next, bookmarks);
-          return next;
-        });
+        if (previewMode && sections[topicIdx]?.locked) {
+          setSampleEndModalOpen(true);
+        } else {
+          setResumeTopicIdx(topicIdx);
+          setVisited((prev) => {
+            const next = prev.includes(topicIdx) ? prev : [...prev, topicIdx];
+            persistState(topicIdx, next, bookmarks);
+            return next;
+          });
+        }
       }
       if (!opts?.skipScrollTop) {
         scrollPaneRef.current?.scrollTo({ top: 0, behavior: "smooth" });
       }
     },
-    [bookmarks, persistState, sections.length, workspace]
+    [bookmarks, persistState, previewMode, sections, workspace]
   );
+
+  useEffect(() => {
+    const dialog = sampleModalRef.current;
+    if (!dialog) return;
+    if (sampleEndModalOpen && !dialog.open) {
+      dialog.showModal();
+    } else if (!sampleEndModalOpen && dialog.open) {
+      dialog.close();
+    }
+  }, [sampleEndModalOpen]);
 
   const jumpToBlock = useCallback(
     (sectionIndex: number, blockKey: string) => {
@@ -894,7 +914,7 @@ export function WebStudyReader({
       {/* Reader Control Bar */}
       <div
         ref={searchWrapRef}
-        className={`relative z-30 border-b px-3 py-2.5 sm:px-4 ${chromeBorder} ${chromeBg}`}
+        className={`relative z-40 border-b px-3 py-2.5 sm:px-4 ${chromeBorder} ${chromeBg}`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           {/* Left: Topic Rail Toggle + Visible Topic Selector Dropdown */}
@@ -1550,7 +1570,7 @@ export function WebStudyReader({
       </div>
 
       {/* Main Split Reader Shell */}
-      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+      <div className="relative z-10 flex min-h-0 flex-1 overflow-hidden">
         {/* Mobile Backdrop */}
         {drawerOpen && (
           <div
@@ -1565,13 +1585,15 @@ export function WebStudyReader({
           className={`${
             drawerOpen ? "translate-x-0" : "-translate-x-full"
           } ${
-            desktopRailOpen ? "md:static md:translate-x-0" : "md:hidden"
+            desktopRailOpen ? "md:static md:z-auto md:translate-x-0 md:transform-none" : "md:hidden"
           } absolute inset-y-0 left-0 z-30 flex w-60 shrink-0 flex-col border-r transition-transform duration-150 ${chromeBorder} ${
+            drawerOpen ? "shadow-xl" : "shadow-none"
+          } ${
             isDark
-              ? "bg-[#090d14] text-slate-200"
+              ? "bg-[#090d14] text-slate-200 md:shadow-[2px_0_12px_-4px_rgba(0,0,0,0.45)]"
               : isWarm
-              ? "bg-[#ebe0c8] text-stone-900"
-              : "bg-[#f1f5f9] text-slate-800"
+              ? "bg-[#ebe0c8] text-stone-900 md:shadow-[2px_0_10px_-4px_rgba(68,53,24,0.12)]"
+              : "bg-[#eef2f6] text-slate-800 md:shadow-[2px_0_10px_-4px_rgba(15,23,42,0.08)]"
           }`}
         >
           <div className={`flex items-center justify-between border-b px-3 py-2 ${chromeBorder}`}>
@@ -1984,16 +2006,25 @@ export function WebStudyReader({
                     >
                       <Lock className="h-5 w-5" />
                     </div>
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
+                      <span
+                        className={`inline-block rounded-md px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider ${
+                          isDark
+                            ? "bg-amber-950/60 text-amber-300 border border-amber-500/30"
+                            : "bg-amber-50 text-amber-800 border border-amber-200/80"
+                        }`}
+                      >
+                        Free Sample Complete
+                      </span>
                       <h3
                         className={`text-base font-semibold tracking-tight ${
                           isDark ? "text-slate-100" : "text-slate-900"
                         }`}
                       >
-                        Topic Locked in Sample Preview
+                        Subscribe to Continue Reading
                       </h3>
                       <p className="text-xs opacity-75 max-w-md mx-auto">
-                        Unlock all {total} topics with an in-app reading pass or lifetime purchase.
+                        Unlock all {total} sections of {title} and read online anytime.
                       </p>
                     </div>
                     {typeof singleNoteKes === "number" && typeof fullNotesKes === "number" && (
@@ -2001,10 +2032,13 @@ export function WebStudyReader({
                         <ReadPassButtons
                           projectId={projectId}
                           title={title}
+                          priceKes={priceKes}
                           singleNoteKes={singleNoteKes}
                           fullNotesKes={fullNotesKes}
                           durationHours={durationHours}
                           hasAccount={hasAccount}
+                          isDark={isDark}
+                          redirectPath={`/projects/${projectId}/read`}
                         />
                       </div>
                     )}
@@ -2345,6 +2379,83 @@ export function WebStudyReader({
           </article>
         </div>
       </div>
+
+      {/* Automatic Sample-End Subscription Modal */}
+      <dialog
+        ref={sampleModalRef}
+        aria-labelledby="sample-end-modal-title"
+        onCancel={(e) => {
+          e.preventDefault();
+          setSampleEndModalOpen(false);
+        }}
+        onClick={(e) => {
+          if (e.target === sampleModalRef.current) setSampleEndModalOpen(false);
+        }}
+        className={`m-0 mt-auto w-full max-w-full overflow-hidden rounded-t-2xl border p-0 shadow-2xl sm:m-auto sm:max-w-md sm:rounded-xl ${
+          isDark
+            ? "border-[#263244] bg-[#141a25] text-slate-100"
+            : "border-slate-200 bg-white text-slate-900"
+        }`}
+      >
+        <div className="flex h-1 w-full" aria-hidden="true">
+          <div className="w-[60%] bg-[#092B68]" />
+          <div className="w-[40%] bg-amber-400" />
+        </div>
+
+        <div className="p-5 space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-1">
+              <span
+                className={`inline-block rounded-md px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider ${
+                  isDark
+                    ? "border border-amber-500/30 bg-amber-950/60 text-amber-300"
+                    : "border border-amber-200/80 bg-amber-50 text-amber-800"
+                }`}
+              >
+                Free Sample Complete
+              </span>
+              <h3
+                id="sample-end-modal-title"
+                className={`text-base font-semibold tracking-tight ${
+                  isDark ? "text-slate-100" : "text-slate-900"
+                }`}
+              >
+                Subscribe to Continue Reading
+              </h3>
+              <p className={`text-xs ${isDark ? "text-slate-400" : "text-slate-600"}`}>
+                Unlock all {total} sections of <span className="font-medium">{title}</span>.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSampleEndModalOpen(false)}
+              aria-label="Close modal"
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg cursor-pointer ${
+                isDark
+                  ? "text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+                  : "text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              }`}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          {typeof singleNoteKes === "number" && typeof fullNotesKes === "number" && (
+            <ReadPassButtons
+              projectId={projectId}
+              title={title}
+              priceKes={priceKes}
+              singleNoteKes={singleNoteKes}
+              fullNotesKes={fullNotesKes}
+              durationHours={durationHours}
+              hasAccount={hasAccount}
+              isDark={isDark}
+              redirectPath={`/projects/${projectId}/read`}
+              onCheckoutSuccess={() => setSampleEndModalOpen(false)}
+            />
+          )}
+        </div>
+      </dialog>
     </div>
   );
 }

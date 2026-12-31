@@ -355,7 +355,7 @@ dialog::backdrop {
 [data-reader-theme="white"] {
   color-scheme: only light;
   --reader-chrome: #ffffff;
-  --reader-rail: #f1f5f9;
+  --reader-rail: #eef2f6;
   --reader-canvas: #ffffff;
   --reader-surface: #f8fafc;
   --reader-border: #e2e8f0;

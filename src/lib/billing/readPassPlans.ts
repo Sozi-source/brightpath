@@ -86,14 +86,31 @@ export function getReadPassPlans(pricing: ReadPassPricingInput): {
   return { single, allNotes };
 }
 
+export function clampReadQuantity(value: unknown): number {
+  const parsed = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(parsed)) return 1;
+  return Math.max(1, Math.min(30, Math.round(parsed)));
+}
+
 export function resolveReadPassPlan(params: {
   readScope: ReadPassScope;
   readPlanId?: string | null;
+  quantity?: number;
   pricing: ReadPassPricingInput;
 }): ReadPassPlan {
   const { single, allNotes } = getReadPassPlans(params.pricing);
   if (params.readScope === "single") {
-    return single;
+    const qty = clampReadQuantity(params.quantity);
+    if (qty === 1) return single;
+    const totalHours = single.durationHours * qty;
+    const durationLabel =
+      totalHours % 24 === 0 ? `${totalHours / 24} days` : `${totalHours}h`;
+    return {
+      ...single,
+      durationLabel,
+      durationHours: totalHours,
+      amountKes: single.amountKes * qty,
+    };
   }
   const matched = params.readPlanId
     ? allNotes.find((plan) => plan.id === params.readPlanId)
