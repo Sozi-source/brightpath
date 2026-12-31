@@ -1963,21 +1963,12 @@ export function WebStudyReader({
                   >
                     <div
                       className={`mx-auto flex h-11 w-11 items-center justify-center rounded-xl ${
-                        isDark ? "bg-indigo-950/80 text-indigo-300" : "bg-indigo-50 text-indigo-600"
+                        isDark ? "bg-emerald-950/70 text-emerald-400" : "bg-emerald-50 text-[#00843D]"
                       }`}
                     >
                       <Lock className="h-5 w-5" />
                     </div>
-                    <div className="space-y-1.5">
-                      <span
-                        className={`inline-block rounded-md px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider ${
-                          isDark
-                            ? "bg-amber-950/60 text-amber-300 border border-amber-500/30"
-                            : "bg-amber-50 text-amber-800 border border-amber-200/80"
-                        }`}
-                      >
-                        Free Sample Complete
-                      </span>
+                    <div className="space-y-1">
                       <h3
                         className={`text-base font-semibold tracking-tight ${
                           isDark ? "text-slate-100" : "text-slate-900"
@@ -1986,7 +1977,7 @@ export function WebStudyReader({
                         Subscribe to Continue Reading
                       </h3>
                       <p className="text-xs opacity-75 max-w-md mx-auto">
-                        Unlock all {total} sections of {title} and read online anytime.
+                        {title} · {total} sections
                       </p>
                     </div>
                     {typeof singleNoteKes === "number" && typeof fullNotesKes === "number" && (
@@ -2353,29 +2344,17 @@ export function WebStudyReader({
         onClick={(e) => {
           if (e.target === sampleModalRef.current) setSampleEndModalOpen(false);
         }}
-        className={`m-0 mt-auto w-full max-w-full overflow-hidden rounded-t-2xl border p-0 shadow-2xl sm:m-auto sm:max-w-md sm:rounded-xl ${
+        className={`m-0 mt-auto w-full max-w-full overflow-hidden rounded-t-2xl border p-0 shadow-2xl sm:m-auto sm:max-w-[420px] sm:rounded-xl ${
           isDark
             ? "border-[#263244] bg-[#141a25] text-slate-100"
             : "border-slate-200 bg-white text-slate-900"
         }`}
       >
-        <div className="flex h-1 w-full" aria-hidden="true">
-          <div className="w-[60%] bg-[#092B68]" />
-          <div className="w-[40%] bg-amber-400" />
-        </div>
+        <div className="h-1 w-full bg-gradient-to-r from-[#00843D] to-[#43B02A]" aria-hidden="true" />
 
         <div className="p-5 space-y-4">
           <div className="flex items-start justify-between gap-3">
-            <div className="space-y-1">
-              <span
-                className={`inline-block rounded-md px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider ${
-                  isDark
-                    ? "border border-amber-500/30 bg-amber-950/60 text-amber-300"
-                    : "border border-amber-200/80 bg-amber-50 text-amber-800"
-                }`}
-              >
-                Free Sample Complete
-              </span>
+            <div className="min-w-0">
               <h3
                 id="sample-end-modal-title"
                 className={`text-base font-semibold tracking-tight ${
@@ -2384,8 +2363,8 @@ export function WebStudyReader({
               >
                 Subscribe to Continue Reading
               </h3>
-              <p className={`text-xs ${isDark ? "text-slate-400" : "text-slate-600"}`}>
-                Unlock all {total} sections of <span className="font-medium">{title}</span>.
+              <p className={`mt-0.5 truncate text-xs ${isDark ? "text-slate-400" : "text-slate-500"}`}>
+                {title} · {total} sections
               </p>
             </div>
             <button
