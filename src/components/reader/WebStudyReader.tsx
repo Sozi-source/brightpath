@@ -69,6 +69,10 @@ const FONT_STYLE_KEY = "bp_reader_font_style";
 const FONT_SCALE_KEY = "bp_reader_font_scale";
 const READER_THEME_KEY = "bp_reader_theme";
 
+function stripTopicPrefix(rawTitle: string): string {
+  return rawTitle.replace(/^topic\s+\d+\s*(?:[:.\-–—]\s*)?/i, "").trim() || rawTitle;
+}
+
 interface SearchHit {
   key: string;
   sectionIndex: number;
@@ -884,23 +888,23 @@ export function WebStudyReader({
             <button
               type="button"
               onClick={() => setDrawerOpen((v) => !v)}
-              aria-label="Toggle topics sidebar"
+              aria-label="Toggle contents sidebar"
               className={`inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium md:hidden cursor-pointer ${controlBtn}`}
             >
               <List className="h-3.5 w-3.5" />
-              <span>Topics</span>
+              <span>Outline</span>
             </button>
 
             {/* Desktop rail collapse/expand button */}
             <button
               type="button"
               onClick={() => setDesktopRailOpen((v) => !v)}
-              aria-label={desktopRailOpen ? "Hide topic sidebar" : "Show topic sidebar"}
-              title={desktopRailOpen ? "Hide topic sidebar" : "Show topic sidebar"}
+              aria-label={desktopRailOpen ? "Hide outline sidebar" : "Show outline sidebar"}
+              title={desktopRailOpen ? "Hide outline sidebar" : "Show outline sidebar"}
               className={`hidden min-h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium md:inline-flex cursor-pointer ${controlBtn}`}
             >
               <PanelLeft className="h-3.5 w-3.5 opacity-80" />
-              <span>Topics</span>
+              <span>Outline</span>
             </button>
 
             {/* Always-visible Quick Topic Selector Dropdown */}
@@ -928,10 +932,12 @@ export function WebStudyReader({
                       ? "00"
                       : `${String(activeTopicIdx + 1).padStart(2, "0")}/${String(total).padStart(2, "0")}`}
                   </span>
-                  <span className="truncate">
+                  <span className="truncate text-[11.5px]">
                     {isCoverPage
                       ? "Cover & Contents"
-                      : currentSection?.title || `Topic ${activeTopicIdx + 1}`}
+                      : currentSection
+                      ? stripTopicPrefix(currentSection.title)
+                      : `Section ${activeTopicIdx + 1}`}
                   </span>
                 </span>
                 <ChevronDown
@@ -982,7 +988,7 @@ export function WebStudyReader({
                         key={sec.id}
                         type="button"
                         onClick={() => selectPage(sec.index + 1)}
-                        className={`flex w-full items-start gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors cursor-pointer ${
+                        className={`flex w-full items-start gap-1.5 rounded-lg px-2 py-1.5 text-left text-[11px] transition-colors cursor-pointer ${
                           isActive
                             ? "bg-indigo-600 font-semibold text-white"
                             : sec.locked
@@ -993,13 +999,13 @@ export function WebStudyReader({
                         }`}
                       >
                         <span
-                          className={`mt-0.5 font-mono text-[10.5px] shrink-0 tabular-nums ${
+                          className={`mt-0.5 font-mono text-[10px] shrink-0 tabular-nums ${
                             isActive ? "text-white/90" : "opacity-60"
                           }`}
                         >
                           {String(sec.index + 1).padStart(2, "0")}
                         </span>
-                        <span className="flex-1 leading-snug">{sec.title}</span>
+                        <span className="flex-1 leading-[1.35]">{stripTopicPrefix(sec.title)}</span>
                         {sec.locked ? (
                           <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-70" />
                         ) : isSaved ? (
@@ -1500,10 +1506,10 @@ export function WebStudyReader({
                               : "bg-indigo-50 text-indigo-700"
                           }`}
                         >
-                          Topic {String(hit.sectionIndex + 1).padStart(2, "0")}
+                          {String(hit.sectionIndex + 1).padStart(2, "0")}
                         </span>
-                        <span className="truncate font-semibold max-w-[230px]">
-                          {hit.sectionTitle}
+                        <span className="truncate font-semibold max-w-[240px]">
+                          {stripTopicPrefix(hit.sectionTitle)}
                         </span>
                         {hit.subheading && (
                           <span className="truncate opacity-65">
@@ -1538,14 +1544,14 @@ export function WebStudyReader({
           />
         )}
 
-        {/* Topic Navigation Rail */}
+        {/* Contents Outline Rail */}
         <aside
-          aria-label="Study topics"
+          aria-label="Content outline"
           className={`${
             drawerOpen ? "translate-x-0" : "-translate-x-full"
           } ${
             desktopRailOpen ? "md:static md:translate-x-0" : "md:hidden"
-          } absolute inset-y-0 left-0 z-30 flex w-68 shrink-0 flex-col border-r transition-transform duration-150 ${chromeBorder} ${
+          } absolute inset-y-0 left-0 z-30 flex w-60 shrink-0 flex-col border-r transition-transform duration-150 ${chromeBorder} ${
             isDark
               ? "bg-[#0d1118] text-slate-200"
               : isWarm
@@ -1553,9 +1559,9 @@ export function WebStudyReader({
               : "bg-slate-50/95 text-slate-800 md:bg-slate-50/70"
           }`}
         >
-          <div className={`flex items-center justify-between border-b px-3.5 py-2.5 ${chromeBorder}`}>
-            <span className="text-[11px] font-semibold uppercase tracking-wider opacity-65">
-              Topics ({filteredSections.length})
+          <div className={`flex items-center justify-between border-b px-3 py-2 ${chromeBorder}`}>
+            <span className="text-[10px] font-semibold uppercase tracking-wider opacity-65">
+              Contents ({filteredSections.length})
             </span>
             {!previewMode && bookmarks.length > 0 && (
               <div className={`inline-flex rounded-md border p-0.5 text-[10px] font-semibold ${pillGroupBg}`}>
@@ -1588,11 +1594,11 @@ export function WebStudyReader({
               <X className="h-4 w-4" />
             </button>
           </div>
-          <nav className="reader-scroller flex-1 space-y-0.5 overflow-y-auto p-2">
+          <nav className="reader-scroller flex-1 space-y-0.5 overflow-y-auto p-1.5">
             <button
               type="button"
               onClick={() => selectPage(0, { fromNavigation: false })}
-              className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors cursor-pointer ${
+              className={`flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-left text-[11px] transition-colors cursor-pointer ${
                 isCoverPage
                   ? "bg-indigo-600 font-semibold text-white shadow-2xs"
                   : isDark
@@ -1601,24 +1607,25 @@ export function WebStudyReader({
               }`}
             >
               <span
-                className={`font-mono text-[10.5px] shrink-0 tabular-nums ${
+                className={`font-mono text-[10px] shrink-0 tabular-nums ${
                   isCoverPage ? "text-white/90" : "opacity-55"
                 }`}
               >
                 00
               </span>
-              <span className="flex-1 leading-snug">Cover Page</span>
+              <span className="flex-1 leading-[1.35]">Cover Page</span>
             </button>
             {filteredSections.map((sec) => {
               const isActive = sec.index === activeTopicIdx;
               const isDone = visited.includes(sec.index) && !isActive && !sec.locked;
               const isSaved = bookmarks.includes(sec.index);
+              const cleanTitle = stripTopicPrefix(sec.title);
               return (
                 <div key={sec.id}>
                   <button
                     type="button"
                     onClick={() => selectPage(sec.index + 1)}
-                    className={`flex w-full items-start gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors cursor-pointer ${
+                    className={`flex w-full items-start gap-1.5 rounded-lg px-2 py-1.5 text-left text-[11px] transition-colors cursor-pointer ${
                       isActive
                         ? "bg-indigo-600 font-semibold text-white shadow-2xs"
                         : sec.locked
@@ -1629,39 +1636,39 @@ export function WebStudyReader({
                     }`}
                   >
                     <span
-                      className={`mt-0.5 font-mono text-[10.5px] shrink-0 tabular-nums ${
+                      className={`mt-0.5 font-mono text-[10px] shrink-0 tabular-nums ${
                         isActive ? "text-white/90" : "opacity-55"
                       }`}
                     >
                       {String(sec.index + 1).padStart(2, "0")}
                     </span>
-                    <span className="flex-1 leading-snug">{sec.title}</span>
+                    <span className="flex-1 leading-[1.35]">{cleanTitle}</span>
                     {sec.locked ? (
                       <Lock
-                        className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
+                        className={`mt-0.5 h-3 w-3 shrink-0 ${
                           isActive ? "text-white/80" : "opacity-60"
                         }`}
                         aria-hidden="true"
                       />
                     ) : isSaved ? (
                       <Bookmark
-                        className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
+                        className={`mt-0.5 h-3 w-3 shrink-0 ${
                           isActive ? "fill-white text-white" : "fill-amber-400 text-amber-500"
                         }`}
                         aria-hidden="true"
                       />
                     ) : isDone ? (
                       <CheckCircle2
-                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500"
+                        className="mt-0.5 h-3 w-3 shrink-0 text-emerald-500"
                         aria-hidden="true"
                       />
                     ) : null}
                   </button>
 
-                  {/* Nested H2 Subheadings under Active Topic */}
+                  {/* Nested H2 Subheadings under Active Section */}
                   {isActive && currentSubheadings.length > 0 && (
                     <div
-                      className={`ml-5 mt-1 mb-1.5 space-y-0.5 border-l pl-2.5 ${
+                      className={`ml-4 mt-0.5 mb-1 space-y-0.5 border-l pl-2 ${
                         isDark ? "border-indigo-400/35" : "border-indigo-200"
                       }`}
                     >
@@ -1670,7 +1677,7 @@ export function WebStudyReader({
                           key={sub.key}
                           type="button"
                           onClick={() => jumpToBlock(sec.index, sub.key)}
-                          className={`block w-full truncate rounded px-2 py-1 text-left text-[11px] transition-colors cursor-pointer ${
+                          className={`block w-full truncate rounded px-1.5 py-0.5 text-left text-[10.5px] transition-colors cursor-pointer ${
                             activeBlockKey === sub.key
                               ? isDark
                                 ? "bg-indigo-950/80 font-semibold text-indigo-300"
@@ -1691,7 +1698,7 @@ export function WebStudyReader({
             })}
             {filteredSections.length === 0 && (
               <p className="px-2 py-4 text-center text-[11px] opacity-65">
-                No matching topics
+                No matching sections
               </p>
             )}
           </nav>
@@ -1797,7 +1804,7 @@ export function WebStudyReader({
                             : "border-slate-200 bg-slate-50 text-slate-600"
                         }`}
                       >
-                        {total} {total === 1 ? "Topic" : "Topics"}
+                        {total} {total === 1 ? "Section" : "Sections"}
                       </span>
                       <span
                         className={`rounded-lg border px-2.5 py-1 font-mono tabular-nums ${
@@ -1838,7 +1845,7 @@ export function WebStudyReader({
                               : "border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
                           }`}
                         >
-                          <span>Resume Topic {resumeTopicIdx + 1}</span>
+                          <span>Resume Section {resumeTopicIdx + 1}</span>
                           <ChevronRight className="h-3.5 w-3.5" />
                         </button>
                       )}
@@ -1849,7 +1856,7 @@ export function WebStudyReader({
                   <div className={`border-t pt-5 ${chromeBorder}`}>
                     <div className="mb-2.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider opacity-65">
                       <span>Content Outline</span>
-                      <span className="font-mono tabular-nums">{total} topics</span>
+                      <span className="font-mono tabular-nums">{total} sections</span>
                     </div>
                     <div className="grid gap-1.5 sm:grid-cols-2">
                       {sections.map((sec) => (
@@ -1857,7 +1864,7 @@ export function WebStudyReader({
                           key={sec.id}
                           type="button"
                           onClick={() => selectPage(sec.index + 1)}
-                          className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors cursor-pointer ${
+                          className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-[11.5px] transition-colors cursor-pointer ${
                             isDark
                               ? "border-slate-700/80 bg-slate-800/50 text-slate-200 hover:border-indigo-400/60 hover:bg-slate-800"
                               : isWarm
@@ -1867,13 +1874,13 @@ export function WebStudyReader({
                         >
                           <span className="flex min-w-0 items-center gap-2">
                             <span
-                              className={`font-mono text-[10.5px] font-semibold tabular-nums ${
+                              className={`font-mono text-[10px] font-semibold tabular-nums ${
                                 isDark ? "text-blue-300" : "text-[#092B68]"
                               }`}
                             >
                               {String(sec.index + 1).padStart(2, "0")}
                             </span>
-                            <span className="truncate font-medium">{sec.title}</span>
+                            <span className="truncate font-medium">{stripTopicPrefix(sec.title)}</span>
                           </span>
                           {sec.locked ? (
                             <Lock className="h-3.5 w-3.5 shrink-0 opacity-50" aria-hidden="true" />
@@ -1895,7 +1902,7 @@ export function WebStudyReader({
                         isDark ? "text-indigo-300" : "text-indigo-700"
                       }`}
                     >
-                      {title} · Topic {String(currentSection.index + 1).padStart(2, "0")}
+                      {title} · {String(currentSection.index + 1).padStart(2, "0")}
                     </p>
                     {typeof currentSection.readingMinutes === "number" && (
                       <span className="inline-flex items-center gap-1 font-mono text-[11px] opacity-65">
@@ -1919,7 +1926,7 @@ export function WebStudyReader({
                         : ""
                     }`}
                   >
-                    <HighlightText text={currentSection.title} query={query} />
+                    <HighlightText text={stripTopicPrefix(currentSection.title)} query={query} />
                   </h2>
 
                   {/* Subtopic Jump Chips */}

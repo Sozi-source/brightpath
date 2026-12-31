@@ -30,14 +30,25 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
   if (!user) return NextResponse.json({ error: "Sign in to read this resource." }, { status: 401 });
 
   const { data: project } = await supabase.from("projects")
-    .select("title, file_path, material_type, status").eq("id", id).maybeSingle();
-  if (!project || project.status !== "published" || !isReadableMaterialFile(project.file_path)) {
+    .select("title, file_path, material_type, status, trainer_id").eq("id", id).maybeSingle();
+  if (!project || (project.status !== "published" && project.trainer_id !== user.id) || !isReadableMaterialFile(project.file_path)) {
     return NextResponse.json({ error: "Resource unavailable." }, { status: 404 });
   }
 
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  const [{ data: profile }, { data: paidOrder }] = await Promise.all([
+    supabase.from("profiles").select("role").eq("id", user.id).maybeSingle(),
+    supabase
+      .from("orders")
+      .select("id")
+      .eq("student_id", user.id)
+      .eq("project_id", id)
+      .eq("status", "paid")
+      .maybeSingle(),
+  ]);
   const allowed =
+    project.trainer_id === user.id ||
     profile?.role === "admin" ||
+    Boolean(paidOrder) ||
     (await hasPassAccessToMaterial(user.id, project.material_type)) ||
     (await hasReadingPassAccess(user.id, id, project.material_type));
   if (!allowed) {

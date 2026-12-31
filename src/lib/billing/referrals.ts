@@ -205,6 +205,154 @@ export async function getCheckoutDiscountPreview(params: {
   }
 }
 
+export interface WalletConsumptionResult {
+  ok: boolean;
+  deductedKes: number;
+  error?: string;
+}
+
+/**
+ * Atomically deduct wallet credits via RPC (with optimistic-lock fallback when
+ * the RPC function has not been deployed yet) and record an idempotent ledger entry.
+ */
+export async function consumeWalletCreditsStrict(params: {
+  userId: string | null | undefined;
+  amountKes: number;
+  reference: string;
+  description?: string;
+}): Promise<WalletConsumptionResult> {
+  const requestedWallet = Math.max(0, Math.round(Number(params.amountKes || 0)));
+  const cleanRef = (params.reference || "").trim();
+  if (!params.userId || requestedWallet <= 0 || !cleanRef) {
+    return { ok: false, deductedKes: 0, error: "Invalid wallet deduction request." };
+  }
+
+  const admin = createAdminClient();
+  const desc = params.description || `Applied to order ${cleanRef}`;
+
+  try {
+    const { data, error } = await admin.rpc("consume_wallet_credits", {
+      p_user_id: params.userId,
+      p_amount_kes: requestedWallet,
+      p_reference: cleanRef,
+      p_description: desc,
+    });
+
+    if (!error) {
+      const deductedKes = Math.max(0, Math.round(Number(data ?? 0)));
+      return {
+        ok: deductedKes >= requestedWallet,
+        deductedKes,
+        ...(deductedKes < requestedWallet ? { error: "Insufficient wallet credits." } : {}),
+      };
+    }
+
+    if (!isMissingReferralSchema(error)) {
+      return { ok: false, deductedKes: 0, error: error.message || "Could not deduct wallet credits." };
+    }
+
+    // Fallback if consume_wallet_credits RPC is missing: optimistic CAS update on profiles.
+    const { data: existingTx } = await admin
+      .from("wallet_transactions")
+      .select("amount_kes")
+      .eq("user_id", params.userId)
+      .eq("kind", "checkout_redemption")
+      .eq("reference", cleanRef)
+      .maybeSingle();
+
+    if (existingTx) {
+      const prev = Math.abs(Math.round(Number(existingTx.amount_kes || 0)));
+      return { ok: prev >= requestedWallet, deductedKes: prev };
+    }
+
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const { data: profile, error: profErr } = await admin
+        .from("profiles")
+        .select("wallet_credits_kes")
+        .eq("id", params.userId)
+        .maybeSingle();
+
+      if (profErr || !profile) {
+        return { ok: false, deductedKes: 0, error: profErr?.message || "Wallet profile unavailable." };
+      }
+
+      const balance = Math.max(0, Math.round(Number(profile.wallet_credits_kes || 0)));
+      const deduct = Math.min(balance, requestedWallet);
+      if (deduct < requestedWallet) {
+        return { ok: false, deductedKes: 0, error: "Insufficient wallet credits." };
+      }
+
+      const { data: updated, error: updErr } = await admin
+        .from("profiles")
+        .update({ wallet_credits_kes: balance - deduct })
+        .eq("id", params.userId)
+        .eq("wallet_credits_kes", balance)
+        .select("wallet_credits_kes")
+        .maybeSingle();
+
+      if (updErr) {
+        return { ok: false, deductedKes: 0, error: updErr.message || "Could not update wallet balance." };
+      }
+
+      if (updated) {
+        await admin.from("wallet_transactions").insert({
+          user_id: params.userId,
+          amount_kes: -deduct,
+          kind: "checkout_redemption",
+          reference: cleanRef,
+          description: desc,
+        });
+        return { ok: true, deductedKes: deduct };
+      }
+    }
+
+    return { ok: false, deductedKes: 0, error: "Wallet balance changed during checkout. Please retry." };
+  } catch (err) {
+    return {
+      ok: false,
+      deductedKes: 0,
+      error: err instanceof Error ? err.message : "Could not deduct wallet credits.",
+    };
+  }
+}
+
+/** Refund wallet credits when post-deduction fulfillment fails before completion. */
+export async function refundWalletCredits(params: {
+  userId: string;
+  amountKes: number;
+  reference: string;
+  reason: string;
+}): Promise<void> {
+  const refund = Math.max(0, Math.round(Number(params.amountKes || 0)));
+  if (!params.userId || refund <= 0) return;
+
+  const admin = createAdminClient();
+  try {
+    const { data: profile } = await admin
+      .from("profiles")
+      .select("wallet_credits_kes")
+      .eq("id", params.userId)
+      .maybeSingle();
+    if (!profile) return;
+
+    const current = Math.max(0, Math.round(Number(profile.wallet_credits_kes || 0)));
+    await admin
+      .from("profiles")
+      .update({ wallet_credits_kes: current + refund })
+      .eq("id", params.userId);
+
+    await admin.from("wallet_transactions").insert({
+      user_id: params.userId,
+      amount_kes: refund,
+      kind: "admin_adjustment",
+      reference: `REFUND_${params.reference}`,
+      description: params.reason.slice(0, 180),
+    });
+  } catch {
+    // Non-blocking refund safeguard
+  }
+}
+
 export async function redeemCheckoutWalletAndRewards(params: {
   buyerUserId: string | null | undefined;
   orderReference: string;
@@ -218,11 +366,11 @@ export async function redeemCheckoutWalletAndRewards(params: {
     // 1. Deduct any wallet credit applied at checkout (idempotent via unique (user_id, kind, reference)).
     const requestedWallet = Math.max(0, Math.round(Number(params.walletUsedKes || 0)));
     if (requestedWallet > 0) {
-      await admin.rpc("consume_wallet_credits", {
-        p_user_id: params.buyerUserId,
-        p_amount_kes: requestedWallet,
-        p_reference: params.orderReference,
-        p_description: `Applied to order ${params.orderReference}`,
+      await consumeWalletCreditsStrict({
+        userId: params.buyerUserId,
+        amountKes: requestedWallet,
+        reference: params.orderReference,
+        description: `Applied to order ${params.orderReference}`,
       });
     }
 

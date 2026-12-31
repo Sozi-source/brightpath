@@ -1,7 +1,11 @@
 import crypto from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getProductionPassPlan, type ProductionPassSettings } from "@/lib/billing/productionPassPlans";
-import { redeemCheckoutWalletAndRewards } from "@/lib/billing/referrals";
+import {
+  consumeWalletCreditsStrict,
+  redeemCheckoutWalletAndRewards,
+  refundWalletCredits,
+} from "@/lib/billing/referrals";
 
 export const WORKSPACE_EXPORT_FEE_KES = 350;
 
@@ -490,6 +494,23 @@ export async function unlockWorkspaceExport(
 
     const currentSpecs = (ws.business_plan_specs as Record<string, unknown>) || {};
     const pendingWallet = Number((currentSpecs.till_unlock_request as { wallet_applied_kes?: number } | undefined)?.wallet_applied_kes || 0);
+    const totalWalletUsed = Math.max(0, Math.round(Number(walletUsedKes || pendingWallet || 0)));
+    const orderRef = reference || `BP_WS_${workspaceId}`;
+    let preDeducted = false;
+
+    if (normalizedAmountKes === 0 && totalWalletUsed > 0) {
+      const deduction = await consumeWalletCreditsStrict({
+        userId: ws.student_id,
+        amountKes: totalWalletUsed,
+        reference: orderRef,
+        description: `Applied to workspace export ${orderRef}`,
+      });
+      if (!deduction.ok || deduction.deductedKes < totalWalletUsed) {
+        return { success: false, error: deduction.error || "Insufficient wallet credits." };
+      }
+      preDeducted = true;
+    }
+
     const updatedSpecs = {
       ...currentSpecs,
       export_unlocked: true,
@@ -509,14 +530,22 @@ export async function unlockWorkspaceExport(
       .eq("id", workspaceId);
 
     if (updateErr) {
+      if (preDeducted && ws.student_id) {
+        await refundWalletCredits({
+          userId: ws.student_id,
+          amountKes: totalWalletUsed,
+          reference: orderRef,
+          reason: "Automatic refund after workspace unlock error",
+        });
+      }
       return { success: false, error: updateErr.message };
     }
 
     await redeemCheckoutWalletAndRewards({
       buyerUserId: ws.student_id,
-      orderReference: reference || `BP_WS_${workspaceId}`,
+      orderReference: orderRef,
       paidAmountKes: normalizedAmountKes,
-      walletUsedKes: walletUsedKes || pendingWallet,
+      walletUsedKes: preDeducted ? 0 : totalWalletUsed,
     });
 
     return { success: true };
@@ -587,6 +616,30 @@ export async function activateWorkspaceProductionPass(
     }
 
     const currentSpecs = (workspace.business_plan_specs as Record<string, unknown>) || {};
+    const reqWallet = Number(
+      (currentSpecs.production_pass_request as { wallet_applied_kes?: number } | undefined)?.wallet_applied_kes || 0
+    );
+    const totalWalletUsed = Math.max(0, Math.round(Number(walletUsedKes || reqWallet || 0)));
+    const normalizedPaid = Number.isFinite(Number(paidAmountKes)) ? Number(paidAmountKes) : plan.amountKes;
+    const prodRef = orderRef || `BP_PROD_${workspaceId}`;
+    let preDeducted = false;
+
+    if (normalizedPaid === 0 && totalWalletUsed > 0) {
+      const deduction = await consumeWalletCreditsStrict({
+        userId: workspace.student_id,
+        amountKes: totalWalletUsed,
+        reference: prodRef,
+        description: `Applied to Production pass ${prodRef}`,
+      });
+      if (!deduction.ok || deduction.deductedKes < totalWalletUsed) {
+        if (claimed && orderRef) {
+          await adminClient.from("workspace_access_orders").update({ status: "failed", paid_at: null }).eq("payment_reference", orderRef);
+        }
+        return { success: false, error: deduction.error || "Insufficient wallet credits." };
+      }
+      preDeducted = true;
+    }
+
     const now = new Date();
     const currentExpiry = workspace.access_expires_at ? new Date(workspace.access_expires_at) : null;
     const start = currentExpiry && currentExpiry.getTime() > now.getTime() ? currentExpiry : now;
@@ -613,6 +666,14 @@ export async function activateWorkspaceProductionPass(
       if (claimed && orderRef) {
         await adminClient.from("workspace_access_orders").update({ status: "pending", paid_at: null }).eq("payment_reference", orderRef);
       }
+      if (preDeducted && workspace.student_id) {
+        await refundWalletCredits({
+          userId: workspace.student_id,
+          amountKes: totalWalletUsed,
+          reference: prodRef,
+          reason: "Automatic refund after Production pass activation error",
+        });
+      }
       return { success: false, error: updateError.message };
     }
 
@@ -630,14 +691,11 @@ export async function activateWorkspaceProductionPass(
         .in("access_plan", ["sandbox_free", "production_pass"]);
     }
 
-    const reqWallet = Number(
-      (currentSpecs.production_pass_request as { wallet_applied_kes?: number } | undefined)?.wallet_applied_kes || 0
-    );
     await redeemCheckoutWalletAndRewards({
       buyerUserId: workspace.student_id,
-      orderReference: orderRef || `BP_PROD_${workspaceId}`,
-      paidAmountKes: Number.isFinite(Number(paidAmountKes)) ? Number(paidAmountKes) : plan.amountKes,
-      walletUsedKes: walletUsedKes || reqWallet,
+      orderReference: prodRef,
+      paidAmountKes: normalizedPaid,
+      walletUsedKes: preDeducted ? 0 : totalWalletUsed,
     });
 
     return { success: true, expiresAt };

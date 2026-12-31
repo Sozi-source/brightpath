@@ -1,6 +1,10 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isPassIncludedMaterial } from "./studentPass";
-import { redeemCheckoutWalletAndRewards } from "./referrals";
+import {
+  consumeWalletCreditsStrict,
+  redeemCheckoutWalletAndRewards,
+  refundWalletCredits,
+} from "./referrals";
 
 export const DEFAULT_SINGLE_NOTE_READ_KES = 10;
 export const DEFAULT_FULL_NOTES_READ_KES = 50;
@@ -172,17 +176,35 @@ export async function grantReadingPassWithCredits(params: {
   const now = new Date();
   const hours = Math.max(1, Math.round(params.durationHours || DEFAULT_READ_PASS_HOURS));
   const expiresAt = new Date(now.getTime() + hours * 60 * 60 * 1000).toISOString();
+  const walletRequired = Math.max(0, Math.round(Number(params.walletUsedKes || 0)));
   const ref = `BP_READ_${params.scope === "all_notes" ? "ALL" : "NOTE"}_${Date.now()}_${Math.random()
     .toString(36)
     .slice(2, 6)
     .toUpperCase()}`;
+
+  // Always deduct and verify wallet credits BEFORE granting the pass so exhausted
+  // or concurrent requests fail closed without issuing unlimited passes.
+  if (walletRequired > 0) {
+    const deduction = await consumeWalletCreditsStrict({
+      userId: params.studentId,
+      amountKes: walletRequired,
+      reference: ref,
+      description: `Reading pass (${params.scope === "all_notes" ? "All notes" : "Single note"})`,
+    });
+    if (!deduction.ok || deduction.deductedKes < walletRequired) {
+      return {
+        success: false,
+        error: deduction.error || "Insufficient wallet credits to unlock this reading pass.",
+      };
+    }
+  }
 
   const { error } = await admin.from("reading_passes").insert({
     student_id: params.studentId,
     scope: params.scope,
     project_id: params.scope === "single" ? params.projectId : null,
     amount_kes: 0,
-    wallet_applied_kes: Math.max(0, Math.round(params.walletUsedKes)),
+    wallet_applied_kes: walletRequired,
     duration_hours: hours,
     payment_method: "wallet_credits",
     payment_reference: ref,
@@ -192,6 +214,14 @@ export async function grantReadingPassWithCredits(params: {
   });
 
   if (error) {
+    if (walletRequired > 0) {
+      await refundWalletCredits({
+        userId: params.studentId,
+        amountKes: walletRequired,
+        reference: ref,
+        reason: "Automatic refund after reading pass activation error",
+      });
+    }
     return { success: false, error: error.message || "Could not activate reading pass." };
   }
 
@@ -199,7 +229,7 @@ export async function grantReadingPassWithCredits(params: {
     buyerUserId: params.studentId,
     orderReference: ref,
     paidAmountKes: 0,
-    walletUsedKes: params.walletUsedKes,
+    walletUsedKes: 0,
   });
 
   return { success: true, reference: ref };

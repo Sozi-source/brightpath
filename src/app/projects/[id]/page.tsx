@@ -9,8 +9,6 @@ import { ReadPassButtons } from "@/components/payments/ReadPassButtons";
 import { hasPassAccessToMaterial, isPassIncludedMaterial, isReadableMaterialFile } from "@/lib/billing/studentPass";
 import { getActiveReadingPass, getReadingPassPricing } from "@/lib/billing/readingPasses";
 import { SecurePdfViewer } from "@/components/SecurePdfViewer";
-import { ProductReadingWorkspace, ReadingStartButton } from "@/components/reader/ProductReadingWorkspace";
-import { WebStudyReader } from "@/components/reader/WebStudyReader";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { AmazonPrice } from "@/components/ui/AmazonPrice";
 import { ProjectCoverCard } from "@/components/ui/ProjectCoverCard";
@@ -134,8 +132,8 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
       ? getReadingPassPricing()
       : Promise.resolve(null),
   ]);
-  const canReadInApp = hasPassAccess || activeReadPass.active;
   const canDownload = isOwner || isAdmin || Boolean(paidOrder);
+  const canReadInApp = isReadableResource && (canDownload || hasPassAccess || activeReadPass.active);
   const average = Number(rating?.rating_average || 0);
   const reviewCount = Number(rating?.review_count || 0);
   const publisher = product.profiles as unknown as { full_name?: string | null } | null;
@@ -163,8 +161,7 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
     ? "Word (.docx)"
     : product.file_path.split(".").pop()?.toUpperCase() || "Digital file";
   const hasGeneratedPreview = ["business_plan", "research_project", "technical_project"].includes(product.material_type) && product.file_path.startsWith("workspace-export:");
-  const hasDocxSamplePreview = !canReadInApp && !canDownload && isReadableResource && !isPdfSource && !hasGeneratedPreview;
-  const hasPreview = Boolean(product.preview_path || hasGeneratedPreview || hasDocxSamplePreview);
+  const hasPreview = Boolean(product.preview_path || hasGeneratedPreview || isReadableResource);
 
   const productImageUrl = product.cover_path
     ? `${SITE_URL}/api/projects/${product.id}/cover`
@@ -247,22 +244,6 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
     ],
   };
 
-  const downloadHref = product.file_path.startsWith("workspace-export:")
-    ? isAdmin
-      ? `/api/download?projectId=${product.id}&format=docx`
-      : `/library?personalize=${product.id}`
-    : `/api/download?projectId=${product.id}`;
-
-  const readingAccessBadge = canReadInApp
-    ? hasPassAccess
-      ? "Production pass active"
-      : activeReadPass.expiresAt
-      ? `Active until ${new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" }).format(new Date(activeReadPass.expiresAt))}`
-      : "Reading pass active"
-    : hasDocxSamplePreview
-    ? "Sample Preview"
-    : undefined;
-
   const heroSection = (
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
       <div className="grid gap-6 p-6 md:grid-cols-[210px_1fr]">
@@ -337,14 +318,20 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
             />
           </div>
           <div className="mt-auto space-y-3 border-t border-slate-100 pt-3">
-            {!canDownload && (hasPassAccess || activeReadPass.active) && (
+            {!canDownload && isReadableResource && (hasPassAccess || activeReadPass.active) && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200/80 bg-emerald-50/70 px-3 py-2 text-[11px] font-semibold text-emerald-700">
                 <span>
                   {hasPassAccess
                     ? "In-app reading included with Production pass"
                     : `In-app reading active (${activeReadPass.scope === "all_notes" ? "All notes" : "This note"})`}
                 </span>
-                <ReadingStartButton label="Open Clean Reader" className="h-7 px-2.5 text-[11px]" />
+                <Link
+                  href={`/projects/${product.id}/read`}
+                  className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-[#092B68] px-2.5 text-[11px] font-semibold text-white shadow-xs hover:bg-[#07204f] transition-colors"
+                >
+                  <BookOpen className="h-3.5 w-3.5" />
+                  <span>Open Reader</span>
+                </Link>
               </div>
             )}
 
@@ -359,6 +346,15 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
               </div>
               {canDownload ? (
                 <div className="flex flex-wrap gap-2">
+                  {isReadableResource && (
+                    <Link
+                      href={`/projects/${product.id}/read`}
+                      className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors shadow-xs"
+                    >
+                      <BookOpen className="h-4 w-4" />
+                      <span>Open Reader</span>
+                    </Link>
+                  )}
                   {product.file_path.startsWith("workspace-export:") ? (
                     isAdmin ? (
                       <a href={`/api/download?projectId=${product.id}&format=docx`} className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-[#092B68] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Download Word (.docx)</a>
@@ -406,56 +402,80 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
     </section>
   );
 
-  const readerSection = canReadInApp ? (
-    <section id="reader" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-      {isPdfSource ? (
-        <SecurePdfViewer src={`/api/projects/${product.id}/read`} title={`${product.title} reader`} heightClass="h-[720px]" />
-      ) : (
-        <WebStudyReader projectId={product.id} title={briefTitle} />
-      )}
-    </section>
-  ) : null;
-
-  const previewSection = (!canReadInApp || hasGeneratedPreview) ? (
+  const previewSection = (
     <section id="preview" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-      {!canReadInApp && isReadableResource && <div id="reader" className="scroll-mt-20" />}
-      {!hasDocxSamplePreview && (
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#092B68]"><Eye className="h-5 w-5" /></span>
-            <div>
-              <h2 className="text-sm font-semibold tracking-tight text-slate-900">Preview</h2>
-              {hasGeneratedPreview ? <p className="text-[11px] text-slate-500">Sample values shown for editable fields</p> : null}
+      {isReadableResource && !hasGeneratedPreview ? (
+        <>
+          <div className="flex h-1 w-full" aria-hidden="true">
+            <div className="w-[60%] bg-blue-600" />
+            <div className="w-[40%] bg-amber-400" />
+          </div>
+          <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#092B68]">
+                <BookOpen className="h-5 w-5" />
+              </span>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-sm font-semibold tracking-tight text-slate-900">
+                    Interactive Study Reader
+                  </h2>
+                  <span
+                    className={`rounded-md border px-2 py-0.5 text-[10.5px] font-semibold ${
+                      canReadInApp
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                        : "border-amber-200 bg-amber-50 text-amber-800"
+                    }`}
+                  >
+                    {canReadInApp ? "Full Access" : "Free Sample"}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-slate-500">
+                  {isPdfSource
+                    ? "Dedicated reading view with zoom and protected pages."
+                    : "Clean topics, instant search, read aloud, and light/warm/dark modes."}
+                </p>
+              </div>
+            </div>
+            <Link
+              href={`/projects/${product.id}/read`}
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700 transition-colors"
+            >
+              <BookOpen className="h-4 w-4" />
+              <span>{canReadInApp ? "Open Reader" : "Read Sample"}</span>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#092B68]"><Eye className="h-5 w-5" /></span>
+              <div>
+                <h2 className="text-sm font-semibold tracking-tight text-slate-900">Preview</h2>
+                {hasGeneratedPreview ? <p className="text-[11px] text-slate-500">Sample values shown for editable fields</p> : null}
+              </div>
             </div>
           </div>
-        </div>
-      )}
-      {hasPreview ? (
-        hasGeneratedPreview ? (
-          <iframe title={`${product.title} sample preview`} src={`/api/projects/${product.id}/preview`} className="h-[520px] w-full bg-slate-50" />
-        ) : hasDocxSamplePreview ? (
-          <WebStudyReader
-            projectId={product.id}
-            title={briefTitle}
-            previewMode
-            singleNoteKes={readingPricing?.singleNoteKes}
-            fullNotesKes={readingPricing?.fullNotesKes}
-            durationHours={readingPricing?.durationHours}
-            hasAccount={Boolean(user)}
-          />
-        ) : product.preview_path ? (
-          <SecurePdfViewer src={`/api/projects/${product.id}/preview`} title={`${product.title} sample preview`} />
-        ) : (
-          <iframe title={`${product.title} sample preview`} src={`/api/projects/${product.id}/preview`} className="h-[520px] w-full bg-slate-50" />
-        )
-      ) : (
-        <div className="flex min-h-44 flex-col items-center justify-center gap-2 bg-slate-50/50 px-5 text-center">
-          <FileText className="h-7 w-7 text-slate-400" />
-          <p className="text-xs text-slate-600">No preview available.</p>
-        </div>
+          {hasPreview ? (
+            hasGeneratedPreview ? (
+              <iframe title={`${product.title} sample preview`} src={`/api/projects/${product.id}/preview`} className="h-[520px] w-full bg-slate-50" />
+            ) : product.preview_path ? (
+              <SecurePdfViewer src={`/api/projects/${product.id}/preview`} title={`${product.title} sample preview`} />
+            ) : (
+              <iframe title={`${product.title} sample preview`} src={`/api/projects/${product.id}/preview`} className="h-[520px] w-full bg-slate-50" />
+            )
+          ) : (
+            <div className="flex min-h-44 flex-col items-center justify-center gap-2 bg-slate-50/50 px-5 text-center">
+              <FileText className="h-7 w-7 text-slate-400" />
+              <p className="text-xs text-slate-600">No preview available.</p>
+            </div>
+          )}
+        </>
       )}
     </section>
-  ) : null;
+  );
 
   const detailsAndReviews = (
     <>
@@ -584,18 +604,14 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
         </Link>
       </div>
 
-      <ProductReadingWorkspace
-        title={briefTitle}
-        canReadInApp={canReadInApp}
-        canDownload={canDownload}
-        downloadHref={downloadHref}
-        accessBadge={readingAccessBadge}
-        heroSection={heroSection}
-        readerSection={readerSection}
-        previewSection={previewSection}
-        detailsAndReviews={detailsAndReviews}
-        sidebar={sidebar}
-      />
+      <div className="mt-3 grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
+        <div className="min-w-0 space-y-5 lg:col-span-8">
+          {heroSection}
+          {previewSection}
+          {detailsAndReviews}
+        </div>
+        <div className="lg:col-span-4 lg:sticky lg:top-20">{sidebar}</div>
+      </div>
     </AppShell>
   );
 }

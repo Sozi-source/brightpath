@@ -265,7 +265,7 @@ function CheckoutPaymentModalBody({
           router.push(`/studio/${workspaceId}?${workspaceAccess === "production_pass" ? "production=true" : "unlocked=true"}`);
         } else if (readScope) {
           if (onPaystackSuccess) onPaystackSuccess(`MPESA_STK_${active.checkoutId}`);
-          if (projectId) router.push(`/projects/${projectId}#reader`);
+          if (projectId) router.push(`/projects/${projectId}/read`);
         } else if (onPaystackSuccess) {
           onPaystackSuccess(`MPESA_STK_${active.checkoutId}`);
         } else {

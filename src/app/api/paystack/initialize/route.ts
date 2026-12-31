@@ -10,9 +10,11 @@ import {
   getProductionPassPlan,
 } from "@/lib/billing/paystack";
 import {
+  consumeWalletCreditsStrict,
   distributeDiscountAcrossItems,
   getCheckoutDiscountPreview,
   redeemCheckoutWalletAndRewards,
+  refundWalletCredits,
 } from "@/lib/billing/referrals";
 import {
   getActiveReadingPass,
@@ -80,7 +82,7 @@ export async function POST(request: NextRequest) {
     if (activeRead.active && (readScope === "single" || activeRead.scope === "all_notes")) {
       return NextResponse.json({
         alreadyUnlocked: true,
-        authorization_url: projectId ? `${siteUrl}/projects/${projectId}#reader` : `${siteUrl}/projects`,
+        authorization_url: projectId ? `${siteUrl}/projects/${projectId}/read` : `${siteUrl}/projects`,
       });
     }
     const pricing = await getReadingPassPricing();
@@ -108,7 +110,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: granted.error || "Could not unlock reading pass." }, { status: 500 });
     }
     return NextResponse.json({
-      authorization_url: projectId ? `${siteUrl}/projects/${projectId}#reader` : `${siteUrl}/projects`,
+      authorization_url: projectId ? `${siteUrl}/projects/${projectId}/read` : `${siteUrl}/projects`,
       reference: granted.reference,
       amountKes: 0,
     });
@@ -252,7 +254,10 @@ export async function POST(request: NextRequest) {
     const reference = `BP_WS_${workspaceId.replace(/-/g, "").slice(0, 8)}_${Date.now()}`;
 
     if (amountKes <= 0) {
-      await unlockWorkspaceExport(workspaceId, reference, 0, discount.walletCreditAppliedKes);
+      const unlocked = await unlockWorkspaceExport(workspaceId, reference, 0, discount.walletCreditAppliedKes);
+      if (!unlocked.success) {
+        return NextResponse.json({ error: unlocked.error || "Could not unlock workspace with wallet credits." }, { status: 400 });
+      }
       return NextResponse.json({
         authorization_url: `${siteUrl}/studio/${workspaceId}?unlocked=true`,
         reference,
@@ -379,6 +384,25 @@ export async function POST(request: NextRequest) {
 
   // If all selected resources are free or fully covered by wallet credits, post completed orders immediately
   if (amountKes <= 0) {
+    const walletApplied = Math.max(0, Math.round(discount.walletCreditAppliedKes || 0));
+    if (walletApplied > 0) {
+      if (!user?.id) {
+        return NextResponse.json({ error: "Sign in to redeem wallet credits." }, { status: 401 });
+      }
+      const deduction = await consumeWalletCreditsStrict({
+        userId: user.id,
+        amountKes: walletApplied,
+        reference,
+        description: `Applied to marketplace order ${reference}`,
+      });
+      if (!deduction.ok || deduction.deductedKes < walletApplied) {
+        return NextResponse.json(
+          { error: deduction.error || "Insufficient wallet credits to complete this order." },
+          { status: 400 }
+        );
+      }
+    }
+
     const nowIso = new Date().toISOString();
     const { error: orderErr } = await adminClient.from("orders").insert(
       purchasable.map((p, idx) => ({
@@ -396,15 +420,23 @@ export async function POST(request: NextRequest) {
     );
 
     if (orderErr) {
+      if (user?.id && walletApplied > 0) {
+        await refundWalletCredits({
+          userId: user.id,
+          amountKes: walletApplied,
+          reference,
+          reason: "Automatic refund after order creation error",
+        });
+      }
       return NextResponse.json({ error: "Failed to record order." }, { status: 500 });
     }
 
-    if (user?.id && discount.walletCreditAppliedKes > 0) {
+    if (user?.id) {
       await redeemCheckoutWalletAndRewards({
         buyerUserId: user.id,
         orderReference: reference,
         paidAmountKes: 0,
-        walletUsedKes: discount.walletCreditAppliedKes,
+        walletUsedKes: 0,
       });
     }
 

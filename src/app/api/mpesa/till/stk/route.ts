@@ -281,7 +281,10 @@ export async function POST(request: NextRequest) {
 
       if (netExportFeeKes <= 0) {
         const ref = `BP_CREDITS_${workspaceId.replace(/-/g, "").slice(0, 8)}_${Date.now()}`;
-        await unlockWorkspaceExport(workspaceId, ref, 0, discount.walletCreditAppliedKes);
+        const unlocked = await unlockWorkspaceExport(workspaceId, ref, 0, discount.walletCreditAppliedKes);
+        if (!unlocked.success) {
+          return NextResponse.json({ error: unlocked.error || "Could not unlock with wallet credits." }, { status: 400 });
+        }
         return NextResponse.json({ alreadyUnlocked: true, coveredByCredits: true });
       }
 
