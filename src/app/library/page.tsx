@@ -13,6 +13,7 @@ import { StructuredDescription } from "@/components/ui/StructuredDescription";
 import { formatBriefTitle, getMaterialTypeLabel, isPassIncludedMaterial, isReadableMaterialFile } from "@/lib/marketplace";
 import { hasActiveStudentPass, PASS_INCLUDED_MATERIAL_TYPES } from "@/lib/billing/studentPass";
 import { getActiveReadingPass } from "@/lib/billing/readingPasses";
+import { GoogleCustomerReviewsOptIn } from "@/components/analytics/GoogleCustomerReviewsOptIn";
 
 interface PurchasedProjectOrder extends Order {
   projects?: Project | null;
@@ -90,6 +91,14 @@ export default async function LibraryPage({
 
   const purchasedOrders: PurchasedProjectOrder[] =
     (ordersData as unknown as PurchasedProjectOrder[]) || [];
+  const confirmedRedirectOrder = redirectRef
+    ? purchasedOrders.find(
+        (order) =>
+          order.paystack_reference === redirectRef ||
+          order.paystack_reference.startsWith(`${redirectRef}_`)
+      )
+    : undefined;
+  const optInEmail = confirmedRedirectOrder?.buyer_email || user.email || "";
   const requestedPersonalizeId = resolvedParams.personalize?.trim() || "";
   const firstPersonalizableProjectId =
     purchasedOrders.find((o) => o.projects?.file_path?.startsWith("workspace-export:"))
@@ -300,6 +309,14 @@ export default async function LibraryPage({
             );
           })}
         </div>
+      )}
+      {confirmedRedirectOrder && redirectRef && optInEmail && (
+        <GoogleCustomerReviewsOptIn
+          orderId={redirectRef}
+          email={optInEmail}
+          deliveryCountry="KE"
+          paidAt={confirmedRedirectOrder.paid_at}
+        />
       )}
     </AppShell>
   );

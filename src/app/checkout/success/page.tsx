@@ -3,8 +3,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CheckCircle2, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { claimGuestOrdersForUser } from "@/lib/billing/paystack";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { claimGuestOrdersForUser, verifyTransactionWithPaystack } from "@/lib/billing/paystack";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { GoogleCustomerReviewsOptIn } from "@/components/analytics/GoogleCustomerReviewsOptIn";
 
 export const metadata: Metadata = {
   title: "Order Status",
@@ -14,10 +16,10 @@ export const metadata: Metadata = {
 export default async function CheckoutSuccessPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ reference?: string }>;
+  searchParams?: Promise<{ reference?: string; trxref?: string }>;
 }) {
   const params = searchParams ? await searchParams : {};
-  const reference = params.reference?.trim() || "";
+  const reference = (params.reference || params.trxref)?.trim() || "";
   const supabase = await createClient();
   const {
     data: { user },
@@ -26,6 +28,38 @@ export default async function CheckoutSuccessPage({
   if (user) {
     await claimGuestOrdersForUser(user.id, user.email);
     redirect(reference ? `/library?reference=${encodeURIComponent(reference)}` : "/library");
+  }
+
+  let confirmedGuestOrder: {
+    buyer_email: string | null;
+    paid_at: string | null;
+  } | null = null;
+
+  if (reference.length >= 6) {
+    const isMpesaReference =
+      reference.startsWith("MPESA_STK_") || reference.startsWith("TILL-");
+    const adminClient = createAdminClient();
+    const lookupOrder = async () => {
+      const { data } = await adminClient
+        .from("orders")
+        .select("buyer_email, paid_at, status")
+        .eq("paystack_reference", reference)
+        .maybeSingle();
+      return data;
+    };
+
+    let orderRecord = await lookupOrder();
+    if (!isMpesaReference && (!orderRecord || orderRecord.status === "pending")) {
+      await verifyTransactionWithPaystack(reference);
+      orderRecord = await lookupOrder();
+    }
+
+    if (orderRecord?.status === "paid" && orderRecord.buyer_email) {
+      confirmedGuestOrder = {
+        buyer_email: orderRecord.buyer_email,
+        paid_at: orderRecord.paid_at,
+      };
+    }
   }
 
   const returnPath = reference
@@ -69,6 +103,14 @@ export default async function CheckoutSuccessPage({
           </p>
         </div>
       </section>
+      {confirmedGuestOrder?.buyer_email && reference && (
+        <GoogleCustomerReviewsOptIn
+          orderId={reference}
+          email={confirmedGuestOrder.buyer_email}
+          deliveryCountry="KE"
+          paidAt={confirmedGuestOrder.paid_at}
+        />
+      )}
     </main>
   );
 }
