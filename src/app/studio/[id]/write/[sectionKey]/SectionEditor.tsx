@@ -20,8 +20,10 @@ import type { PolishQuotaStatus } from "@/lib/studio/polishQuota";
 import type { NotebookLmPromptItem } from "@/lib/studio/notebookLmHelper";
 import type { LibraryEvidenceItem } from "@/lib/studio/researchLibraryRetrieval";
 import { UnlockExportModal } from "../../UnlockExportModal";
+import { UpgradeAccessModal } from "@/components/studio/UpgradeAccessModal";
 import { SectionCompanionRail } from "./SectionCompanionRail";
 import { HarperWritingSurface } from "@/components/studio/HarperWritingSurface";
+import type { ProductionPassPlan } from "@/lib/productionPassPlans";
 import type { SectionReviewThread, UserRole } from "@/types/database";
 
 export interface StepItem {
@@ -52,6 +54,8 @@ interface SectionEditorProps {
   isContentRedacted?: boolean;
   lockedWordCount?: number;
   polishQuota?: PolishQuotaStatus;
+  exportFeeKes?: number;
+  passPlans?: ProductionPassPlan[];
   currentText: string;
   reviewThreads: SectionReviewThread[];
   currentSectionUpdatedAt: string;
@@ -85,6 +89,8 @@ export function SectionEditor({
   isContentRedacted: isContentRedactedProp,
   lockedWordCount,
   polishQuota,
+  exportFeeKes = 350,
+  passPlans = [],
   currentText: initialText,
   reviewThreads,
   currentSectionUpdatedAt,
@@ -227,34 +233,34 @@ export function SectionEditor({
 
   return (
     <div className="space-y-3.5 max-w-6xl mx-auto">
-      {/* 1. Single Compact Context & Chapter Step Bar (Scrollbar-free) */}
-      <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-xs space-y-2">
+      {/* 1. Single Compact Context & Chapter Step Bar (Mobile-responsive, zero truncation) */}
+      <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 sm:px-3.5 sm:py-2.5 shadow-xs space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             <Link
               href={`/studio/${workspaceId}`}
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors shrink-0"
+              className="inline-flex h-7 sm:h-8 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 sm:px-2.5 text-[11px] sm:text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors shrink-0"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
               <span>Workspace</span>
             </Link>
-            <span className="bp-project-title truncate text-sm text-slate-800">
+            <span className="bp-project-title text-[12.5px] sm:text-sm leading-snug text-slate-800 break-words">
               {workspaceTitle || course}
             </span>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="rounded-md bg-slate-100 px-2 py-1 font-mono text-[11px] font-medium text-slate-700">
-              {currentStepIndex + 1} / {steps.length}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <span className="rounded-md bg-slate-100 px-1.5 sm:px-2 py-0.5 sm:py-1 font-mono text-[10.5px] sm:text-[11px] font-medium text-slate-700">
+              {currentStepIndex + 1}/{steps.length}
             </span>
             <span
-              className={`rounded-md border px-2 py-1 font-mono text-[11px] transition-colors ${
+              className={`rounded-md border px-1.5 sm:px-2 py-0.5 sm:py-1 font-mono text-[10.5px] sm:text-[11px] transition-colors ${
                 isMinMet && wordsCount > 0
                   ? "border-emerald-200 bg-emerald-50 font-medium text-emerald-700"
                   : "border-slate-200 bg-white text-slate-600"
               }`}
             >
-              {wordsCount} / {minWords}w
+              {wordsCount}/{minWords}w
             </span>
             <div className="hidden sm:flex items-center gap-1">
               {prevStep && (
@@ -279,16 +285,16 @@ export function SectionEditor({
           </div>
         </div>
 
-        {/* Scrollbar-free Chapter Section Pills */}
+        {/* Scrollable Chapter Section Pills (full names, no truncation) */}
         <div className="bp-chip-rail flex items-center gap-1.5 pb-0.5">
           {steps.map((st) => {
             if (st.isLocked) {
               return (
                 <div
                   key={st.key}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-100 bg-slate-50 px-2.5 py-1 text-[11.5px] font-medium text-slate-400 cursor-not-allowed"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-100 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-400 cursor-not-allowed whitespace-nowrap"
                 >
-                  <Lock className="h-3 w-3" />
+                  <Lock className="h-3 w-3 shrink-0" />
                   <span>
                     {st.stepNumber}. {st.title}
                   </span>
@@ -299,7 +305,7 @@ export function SectionEditor({
               <Link
                 key={st.key}
                 href={`/studio/${workspaceId}/write/${encodeURIComponent(st.key)}`}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap ${
                   st.isCurrent
                     ? "bg-indigo-600 text-white"
                     : st.isDone
@@ -312,7 +318,7 @@ export function SectionEditor({
                 ) : (
                   <span className="font-mono text-[10px] opacity-80">{st.stepNumber}.</span>
                 )}
-                <span className="max-w-[160px] truncate">{st.title}</span>
+                <span>{st.title}</span>
               </Link>
             );
           })}
@@ -354,57 +360,62 @@ export function SectionEditor({
               <div className="h-full w-2/5 bg-amber-500" />
             </div>
 
-            <div className="p-4 sm:p-5 space-y-3.5">
+            <div className="p-3.5 sm:p-5 space-y-3">
               {/* Editor Header */}
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <div className="min-w-0">
-                  <span className="text-[11px] font-medium text-slate-500 block">
+                  <span className="text-[10.5px] sm:text-[11px] font-medium text-slate-500 block">
                     {chapterTitle}
                   </span>
-                  <h1 className="bp-project-title text-lg sm:text-xl text-slate-900 leading-snug">
+                  <h1 className="bp-project-title text-base sm:text-lg text-slate-900 leading-snug">
                     {sectionTitle}
                   </h1>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  {polishAction && (
-                    <button
-                      type="button"
-                      onClick={handlePolish}
-                      disabled={
-                        isPolishing ||
-                        !isEditable ||
-                        !text.trim() ||
-                        (Boolean(polishQuota) && !polishQuota?.isUnlimited && polishRemaining <= 0)
-                      }
-                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#d48806] bg-[#F5A000] px-3 text-xs font-semibold text-slate-950 shadow-2xs hover:bg-[#df9100] transition-colors cursor-pointer disabled:opacity-45"
-                    >
-                      {isPolishing ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-950" />
-                      ) : (
-                        <Sparkles className="h-3.5 w-3.5 text-slate-950" />
-                      )}
-                      <span>
-                        {isPolishing
-                          ? "Polishing..."
-                          : polishQuota && !polishQuota.isUnlimited
-                            ? `Polish Draft (${polishRemaining} left)`
-                            : "Polish Draft"}
-                      </span>
-                    </button>
-                  )}
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {polishAction &&
+                    (polishQuota && !polishQuota.isUnlimited && polishRemaining <= 0 ? (
+                      <UpgradeAccessModal
+                        workspaceId={workspaceId}
+                        businessTitle={workspaceTitle || course}
+                        exportFeeKes={exportFeeKes}
+                        plans={passPlans}
+                        triggerLabel="Upgrade · 0 left"
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handlePolish}
+                        disabled={isPolishing || !isEditable || !text.trim()}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#d48806] bg-[#F5A000] px-2.5 sm:px-3 text-[11.5px] sm:text-xs font-semibold text-slate-950 shadow-2xs hover:bg-[#df9100] transition-colors cursor-pointer disabled:opacity-45 whitespace-nowrap"
+                      >
+                        {isPolishing ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-950" />
+                        ) : (
+                          <Sparkles className="h-3.5 w-3.5 text-slate-950" />
+                        )}
+                        <span>
+                          {isPolishing
+                            ? "Polishing..."
+                            : polishQuota && !polishQuota.isUnlimited
+                              ? `Polish Draft (${polishRemaining} left)`
+                              : "Polish Draft"}
+                        </span>
+                      </button>
+                    ))}
 
                   {isContentRedacted ? (
                     <UnlockExportModal
                       workspaceId={workspaceId}
                       businessTitle={workspaceTitle || course}
+                      amountKes={exportFeeKes}
                     />
                   ) : (
                     <button
                       type="button"
                       onClick={handleSave}
                       disabled={isPending}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-medium text-white shadow-2xs hover:bg-indigo-700 transition-colors cursor-pointer disabled:opacity-50"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 sm:px-3.5 text-[11.5px] sm:text-xs font-medium text-white shadow-2xs hover:bg-indigo-700 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
                     >
                       <Save className="h-3.5 w-3.5" />
                       <span>
@@ -553,23 +564,23 @@ export function SectionEditor({
                 />
               )}
 
-              {/* Footer: Previous & Save + Next */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+              {/* Footer: Previous & Save + Next (Full non-truncated labels on mobile) */}
+              <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                 <div>
                   {prevStep ? (
                     <Link
                       href={`/studio/${workspaceId}/write/${encodeURIComponent(prevStep.key)}`}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                      className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[11.5px] sm:text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors leading-tight"
                     >
-                      <ArrowLeft className="h-3.5 w-3.5" />
-                      <span className="truncate max-w-[180px]">{prevStep.title}</span>
+                      <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
+                      <span>{prevStep.title}</span>
                     </Link>
                   ) : (
-                    <span className="text-xs text-slate-400">Section 1</span>
+                    <span className="text-[11px] text-slate-400">Section 1</span>
                   )}
                 </div>
 
-                <div>
+                <div className="flex justify-end">
                   {nextStep ? (
                     <button
                       type="button"
@@ -579,9 +590,9 @@ export function SectionEditor({
                           `/studio/${workspaceId}/write/${encodeURIComponent(nextStep.key)}`
                         )
                       }
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-medium text-white shadow-2xs hover:bg-indigo-700 transition-colors cursor-pointer disabled:opacity-50"
+                      className="inline-flex min-h-9 w-full sm:w-auto items-center justify-between sm:justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 sm:px-3.5 py-2 text-[11.5px] sm:text-xs font-medium text-white shadow-2xs hover:bg-indigo-700 transition-colors cursor-pointer disabled:opacity-50 text-left leading-tight"
                     >
-                      <span className="truncate max-w-[200px]">
+                      <span>
                         {isEditable && isDirty ? `Save & Next: ${nextStep.title}` : `Next: ${nextStep.title}`}
                       </span>
                       <ArrowRight className="h-3.5 w-3.5 shrink-0" />
@@ -591,10 +602,10 @@ export function SectionEditor({
                       type="button"
                       disabled={isPending}
                       onClick={() => handleSaveAndNext(`/studio/${workspaceId}`)}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-4 text-xs font-medium text-white shadow-xs hover:bg-emerald-700 transition-colors cursor-pointer disabled:opacity-50"
+                      className="inline-flex h-9 w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 text-xs font-medium text-white shadow-xs hover:bg-emerald-700 transition-colors cursor-pointer disabled:opacity-50"
                     >
                       <span>{isEditable && isDirty ? "Save & Finish" : "Finish Section"}</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                     </button>
                   )}
                 </div>

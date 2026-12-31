@@ -633,38 +633,38 @@ export default async function WorkspaceOverviewPage({
                         return (
                           <div
                             key={def.key}
-                            className="px-5 py-3 hover:bg-slate-50/70 transition-colors flex items-center justify-between gap-4"
+                            className="px-3.5 py-2.5 sm:px-5 sm:py-3 hover:bg-slate-50/70 transition-colors flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
                           >
-                            <div className="space-y-0.5 min-w-0">
-                              <div className="flex items-center gap-2">
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                                 {isDone ? (
                                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
                                 ) : (
                                   <Clock className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                                 )}
-                                <span className="text-xs font-semibold text-slate-900 truncate">
+                                <span className="text-[12px] sm:text-xs font-semibold text-slate-900 leading-snug">
                                   {def.title}
                                 </span>
                                 {def.rubricMarks !== undefined && (
-                                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
+                                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 shrink-0">
                                     {def.rubricMarks}m
                                   </span>
                                 )}
                                 {sectionThreads.length > 0 && (
-                                  <span className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${openComments ? "border-amber-200 bg-amber-50 text-amber-800" : "border-emerald-200 bg-emerald-50 text-emerald-700"}`}>
+                                  <span className={`rounded-full border px-2 py-0.5 text-[10px] font-medium shrink-0 ${openComments ? "border-amber-200 bg-amber-50 text-amber-800" : "border-emerald-200 bg-emerald-50 text-emerald-700"}`}>
                                     {openComments ? `${openComments} open` : `${sectionThreads.length} resolved`}
                                   </span>
                                 )}
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-3 shrink-0">
+                            <div className="flex items-center justify-between sm:justify-end gap-3 pl-5 sm:pl-0 shrink-0">
                               <span className="text-[11px] font-mono text-slate-400 tabular-nums">
                                 {wordCount}w
                               </span>
                               <Link
                                 href={`/studio/${workspaceId}/write/${encodeURIComponent(def.key)}`}
-                                className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/50 hover:text-indigo-700 transition-colors"
+                                className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-[11.5px] sm:text-xs font-medium text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/50 hover:text-indigo-700 transition-colors whitespace-nowrap"
                               >
                                 {!isUnlocked && s?.current_text ? (
                                   <>

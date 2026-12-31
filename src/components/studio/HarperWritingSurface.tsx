@@ -541,7 +541,7 @@ export function HarperWritingSurface({
             left: `${popoverCoords.left}px`,
             transform: popoverCoords.placeAbove ? "translateY(-100%)" : undefined,
           }}
-          className="absolute z-30 w-[272px] rounded-lg border border-slate-200 bg-white p-3 shadow-lg space-y-2"
+          className="absolute z-30 w-[min(272px,calc(100%-16px))] rounded-lg border border-slate-200 bg-white p-3 shadow-lg space-y-2"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">

@@ -143,17 +143,17 @@ export function MarketplaceProjectCard({
       </Link>
 
       {/* Header: Title & concise non-redundant descriptor */}
-      <header className="mt-3 flex flex-col gap-0.5">
-        <h3 className="text-[13.5px] @[210px]:text-[15px] font-semibold leading-snug tracking-tight text-slate-900">
+      <header className="mt-2.5 flex flex-col gap-0.5">
+        <h3 className="text-[13px] @[210px]:text-[14px] font-semibold leading-snug tracking-tight text-slate-900">
           <Link
             href={`/projects/${project.id}`}
             title={project.title}
-            className="line-clamp-2 hover:text-indigo-700 transition-colors"
+            className="hover:text-indigo-700 transition-colors"
           >
             {cardTitle}
           </Link>
         </h3>
-        <p className="truncate text-[11.5px] @[210px]:text-xs font-normal text-slate-500">
+        <p className="text-[11px] @[210px]:text-[11.5px] font-normal leading-snug text-slate-500">
           {subtitle}
         </p>
       </header>

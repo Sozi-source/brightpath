@@ -45,11 +45,11 @@ export function UnlockExportModal({ workspaceId, businessTitle, amountKes = 350 
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in duration-150"
           onClick={() => setIsOpen(false)}
         >
           <div
-            className="relative w-full max-w-lg rounded-xl bg-white border border-slate-200 shadow-xl overflow-hidden p-6 sm:p-7 space-y-6 animate-in zoom-in-95 duration-150 text-slate-900"
+            className="relative w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-t-2xl sm:rounded-xl bg-white border border-slate-200 shadow-xl p-5 sm:p-7 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] space-y-5 animate-in zoom-in-95 duration-150 text-slate-900"
             onClick={(e) => e.stopPropagation()}
           >
             <button

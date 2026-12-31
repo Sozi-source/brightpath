@@ -25,7 +25,8 @@ import { hasStudioAccess } from "@/lib/studio/access";
 import type { UserProfile } from "@/types/database";
 import { resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/businessPlanTypes";
 import { formatBriefTitle } from "@/lib/marketplace";
-import { hasPaidWorkspaceAccess } from "@/lib/paystack";
+import { WORKSPACE_EXPORT_FEE_KES, getPlatformPricingSettings, hasPaidWorkspaceAccess } from "@/lib/paystack";
+import { getProductionPassPlans } from "@/lib/productionPassPlans";
 import { isSectionBulkGenerated } from "@/lib/studio/sectionOrigin";
 import { getPolishQuotaStatus } from "@/lib/studio/polishQuota";
 import { getActiveStudentPass } from "@/lib/studentPass";
@@ -228,11 +229,20 @@ export default async function WriteSectionPage({ params }: WriteSectionPageProps
           business_plan_specs: workspace.business_plan_specs,
         };
 
-  const polishQuota = await getPolishQuotaStatus({
-    userId: user.id,
-    workspace: quotaWorkspace,
-    role: profile?.role,
-  });
+  const [polishQuota, pricingSettings] = await Promise.all([
+    getPolishQuotaStatus({
+      userId: user.id,
+      workspace: quotaWorkspace,
+      role: profile?.role,
+    }),
+    getPlatformPricingSettings(),
+  ]);
+  const exportFeeKes =
+    Number.isFinite(Number(pricingSettings?.production_export_kes)) &&
+    Number(pricingSettings?.production_export_kes) > 0
+      ? Math.round(Number(pricingSettings?.production_export_kes))
+      : WORKSPACE_EXPORT_FEE_KES;
+  const passPlans = getProductionPassPlans(pricingSettings);
 
   let libraryEvidence: LibraryEvidenceItem[] = [];
   if (shouldAttachLibraryEvidence(sectionDef.key, workspace.workspace_type)) {
@@ -277,6 +287,8 @@ export default async function WriteSectionPage({ params }: WriteSectionPageProps
         isContentRedacted={isSectionRedacted}
         lockedWordCount={isSectionRedacted ? fullSectionWordCount : undefined}
         polishQuota={polishQuota}
+        exportFeeKes={exportFeeKes}
+        passPlans={passPlans}
         currentText={clientSafeText}
         reviewThreads={sectionReviewThreads.filter((thread) => thread.section_key === sectionDef.key)}
         currentSectionUpdatedAt={currentSectionRow?.updated_at || ""}

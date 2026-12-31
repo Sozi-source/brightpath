@@ -46,7 +46,7 @@ export function ReferralInviteCard({ summary, compact = false }: ReferralInviteC
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-slate-500 truncate">
+            <p className="text-[11px] text-slate-500 leading-snug">
               Give friends KES {summary.rewardPerReferralKes} off · Earn KES {summary.rewardPerReferralKes} + {summary.polishesPerReferral} AI Polishes
             </p>
           </div>
@@ -100,33 +100,33 @@ export function ReferralInviteCard({ summary, compact = false }: ReferralInviteC
           )}
         </div>
 
-        <div className="grid grid-cols-3 gap-2.5">
-          <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 sm:p-3 flex items-center justify-between sm:block">
+            <div className="flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               <Wallet className="h-3.5 w-3.5 text-emerald-600" />
               <span>Wallet</span>
             </div>
-            <div className="mt-1 font-mono text-lg font-semibold tracking-tight text-slate-900">
+            <div className="sm:mt-1 font-mono text-sm sm:text-lg font-semibold tracking-tight text-slate-900">
               KES {summary.walletCreditsKes.toLocaleString("en-KE")}
             </div>
           </div>
 
-          <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 sm:p-3 flex items-center justify-between sm:block">
+            <div className="flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               <Sparkles className="h-3.5 w-3.5 text-amber-600" />
               <span>Bonus Polishes</span>
             </div>
-            <div className="mt-1 font-mono text-lg font-semibold tracking-tight text-slate-900">
+            <div className="sm:mt-1 font-mono text-sm sm:text-lg font-semibold tracking-tight text-slate-900">
               {summary.bonusPolishCredits}
             </div>
           </div>
 
-          <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 sm:p-3 flex items-center justify-between sm:block">
+            <div className="flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               <Gift className="h-3.5 w-3.5 text-indigo-600" />
               <span>Invites</span>
             </div>
-            <div className="mt-1 font-mono text-lg font-semibold tracking-tight text-slate-900">
+            <div className="sm:mt-1 font-mono text-sm sm:text-lg font-semibold tracking-tight text-slate-900">
               {summary.successfulReferrals}
             </div>
           </div>

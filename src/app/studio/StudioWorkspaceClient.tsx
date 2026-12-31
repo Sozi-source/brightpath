@@ -300,28 +300,29 @@ export function StudioWorkspaceClient({ items }: { items: StudioProjectItem[] })
               {visibleItems.map((item) => (
                 <div
                   key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 hover:bg-slate-50/60 transition-colors sm:px-5"
+                  className="flex flex-col gap-2.5 px-3.5 py-3 hover:bg-slate-50/60 transition-colors sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-3.5"
                 >
-                  <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                  <div className="flex min-w-0 flex-1 items-start sm:items-center gap-3">
                     <InstructureCourseIcon
                       workspaceType={item.workspaceType}
                       completed={item.lifecycle === "completed"}
                     />
-                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                    <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5">
                       <Link
                         href={`/studio/${item.id}`}
-                        className="bp-project-title truncate text-[15px] text-slate-800 hover:text-indigo-700 transition-colors"
-                        title={item.title}
+                        className="bp-project-title text-[13.5px] sm:text-[14.5px] leading-snug text-slate-800 hover:text-indigo-700 transition-colors break-words"
                       >
                         {item.title}
                       </Link>
-                      <LifecycleBadge lifecycle={item.lifecycle} />
+                      <div className="shrink-0">
+                        <LifecycleBadge lifecycle={item.lifecycle} />
+                      </div>
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-3">
-                    <div className="hidden items-center gap-2 sm:flex">
-                      <div className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100">
+                  <div className="flex items-center justify-between sm:justify-end gap-3 pl-[52px] sm:pl-0 shrink-0">
+                    <div className="flex items-center gap-2">
+                      <div className="h-1.5 w-16 sm:w-20 overflow-hidden rounded-full bg-slate-100">
                         <div
                           className={`h-full rounded-full ${
                             item.lifecycle === "completed" ? "bg-emerald-600" : "bg-indigo-600"
@@ -334,25 +335,27 @@ export function StudioWorkspaceClient({ items }: { items: StudioProjectItem[] })
                       </span>
                     </div>
 
-                    <Link
-                      href={`/studio/${item.id}`}
-                      className={`inline-flex h-8 items-center gap-1 rounded-lg px-3 text-xs font-medium transition-colors ${
-                        item.lifecycle === "completed"
-                          ? "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                          : "bg-indigo-600 text-white hover:bg-indigo-700"
-                      }`}
-                    >
-                      <span>{item.lifecycle === "completed" ? "Open" : "Continue"}</span>
-                      <ArrowRight className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
-                    </Link>
+                    <div className="flex items-center gap-2">
+                      <Link
+                        href={`/studio/${item.id}`}
+                        className={`inline-flex h-8 items-center gap-1 rounded-lg px-3 text-[11.5px] sm:text-xs font-medium transition-colors whitespace-nowrap ${
+                          item.lifecycle === "completed"
+                            ? "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                            : "bg-indigo-600 text-white hover:bg-indigo-700"
+                        }`}
+                      >
+                        <span>{item.lifecycle === "completed" ? "Open" : "Continue"}</span>
+                        <ArrowRight className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+                      </Link>
 
-                    {item.lifecycle !== "completed" && (
-                      <DeleteDraftButton
-                        workspaceId={item.id}
-                        title={item.title}
-                        iconOnly
-                      />
-                    )}
+                      {item.lifecycle !== "completed" && (
+                        <DeleteDraftButton
+                          workspaceId={item.id}
+                          title={item.title}
+                          iconOnly
+                        />
+                      )}
+                    </div>
                   </div>
                 </div>
               ))}

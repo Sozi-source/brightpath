@@ -41,27 +41,27 @@ export function ProductionPassModal({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 p-0 sm:p-4 backdrop-blur-xs"
           onClick={() => setIsOpen(false)}
         >
           <div
-            className="relative w-full max-w-xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
+            className="relative w-full max-w-xl max-h-[92dvh] overflow-y-auto rounded-t-2xl sm:rounded-xl border border-slate-200 bg-white shadow-xl pb-[max(1rem,env(safe-area-inset-bottom,0px))]"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="h-1 flex w-full"><div className="w-[60%] bg-blue-700" /><div className="w-[40%] bg-amber-500" /></div>
-            <div className="flex items-start justify-between gap-3 border-b border-slate-200 p-5">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3.5 sm:p-5">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo-700">Paid workspace access</p>
-                <h2 className="mt-1 text-lg font-semibold tracking-tight text-slate-900">Upgrade to Production</h2>
-                <p className="mt-1 text-xs text-slate-600">More builds, editing, and Word export while active.</p>
+                <p className="text-[10.5px] font-semibold uppercase tracking-wider text-indigo-700">Paid workspace access</p>
+                <h2 className="mt-0.5 text-base sm:text-lg font-semibold tracking-tight text-slate-900">Upgrade to Production</h2>
+                <p className="mt-0.5 text-[11.5px] text-slate-600">More AI polishes, editing, and Word export while active.</p>
               </div>
-              <button type="button" onClick={() => setIsOpen(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close">
+              <button type="button" onClick={() => setIsOpen(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer" aria-label="Close">
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="space-y-4 p-5">
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="space-y-3.5 px-4 py-4 sm:p-5">
+              <div className="grid grid-cols-3 gap-2">
                 {plans.map((plan) => {
                   const active = plan.id === selectedPlan.id;
                   return (
@@ -69,20 +69,20 @@ export function ProductionPassModal({
                       key={plan.id}
                       type="button"
                       onClick={() => setSelectedPlanId(plan.id)}
-                      className={`rounded-lg border p-3 text-left transition cursor-pointer ${active ? "border-indigo-600 bg-indigo-50 ring-2 ring-indigo-100" : "border-slate-200 bg-white hover:border-indigo-300"}`}
+                      className={`rounded-lg border p-2.5 sm:p-3 text-left transition cursor-pointer ${active ? "border-indigo-600 bg-indigo-50 ring-2 ring-indigo-100" : "border-slate-200 bg-white hover:border-indigo-300"}`}
                     >
-                      <span className="block text-xs font-semibold text-slate-900">{plan.label}</span>
-                      <span className="mt-1 block font-mono text-sm font-semibold text-indigo-700">KES {plan.amountKes.toLocaleString("en-KE")}</span>
-                      <span className="mt-1 block text-[11px] text-slate-500">{plan.polishLimit} AI Polishes</span>
-                      {active && <span className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-700"><CheckCircle2 className="h-3 w-3" /> Selected</span>}
+                      <span className="block text-[11.5px] sm:text-xs font-semibold text-slate-900">{plan.label}</span>
+                      <span className="mt-1 block font-mono text-xs sm:text-sm font-semibold text-indigo-700">KES {plan.amountKes.toLocaleString("en-KE")}</span>
+                      <span className="mt-0.5 block text-[10.5px] sm:text-[11px] text-slate-500 leading-tight">{plan.polishLimit} polishes</span>
+                      {active && <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-700"><CheckCircle2 className="h-3 w-3 shrink-0" /> Selected</span>}
                     </button>
                   );
                 })}
               </div>
 
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-[11.5px] sm:text-xs text-slate-700">
                 <p className="font-semibold text-slate-900">Included in {selectedPlan.label}</p>
-                <ul className="mt-2 space-y-2">
+                <ul className="mt-1.5 space-y-1.5 leading-snug">
                   <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" /><span><strong>{selectedPlan.polishLimit} AI Polishes</strong> and unlimited rebuilds across your workspaces</span></li>
                   <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" /><span>Full editing and Word (.docx) export while active</span></li>
                   <li className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" /><span>Online study access to eligible lecture notes &amp; past papers</span></li>
@@ -92,12 +92,12 @@ export function ProductionPassModal({
               <button
                 type="button"
                 onClick={() => { setIsOpen(false); setCheckoutOpen(true); }}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 cursor-pointer"
               >
-                <CreditCard className="h-4 w-4" />
-                Upgrade with {selectedPlan.label} - KES {selectedPlan.amountKes.toLocaleString("en-KE")}
+                <CreditCard className="h-4 w-4 shrink-0" />
+                <span>Upgrade with {selectedPlan.label} · KES {selectedPlan.amountKes.toLocaleString("en-KE")}</span>
               </button>
-              <p className="text-[11px] text-slate-500">Workspace: {formatBriefTitle(businessTitle)}</p>
+              <p className="text-[11px] text-slate-500 leading-snug">Workspace: {formatBriefTitle(businessTitle)}</p>
             </div>
           </div>
         </div>

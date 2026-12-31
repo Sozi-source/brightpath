@@ -372,7 +372,7 @@ export function AppShell({
               </div>
             </div>
             {(activeContextTitle || profile?.course || institutionName) && (
-              <p className="mt-2 truncate rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11.5px] font-medium text-slate-700">
+              <p className="mt-2 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] leading-snug font-medium text-slate-700 break-words">
                 {activeContextTitle || profile?.course || institutionName}
               </p>
             )}
