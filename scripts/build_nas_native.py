@@ -341,11 +341,17 @@ def emit_bullets(hb: BrightPathHandbook, items: list[str], style: str = "dot", l
     emit_leveled_bullets(hb, [(level, x) for x in items], style=style)
 
 
-def emit_key_terms_table(hb: BrightPathHandbook, caption: str, rows: list[tuple[str, str]]) -> None:
+def emit_key_terms_table(
+    hb: BrightPathHandbook,
+    caption: str,
+    rows: list[tuple[str, str]],
+    headers: tuple[str, str] = ("Term", "Definition"),
+) -> None:
     """Render formal Key Terms in a high-contrast 2-column institutional definition table."""
-    hb.add_table_caption(caption)
+    if caption and caption.strip():
+        hb.add_table_caption(caption)
     hb.add_table(
-        ["Key Term", "Technical Definition"],
+        [headers[0], headers[1]],
         [[clean(term), clean(defn)] for term, defn in rows],
         col_widths_mm=[46, 124],
         font_size=8.4,
@@ -1480,26 +1486,12 @@ def main() -> None:
     )
     hb.add_h2("General Course Objectives")
     hb.add_numbered([clean(o[0].upper() + o[1:] + ".") for o in unit["general_objectives"]])
-    hb.add_h2("KNEC 42.3.0 Curriculum Structure")
-    hb.add_table_caption("Table 0.1: KNEC Syllabus Topic Allocation for Unit 42.3.0 (66 Nominal Hours)")
+    hb.add_h2("Content Outline")
     hb.add_table(
-        ["Code", "Syllabus Topic", "Hours"],
-        [[s["code"], s["title"], f"{s['theory_hours']}T / {s['practical_hours']}P ({s['theory_hours'] + s['practical_hours']}h)"] for s in unit["sub_modules"]],
-        col_widths_mm=[26, 108, 36],
-        font_size=7.6,
-    )
-    hb.add_h2("Quick-Reference Clinical Tables & Figures")
-    hb.add_table_caption("Table 0.2: Quick-Reference Guide to Key Standards, Thresholds, and Diagrams")
-    hb.add_table(
-        ["Topics", "Key Standards, Reference Tables, and Diagrams"],
-        [
-            ["Topics 1-2 (42.3.01-02)", "Table 1.1 Terms; Figure 1.1 UNICEF Model; Table 2.1 ABCD Methods; Figure 2.1 Growth Curves."],
-            ["Topics 3-5 (42.3.03-05)", "Tables 3.1-3.5 MUAC/BMI/Z-Scores; Figure 3.1; Tables 4.1-4.5 Labs; Tables 5.1-5.2 Oedema."],
-            ["Topic 6 (42.3.06)", "Table 6.1 24-Hour Recall; Table 6.2 FFQ; Table 6.3 12-Group HDDS; Table 6.4 Methods Matrix."],
-            ["Topics 7-12 (42.3.07-12)", "Table 7.0 Terms; Figure 7.1 Cycle; Tables 8.1 & 9.1 Surveillance; Tables 10.1-11.0 Surveys & M&E."],
-        ],
-        col_widths_mm=[40, 130],
-        font_size=7.4,
+        ["S/No", "Syllabus Topic"],
+        [[str(idx), s["title"]] for idx, s in enumerate(unit["sub_modules"], 1)],
+        col_widths_mm=[20, 150],
+        font_size=8.0,
     )
 
     # =========================================================================
@@ -1507,8 +1499,8 @@ def main() -> None:
     # =========================================================================
     topic_opener(hb, 1, subs[1], "Topic 1: Intro to Nutrition Assessment")
     seen1: set[str] = set()
-    n1 = add_h2_unique(hb, 1, 0, "Meaning of Terms", seen1)
-    emit_key_terms_table(hb, "Table 1.1: Core Key Terms and Technical Definitions in Nutrition Assessment", [
+    n1 = add_h2_unique(hb, 1, 0, "Definition of Terms", seen1)
+    emit_key_terms_table(hb, "", [
         ("Nutrition Assessment", "A systematic process of obtaining, verifying, and interpreting data in order to identify existing or potential nutrition-related problems, their causes, and significance. It involves evaluating objective and subjective data related to an individual's or population's food and nutrient intake, anthropometric measurements, biochemical data, clinical signs, lifestyle, and medical history."),
         ("Nutritional Status", "The physiological state of an individual that results from the relationship between nutrient intake and requirements, and from the body's ability to digest, absorb, and utilize these nutrients. Optimal nutritional status exists when the body receives nutrients in the required amounts to meet physiological needs."),
         ("Assessment", "The evaluation of an individual or a community as a whole in terms of health, nutritional status, needs, and available resources."),
@@ -1612,20 +1604,6 @@ def main() -> None:
     # 1.6 Application & Uses of Nutrition Information (lossless XML slice [254..273] — stops cleanly before 1.6 Major Nutrition Problems!)
     n1 = add_h2_unique(hb, 1, n1, "Application of Nutrition Assessment and Uses of Nutrition Information", seen1)
     emit_xml_slice(hb, xml202, 255, 273, promote_h3=False)
-    n1 = add_h2_unique(hb, 1, n1, "Student Practical Activities", seen1)
-    emit_student_activity(
-        hb,
-        materials="Figure 1.1 (UNICEF framework), local community case-study brief",
-        steps=[
-            "Select one malnutrition problem (stunting, wasting, underweight, or micronutrient deficiency) in children under 5 or pregnant women.",
-            "Identify immediate individual causes (inadequate dietary intake and infectious disease).",
-            "Group underlying household causes across Food Insecurity, Care Practices, and Health/WASH, and link them to basic societal determinants.",
-            "State how the assessment findings guide targeting, policy planning, or IMAM referral.",
-        ],
-        output="Completed causal-chain table linking community determinants to targeted interventions.",
-    )
-    if sum1 or sum2:
-        hb.add_summary_box([clean(x) for x in (sum1 + sum2)[:4]])
     hb.add_review_box((q1[:3] + q2[:2]) or [
         "Define nutritional status, nutrition assessment, and nutrition surveillance.",
         "Explain how malnutrition and infection form a synergistic relationship.",
@@ -1745,23 +1723,6 @@ def main() -> None:
         "Verify measurement accuracy with calibrated equipment and compare findings against validated reference standards.",
         "Document baseline findings clearly and conduct periodic reassessment to track nutritional response and outcomes.",
     ], style="check")
-    n2 = add_h2_unique(hb, 2, n2, "Student Practical Activities", seen2)
-    emit_student_activity(
-        hb,
-        materials="Floor/Salter/beam scale, calibration weights, stadiometer, length board, MUAC tapes, calipers, MoH MCH booklet",
-        steps=[
-            "Inspect each anthropometric instrument for structural soundness, zero-reset, and clear 0.1 kg or 0.1 cm graduations.",
-            "Verify scale accuracy against a standard weight and note potential equipment, observer, recording, or client errors.",
-            "Plot sample monthly infant weights on an MCH chart, classify Trend 1 (upward), Trend 2 (flat), or Trend 3 (downward), and state the caregiver counselling action.",
-            "In pairs, complete an operational checklist covering lactation initiation, complementary feeding, and pregnancy monitoring triggers.",
-        ],
-        output="Verified equipment checklist and plotted MCH growth trend sheet.",
-    )
-    hb.add_summary_box([
-        "Nutrition assessment combines direct methods (Anthropometry, Biochemical, Clinical, Dietary) with indirect ecological data (Socio-economic, Vital statistics, Functional) under the ABCDEF framework.",
-        "Operational lifecycle techniques include pregnancy assessment, lactation and complementary feeding checks, and monthly child growth monitoring using weight-gain trends.",
-        "Technique selection depends on practice setting, client health status, target outcomes, clinical or field standards, and calibrated assessment equipment.",
-    ])
     hb.add_review_box([
         "Explain the ABCDEF classification of nutrition assessment methods and distinguish direct from indirect techniques.",
         "Describe how pregnancy monitoring, lactation assessment, complementary feeding, and growth monitoring trends (Trends 1-3) are assessed.",
@@ -1949,53 +1910,6 @@ def main() -> None:
         "High-risk identification: Can be used effectively to identify individuals at high risk of malnutrition.",
     ], style="check")
     n3 = emit_stream(hb, 3, n3, s3_lim, doc1, seen_h2_keys=seen3)
-    n3 = add_h2_unique(hb, 3, n3, "Student Practical Activities", seen3)
-    emit_student_activity(
-        hb,
-        materials="Bathroom, digital, Salter, or beam scale; calibration weights; recording sheet; sterilizer",
-        steps=[
-            "Place the scale on a hard, level surface (never on carpet or uneven ground).",
-            "Zero and test with standard weights at the start and end of the session; recalibrate if error exceeds 0.2 kg.",
-            "Have the participant remove shoes and heavy outer clothing, empty pockets, stand evenly on the centre, and look straight ahead.",
-            "For unavoidable clothing, subtract equivalent garment weight; for restless children, weigh mother and child together and subtract mother's weight.",
-            "Read at eye level to avoid parallax, measure twice, average, and record to the nearest 0.1 kg.",
-        ],
-        output="Replicate peer weight log and calibration check record.",
-    )
-    emit_student_activity(
-        hb,
-        materials="Stadiometer / vertical height board, rigid infant length board, local events calendar",
-        steps=[
-            "Standing height (>= 24 months and >= 87 cm [85 cm in legacy protocols]): Remove shoes and headwear; position heels, buttocks, shoulder blades, and back of head against the vertical board.",
-            "Align the head in the Frankfort horizontal plane, have the subject inhale deeply and stand tall, lower the headboard onto hair, read twice at eye level to 0.1 cm, and average.",
-            "Recumbent length (< 24 months or < 87 cm, two measurers): Place child supine with zero at headboard; Measurer 1 holds crown against headboard in Frankfort plane with trunk aligned.",
-            "Measurer 2 straightens legs gently, presses footboard firmly against bare soles (toes upward), and records to 0.1 cm.",
-        ],
-        output="Completed standing height and infant length board logs.",
-    )
-    emit_student_activity(
-        hb,
-        materials="Adult and child non-stretchable MUAC tapes, fiberglass tape measure, calculation sheet",
-        steps=[
-            "MUAC: Seat the client with the left arm bare; mark the mid-point between the acromion (shoulder tip) and bent olecranon (elbow tip).",
-            "Let the arm hang loosely, wrap the MUAC tape snugly (neither tight nor slack) at the mid-point, take two readings, and average.",
-            "Waist & Hip: Measure waist at the navel above the pelvic bone and hip at maximum prominence; compute Waist-to-Hip Ratio (Waist / Hip).",
-            "Head circumference: Measure horizontally around the greatest frontal bone prominence with headwear removed.",
-        ],
-        output="Replicate circumference log with MUAC and WHR risk classifications (Tables 3.2-3.3).",
-    )
-    emit_student_activity(
-        hb,
-        materials="Sample anthropometric dataset, Tables 3.1, 3.4, and 3.5, calculator",
-        steps=[
-            "Convert paired heights to metres, compute adult BMI (kg/m^2), and assign intervention categories using Table 3.1.",
-            "Using Table 3.4 (e.g., 80.0 cm median = 10.2 kg), calculate Percent of the Median for an 8.0 kg child (8.0 / 10.2 x 100 = 78.4%) and classify wasting.",
-            "Classify sample child HAZ, WAZ, and WHZ values into stunting, underweight, and wasting severity using Table 3.5.",
-        ],
-        output="Worked BMI, Percent-of-Median, and Z-score classification worksheet.",
-    )
-    if sum3a or sum3b:
-        hb.add_summary_box([clean(x) for x in (sum3a + sum3b)[:4]])
     hb.add_review_box((q3a + q3b)[:4] or [
         "Distinguish between height-for-age, weight-for-height, and weight-for-age indices.",
         "Explain three ways of minimizing errors when taking anthropometric measurements.",
@@ -2011,7 +1925,7 @@ def main() -> None:
     emit_key_terms_table(hb, "Table 4.0: Categories of Biochemical Nutrition Tests", [
         ("Static Biochemical Tests", "Assays measuring the concentration of a nutrient or its metabolite directly in body fluids or tissues (such as serum retinol, serum ferritin, or serum albumin)."),
         ("Functional Biochemical Tests", "Assays evaluating impaired biochemical or physiological function resulting from decreased enzyme or tissue activity due to inadequate supply of an essential nutrient."),
-    ])
+    ], headers=("Category", "Description"))
     emit_para(hb, "In clinical practice, biochemical assessments are specifically triggered for clients on certain medications, experiencing specific symptoms, diagnosed with infections, or living with chronic conditions (such as tuberculosis, HIV, diabetes, hypertension, or anaemia).")
 
     s4, q4, a4, sum4 = parse_doc1_slice(doc1, 884, 981)
@@ -2066,20 +1980,6 @@ def main() -> None:
 
     n4 = add_h2_unique(hb, 4, n4, "Strengths, Limitations and Ethical Considerations", seen4)
     n4 = emit_stream(hb, 4, n4, s4_adv, doc1, seen_h2_keys=seen4)
-    n4 = add_h2_unique(hb, 4, n4, "Student Practical Activities", seen4)
-    emit_student_activity(
-        hb,
-        materials="Sample lab report sheets (Hb, ferritin, albumin, retinol, zinc, glucose, LFTs), Tables 4.1-4.5",
-        steps=[
-            "Classify sample haemoglobin values into mild, moderate, or severe anaemia across adult, pregnant, and child cut-offs (Table 4.1).",
-            "Interpret serum zinc, retinol, albumin, and blood glucose values against Tables 4.2 and 4.4.",
-            "Match deficiencies to Table 4.5 markers and flag confounders such as infection, recent meals, or hydration status.",
-            "Rate three community lab tests against field criteria (collection ease, non-refrigerated stability, cost, sensitivity) and biosafety rules.",
-        ],
-        output="Clinical lab interpretation sheet and field feasibility matrix.",
-    )
-    if sum4:
-        hb.add_summary_box([clean(x) for x in sum4[:3]])
     hb.add_review_box(q4[:4] or [
         "List two advantages and two limitations of biochemical assessment.",
         "State four clinical situations that trigger biochemical nutrition assessment.",
@@ -2148,20 +2048,6 @@ def main() -> None:
     emit_ncp_range(hb, doc_ncp, 372, 381)
     n5 = add_h2_unique(hb, 5, n5, "Strengths and Limitations of Clinical Examination", seen5)
     n5 = emit_stream(hb, 5, n5, s5_adv, doc1, seen_h2_keys=seen5)
-    n5 = add_h2_unique(hb, 5, n5, "Student Practical Activities", seen5)
-    emit_student_activity(
-        hb,
-        materials="Clinical signs checklist (Table 5.1), client assessment form, watch",
-        steps=[
-            "Take a focused history for diarrhoea, appetite loss, vomiting, fever, food allergies, taste changes, or dysphagia.",
-            "Inspect hair, face, eyes, lips, tongue, gums, skin, and nails head-to-toe, matching signs to Table 5.1.",
-            "Perform the oedema test: press both feet or ankles simultaneously with moderate thumb pressure for 3 seconds.",
-            "Check both feet for persistent pitting after release, grade severity (+, ++, or +++), and record findings.",
-        ],
-        output="Completed head-to-toe clinical signs checklist and oedema grade record.",
-    )
-    if sum5:
-        hb.add_summary_box([clean(x) for x in sum5[:3]])
     hb.add_review_box(q5[:4] or [
         "Describe the clinical grading (+, ++, +++) of bilateral pitting oedema.",
         "Match six physical clinical signs from Table 5.1 to their probable nutrient deficiencies.",
@@ -2257,29 +2143,6 @@ def main() -> None:
         col_widths_mm=[42, 64, 64],
         font_size=8.0,
     )
-    n6 = add_h2_unique(hb, 6, n6, "Student Practical Activities", seen6)
-    emit_student_activity(
-        hb,
-        materials="Food models, photo albums, household measures, calibration tables, 24-Hour Recall Sheet (Table 6.1)",
-        steps=[
-            "Fill header details before interviewing: interviewer, location, date, day eaten, subject name, age, sex, and weight.",
-            "Build rapport and use open-ended, non-leading questions (without teaching during the interview) to list all foods and drinks from the past 24 hours.",
-            "Estimate portions using food models and household measures; record served amounts and subtract leftovers.",
-            "Probe for alcohol, illness/appetite changes, unusual feast/market days, and iron/vitamin/antimalarial supplements.",
-            "Convert food quantities into daily nutrient intakes using food composition tables or NutriSurvey.",
-        ],
-        output="Completed 24-hour dietary recall form and daily nutrient intake summary.",
-    )
-    emit_student_activity(
-        hb,
-        materials="Kenyan FFQ Checklist (Table 6.2), 12-Group HDDS Sheet (Table 6.3)",
-        steps=[
-            "Complete the Kenyan FFQ for a volunteer household using frequency codes (1 = Daily to 5 = Rarely/never) and source codes (1 = Purchased, 2 = Own farm, 3 = Gift/aid).",
-            "Score household intake over the past 24 hours across all 12 HDDS groups (Codes A-L, Table 6.3) and sum the total score.",
-            "Compare the 24-hour recall, FFQ, and HDDS results against Table 6.4 strengths and limitations.",
-        ],
-        output="Scored FFQ and HDDS forms with a brief dietary quality note.",
-    )
     hb.add_review_box([
         "Outline six interviewing techniques used to obtain accurate dietary data from clients.",
         "Compare 24-hour dietary recall, weighed food records, food frequency questionnaires, and diet history.",
@@ -2291,8 +2154,8 @@ def main() -> None:
     # =========================================================================
     topic_opener(hb, 7, subs[7], "Topic 7: Intro to Surveillance")
     seen7: set[str] = set()
-    n7 = add_h2_unique(hb, 7, 0, "Meaning of Terms", seen7)
-    emit_key_terms_table(hb, "Table 7.0: Key Terms in Nutrition Surveillance", [
+    n7 = add_h2_unique(hb, 7, 0, "Definition of Terms", seen7)
+    emit_key_terms_table(hb, "", [
         ("Nutrition Surveillance", "The regular, continuous process of watching over nutrition and monitoring changes in population nutritional status over time through data collection, processing, analysis, interpretation, and communication to inform decisions."),
         ("Nutrition Surveillance System", "A system coordinated by a central institution that collects representative primary data at recurrent intervals on indicators of nutrition and the factors influencing them to support policy and programme decisions."),
         ("Monitoring", "Recurrent observation and routine review of programme implementation, delivery, and trends over time (narrower and more programme-specific than population surveillance)."),
@@ -2349,18 +2212,6 @@ def main() -> None:
         "Evaluating programme impact: Tracks service access and coverage indicators alongside outcome changes by age and sex to see whether interventions are working.",
     ], style="diamond")
 
-    n7 = add_h2_unique(hb, 7, n7, "Student Practical Activities", seen7)
-    emit_student_activity(
-        hb,
-        materials="Stable county vs. drought-affected ASAL case briefs, Triple-A diagram (Figure 7.1)",
-        steps=[
-            "Decide whether each scenario requires long-term monitoring, timely early warning, or programme impact evaluation.",
-            "Specify the Assessment inputs, Analysis steps (UNICEF causes), and Action triggers for the chosen scenario.",
-            "Check the design against the seven characteristics of a good surveillance system.",
-        ],
-        output="One-page county surveillance system design brief.",
-        numbered=False,
-    )
     hb.add_review_box([
         "Define nutrition surveillance, monitoring, and screening, and explain five objectives of nutrition surveillance.",
         "Describe the seven characteristics of a good surveillance system and its three core applications.",
@@ -2447,18 +2298,6 @@ def main() -> None:
     hb.add_h4("Food Security and Nutrition Working Group (FSNWG)")
     emit_para(hb, "Co-hosted regionally in Nairobi by IGAD and humanitarian partners, FSNWG holds monthly coordination meetings to synthesize cross-border food security and nutrition trends across East and Central Africa.")
 
-    n8 = add_h2_unique(hb, 8, n8, "Student Practical Activities", seen8)
-    emit_student_activity(
-        hb,
-        materials="Sample KDHS, ALRMP sentinel site, and IPC acute food insecurity excerpts",
-        steps=[
-            "Build a comparison matrix contrasting KDHS/MICS, clinic growth monitoring, repeated small-scale surveys, and ALRMP/NDMA sentinel sites.",
-            "Distinguish first-generation (food supply) from second-generation (multi-indicator access) early warning indicators for a Kenyan livelihood zone.",
-            "Diagram how KFSSG, KFSM, IPC phase classification, and FEWS NET price monitoring trigger emergency response.",
-        ],
-        output="Surveillance method matrix and EWS coordination flowchart.",
-        numbered=False,
-    )
     hb.add_review_box([
         "List and describe the five main nutrition surveillance methods and two emergency surveillance methods.",
         "Distinguish first-generation from second-generation early warning systems and outline Kenya's FIVIMS/KFSSG/KFSM structure.",
@@ -2571,18 +2410,6 @@ def main() -> None:
     ], style="check")
     emit_para(hb, "In addition, the Complex Emergency Database (CE-DAT) serves as a global repository for emergency nutrition survey results, though its value for surveillance depends on having comparable time-series surveys conducted in the same population, season, and methodology.")
 
-    n9 = add_h2_unique(hb, 9, n9, "Student Practical Activities", seen9)
-    emit_student_activity(
-        hb,
-        materials="Table 9.1 indicator guide, sample NICS / FSNAU / UNICEF bulletin excerpts",
-        steps=[
-            "Map primary household indicators and secondary records across Health, Agriculture, Education, Nutrition Institutions, Planning, and KNBS.",
-            "Select indicators from Table 9.1 for stable clinic monitoring versus acute emergency response.",
-            "Write a short action note showing how health clinics, agricultural planners, and social welfare teams use trend bulletins.",
-        ],
-        output="Multi-sectoral data-flow table linking data sources to sector decisions.",
-        numbered=False,
-    )
     hb.add_review_box([
         "Distinguish between primary and secondary sources of nutrition surveillance data.",
         "Explain how the health sector, agricultural planners, and social welfare programmes use surveillance information.",
@@ -2593,9 +2420,9 @@ def main() -> None:
     # =========================================================================
     topic_opener(hb, 10, subs[10], "Topic 10: Nutrition Surveys")
     seen10: set[str] = set()
-    n10 = add_h2_unique(hb, 10, 0, "Meaning of Terms in Nutrition Surveys", seen10)
+    n10 = add_h2_unique(hb, 10, 0, "Definition of Terms", seen10)
     emit_para(hb, "Topics 8 and 9 showed that nutrition surveillance relies on both routine health records and primary household surveys. Whenever routine surveillance flags a worsening trend—or before and after a nutrition programme operates (Topic 11)—teams conduct a targeted nutrition survey to measure malnutrition prevalence and guide action.")
-    emit_key_terms_table(hb, "Table 10.0: Key Terms in Nutrition Surveys", [
+    emit_key_terms_table(hb, "", [
         ("Nutrition Survey", "An organized, methodical study that collects anthropometric, dietary, and health data from a selected population at a defined point in time to establish nutritional status, identify at-risk groups, and guide interventions."),
         ("Cross-Sectional Survey", "A one-point-in-time survey measuring nutrition, health, and household indicators from a representative sample of a population."),
         ("Sampling Frame", "The complete list of households, villages, or clusters in the target population from which survey participants are selected."),
@@ -2704,18 +2531,6 @@ def main() -> None:
         "Age and digit-preference checks: Verify child age using health cards or local events calendars (avoiding 12-month rounding) and prevent 0 / 0.5 cm height digit preference caused by enumerator fatigue.",
     ], style="check")
 
-    n10 = add_h2_unique(hb, 10, n10, "Student Practical Activities", seen10)
-    emit_student_activity(
-        hb,
-        materials="County scenario brief, Tables 10.1-10.3, calculator / ENA for SMART worksheet",
-        steps=[
-            "Select the appropriate survey type (rapid appraisal, rapid assessment, baseline, or follow-up) and justify the sampling method for the assigned scenario.",
-            "Using expected GAM prevalence and DEFF from Table 10.2, calculate child and household sample sizes (adding a 5-15% non-response allowance) and allocate clusters by PPS.",
-            "Outline the field quality checks needed before measurement (scale calibration, local events calendar, and standardization).",
-            "Classify a sample GAM finding using Table 10.3 and state the matching action trigger.",
-        ],
-        output="Brief survey design plan with sample-size calculation, PPS cluster allocation, and severity classification.",
-    )
     hb.add_review_box([
         "Differentiate between rapid appraisal, rapid nutrition assessment, baseline survey, and follow-up survey.",
         "Compare simple random sampling, systematic sampling, and two-stage cluster sampling.",
@@ -2726,8 +2541,8 @@ def main() -> None:
     # =========================================================================
     topic_opener(hb, 11, subs[11], "Topic 11: Program M and E")
     seen11: set[str] = set()
-    n11 = add_h2_unique(hb, 11, 0, "Meaning of Terms in Programme M&E", seen11)
-    emit_key_terms_table(hb, "Table 11.0: Key Terms in Nutrition Programme Monitoring and Evaluation (KNEC, WHO & OECD-DAC)", [
+    n11 = add_h2_unique(hb, 11, 0, "Definition of Terms", seen11)
+    emit_key_terms_table(hb, "", [
         ("Programme", "A time-bound, coordinated set of interrelated projects and nutrition interventions sharing a common overall goal (for example, a county nutrition programme combining IMAM treatment, IYCF counselling, and vitamin A supplementation)."),
         ("Monitoring", "The ongoing, routine collection and review of data on programme inputs, activities, coverage, and outputs against a work plan to check whether implementation is on track and fix gaps early ('Are we doing things according to plan?')."),
         ("Evaluation", "A systematic, periodic assessment (at baseline, mid-term, completion, or post-closure) of an ongoing or completed programme's design, implementation, and results to determine relevance, effectiveness, efficiency, impact, and sustainability ('Did we achieve our objectives, and why?')."),
@@ -2802,18 +2617,6 @@ def main() -> None:
         "Comparability: Consistent across different time periods and locations.",
     ], style="check")
 
-    n11 = add_h2_unique(hb, 11, n11, "Student Practical Activities", seen11)
-    emit_student_activity(
-        hb,
-        materials="Sample county IMAM / IYCF intervention brief, LogFrame worksheet",
-        steps=[
-            "Define Inputs, Processes, Outputs, and Outcomes for a selected county nutrition intervention.",
-            "Write SMART indicators and numerical targets for each level of the results chain.",
-            "Assign data sources (facility registers, GMP, DHS/MICS, sentinel sites) and reporting intervals.",
-            "Screen each indicator against the eight selection criteria (validity, sensitivity, reliability, uni-dimensionality, operationality, objectivity, practicality, comparability).",
-        ],
-        output="Completed M&E LogFrame matrix with formative, mid-term, and summative schedule.",
-    )
     hb.add_review_box([
         "Define programme, monitoring, evaluation, and indicator, and explain four reasons monitoring is important.",
         "Describe Input, Process, Output, and Outcome components, four types of evaluation, and eight criteria for selecting indicators.",
@@ -2861,17 +2664,6 @@ def main() -> None:
         "Implement and monitor the action plan continuously over time.",
     ])
 
-    n12 = add_h2_unique(hb, 12, n12, "Student Practical Activities", seen12)
-    emit_student_activity(
-        hb,
-        materials="Case scenario of a weak or stalled district nutrition surveillance system",
-        steps=[
-            "Diagnose root sustainability, institutional housing, data-confidence, and information-to-action barriers.",
-            "Identify stakeholder ownership actions for data collectors, analysts, and local/national decision-makers.",
-            "Apply the five strengthening steps (assess current work -> determine context -> identify gaps -> draft action plan -> implement and monitor).",
-        ],
-        output="Five-step surveillance strengthening action plan.",
-    )
     hb.add_review_box([
         "Explain three major challenges facing nutrition surveillance systems (sustainability, institutional issues, linking information to action).",
         "Outline the five practical steps used to transform a weak surveillance system into a stronger one.",

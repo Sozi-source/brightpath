@@ -437,12 +437,11 @@ def main() -> None:
         "Conduct rapid nutrition assessments, SMART surveys, emergency health assessments, food security analyses, and surveillance.",
         "Design General Food Distribution rations, CMAM (SC, OTP, TSFP, BSFP), micronutrient prevention, IYCF-E, and M&E to SPHERE standards.",
     ])
-    hb.add_h2("KNEC 40.3.0 Curriculum Structure")
-    hb.add_table_caption("Table 0.1: KNEC Syllabus Topic Allocation for Unit 40.3.0 (66 Nominal Hours)")
+    hb.add_h2("Content Outline")
     hb.add_table(
-        ["Code", "Syllabus Topic", "Hours"],
-        [[s["code"], s["title"], f"{s['theory_hours']}T / {s['practical_hours']}P ({s['theory_hours'] + s['practical_hours']}h)"] for s in unit["sub_modules"]],
-        col_widths_mm=[26, 108, 36],
+        ["S/No", "Syllabus Topic"],
+        [[str(idx), s["title"]] for idx, s in enumerate(unit["sub_modules"], 1)],
+        col_widths_mm=[20, 150],
         font_size=8.2,
     )
 
@@ -453,14 +452,6 @@ def main() -> None:
     hb.add_h2(f"1.{n1 + 1}  EMERGENCY CLASSIFICATION SYSTEMS AND RESPONSE TYPOLOGIES")
     emit_stream(hb, 1, n1 + 1, extract_htp_unit("nie_u01.docx", 750), seen_h2=seen1)
     hb.add_figure(ASSETS / "fig1_1_disaster_cycle.png", "Figure 1.1: The four-phase disaster management and emergency nutrition response cycle.")
-    hb.add_summary_box([
-        "Emergencies disrupt normal food systems, health care, and livelihoods, rapidly raising acute malnutrition and mortality risks.",
-        "Disasters span sudden-onset natural hazards, slow-onset droughts, technological crises, and protracted complex political emergencies.",
-        "Effective emergency management links preparedness, early warning, rapid relief, and livelihood rehabilitation.",
-    ])
-    practical_box(hb, [
-        "Classify four historical Kenyan and East African emergencies (drought, floods, displacement, disease outbreak) by onset speed, trigger, and nutrition response.",
-    ])
     hb.add_review_box([
         "Distinguish between a hazard, a sudden-onset natural disaster, and a complex emergency using Kenyan examples.",
         "Outline the four phases of the disaster management cycle and the priority nutrition actions in each phase.",
@@ -487,14 +478,6 @@ def main() -> None:
     emit_stream(hb, 2, n2 + 1, extract_htp_unit("nie_u08.docx", 850), seen_h2=seen2)
     hb.add_h2(f"2.{n2 + 2}  HIV AND AIDS IN HUMANITARIAN EMERGENCIES")
     emit_stream(hb, 2, n2 + 2, extract_htp_unit("nie_u11.docx", 750), seen_h2=seen2)
-    hb.add_summary_box([
-        "Infants, children < 5 years, pregnant/lactating women, older persons, and people living with HIV face heightened mortality risk.",
-        "Beneficiary targeting combines administrative criteria, community-based targeting (CBTD), and self-targeting.",
-        "Monotonous unfortified food baskets trigger preventable outbreaks of scurvy, pellagra, beriberi, and xerophthalmia.",
-    ])
-    practical_box(hb, [
-        "Design a community-based targeting (CBTD) verification checklist for a drought-affected pastoralist ward in northern Kenya.",
-    ])
     hb.add_review_box([
         "Contrast physiological, geographical, and political vulnerability during acute food crises.",
         "Compare community-based targeting and distribution (CBTD) with administrative targeting, citing two advantages of each.",
@@ -509,13 +492,6 @@ def main() -> None:
     emit_stream(hb, 3, n3 + 1, extract_htp_unit("nie_u02.docx", 850), seen_h2=seen3)
     hb.add_h2(f"3.{n3 + 2}  RED CROSS/NGO CODE OF CONDUCT AND ACCOUNTABILITY INITIATIVES")
     emit_stream(hb, 3, n3 + 2, extract_htp_unit("nie_u14.docx", 800), seen_h2=seen3)
-    hb.add_summary_box([
-        "Humanitarian nutrition coordination unites host governments (MoH, NDMA) with UN agencies (UNICEF, WFP, WHO, UNHCR, FAO, OCHA), Red Cross, donors, and NGOs.",
-        "Humanitarian principles (humanity, impartiality, neutrality, independence) and SPHERE / HAP accountability protect affected dignity.",
-    ])
-    practical_box(hb, [
-        "Map the Nutrition Cluster coordination structure in Kenya showing lead agencies for CMAM, General Food Distribution, IYCF-E, and livestock/agriculture.",
-    ])
     hb.add_review_box([
         "State the specific emergency nutrition mandates of UNICEF, WFP, WHO, UNHCR, and Kenya's National Drought Management Authority (NDMA).",
         "Explain the four core humanitarian principles and three commitments of the Red Cross/NGO Code of Conduct.",
@@ -529,13 +505,6 @@ def main() -> None:
     emit_stream(hb, 4, n4 + 1, extract_htp_unit("nie_u03.docx", 700), seen_h2=seen4)
     hb.add_h2(f"4.{n4 + 2}  EMERGENCY FOOD SECURITY ASSESSMENT AND LIVELIHOOD LINKAGES")
     emit_stream(hb, 4, n4 + 2, extract_htp_unit("nie_u04.docx", 750), seen_h2=seen4)
-    hb.add_summary_box([
-        "Situation analysis combines rapid initial screening, representative SMART cluster surveys, food security indicators, and emergency health checks.",
-        "Linking GAM prevalence with crude/under-5 mortality, measles vaccination coverage, WASH, and food security prevents misdiagnosis.",
-    ])
-    practical_box(hb, [
-        "Simulate a 72-hour multi-sectoral rapid emergency assessment checklist covering MUAC screening, water access, market food availability, and measles risk.",
-    ])
     hb.add_review_box([
         "List six essential datasets collected during an initial rapid emergency nutrition assessment.",
         "Explain why Global Acute Malnutrition (GAM) prevalence must be interpreted alongside mortality and food security data.",
@@ -552,13 +521,6 @@ def main() -> None:
     seen5.add("LIVELIHOODS MARKET AND PRODUCTION SUPPORT INTERVENTIONS")
     n5_b = emit_stream(hb, 5, n5 + 2, parse_nie_slice(doc, 592, 657), seen_h2=seen5)
     emit_stream(hb, 5, n5_b, extract_htp_unit("nie_u09.docx", 850), seen_h2=seen5)
-    hb.add_summary_box([
-        "General Food Distribution starts from the SPHERE baseline of 2,100 kcal/person/day (10–12% protein, >= 17% fat), adjusted for cold exposure, activity, or zero food access.",
-        "Cash/voucher transfers, food-for-work, market support, and agricultural/livestock inputs protect productive assets alongside food aid.",
-    ])
-    practical_box(hb, [
-        "Design a 2,100 kcal/person/day General Food Distribution food basket (maize meal, beans, fortified vegetable oil, CSB+, iodized salt) and compute monthly tonnage for 5,000 beneficiaries.",
-    ])
     hb.add_review_box([
         "Calculate the adjusted daily energy target for an emergency population exposed to 10 C ambient temperatures without alternative food access.",
         "Give three examples each of income support, market support, and agricultural production support during drought recovery.",
@@ -586,14 +548,6 @@ def main() -> None:
     emit_stream(hb, 6, n6 + 2, extract_htp_unit("nie_u10.docx", 850), seen_h2=seen6)
     hb.add_h2(f"6.{n6 + 3}  WORKING WITH COMMUNITIES AND NUTRITION IEC")
     emit_stream(hb, 6, n6 + 3, extract_htp_unit("nie_u12.docx", 750), seen_h2=seen6)
-    hb.add_summary_box([
-        "CMAM treats acute malnutrition across Stabilization Centres (complicated SAM with F-75/F-100), OTP (uncomplicated SAM with RUTF), TSFP (MAM), and BSFP.",
-        "Protecting exclusive breastfeeding and prohibiting untargeted infant formula donations prevents fatal diarrhoeal outbreaks.",
-        "Community mobilization and clear Nutrition IEC empower caregivers with early screening and ration-preparation skills.",
-    ])
-    practical_box(hb, [
-        "Conduct a mock RUTF appetite test and compute daily F-75 (130 mL/kg/day) and RUTF sachet requirements for an 8 kg child with SAM.",
-    ])
     hb.add_review_box([
         "Differentiate admission criteria and therapeutic feeds used in a Stabilization Centre (SC) versus an Outpatient Therapeutic Programme (OTP).",
         "Why must untargeted donations of breast-milk substitutes (infant formula) be strictly prohibited during humanitarian emergencies?",
@@ -618,13 +572,6 @@ def main() -> None:
         col_widths_mm=[48, 56, 66],
         font_size=8.0,
     )
-    hb.add_summary_box([
-        "Emergency nutrition M&E tracks routine input, output, and pipeline indicators while evaluations judge effectiveness, efficiency, relevance, and impact.",
-        "SPHERE benchmarks verify programme safety: cure rate > 75%, mortality < 10% (< 3% TSFP), and defaulter rate < 15%.",
-    ])
-    practical_box(hb, [
-        "Compute cure rate, defaulter rate, and mortality rate from a sample monthly OTP register and compare against SPHERE minimum standards.",
-    ])
     hb.add_review_box([
         "State the three SPHERE exit outcome benchmarks for therapeutic feeding programmes and explain what elevated defaulter rates indicate.",
         "Outline four operational challenges encountered when conducting monitoring and evaluation in insecure conflict zones.",
@@ -641,13 +588,6 @@ def main() -> None:
         "Family MUAC and Simplified Protocols: Training caregivers to screen children early and harmonizing combined SAM/MAM RUTF dosing when pipeline supplies tighten.",
         "Anticipatory Action and Climate Resilience: Linking NDMA satellite vegetation anomalies and IPC early warnings to pre-crisis preventative financing.",
     ], style="check")
-    hb.add_summary_box([
-        "Operational barriers include insecurity, dominance of food-only responses, stigma around HIV in crises, and shortage of surge nutrition specialists.",
-        "Modern practice prioritizes shock-responsive cash transfers, Family MUAC early detection, and anticipatory climate action.",
-    ])
-    practical_box(hb, [
-        "Evaluate whether in-kind food aid or mobile Cash and Voucher Assistance (CVA) is better suited for a drought-hit Kenyan county with intact markets versus a flooded cut-off district.",
-    ])
     hb.add_review_box([
         "Discuss three major operational challenges affecting impartiality and impact in humanitarian nutrition responses.",
         "Explain how Cash and Voucher Assistance (CVA) and Kenya's Hunger Safety Net Programme improve emergency dignity and speed.",

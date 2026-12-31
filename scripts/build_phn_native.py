@@ -1576,15 +1576,6 @@ def build_part1_intro_topics(
         fill_hex="F4F7FC",
     )
 
-    hb.add_summary_box([
-        "Nutrition is the science of foods, nutrients, and their action, interaction, and balance in relation to health and disease (Robinson).",
-        "A nutritionist promotes health and disease prevention through dietary science, while a dietitian is a clinical specialist qualified to deliver Medical Nutrition Therapy.",
-        "The ten basic principles of human nutrition highlight food as a basic human need, cellular balance, adequacy, variety, moderation, and the principle that there are no good or bad foods.",
-    ])
-    practical_box(hb, [
-        "Define core terms in nutrition and dietetics and contrast the professional scope of a nutritionist and a dietitian.",
-        "Apply the ten basic principles of human nutrition and the total diet approach to evaluate sample daily meal patterns.",
-    ])
     hb.add_review_box([
         "Define Food, Health, Nutrition, Dietetics, Normal Diet, Therapeutic Diet, Nutritionist, and Dietitian.",
         "Trace major historical milestones in nutrition science from Hippocrates and Lavoisier to Casimir Funk.",
@@ -1708,14 +1699,6 @@ def build_part1_intro_topics(
     hb.add_h3("2.4.2  Contemporary Issues in Dietetic Practice")
     hb.add_numbered(_collect_contemporary_issues(intro_doc), bold_lead_max=60)
 
-    hb.add_summary_box([
-        "KNDI separates graduates into The Nutritionist (Clinical, Public Health, Community, Food Science) and The Dietician (Clinical Dietician, Food Service Diet Therapist).",
-        "Practice is governed by medical ethics (autonomy, beneficence, non-maleficence, justice, consent, confidentiality, veracity), the International Code of Ethics, and the six focus areas of the International Code of Good Practice.",
-    ])
-    practical_box(hb, [
-        "Carry out case exercises distinguishing the roles and responsibilities of nutritionists and dieticians.",
-        "Identify ethical principles, KNDI standards, and modern practices in hospital nutrition and dietetic units.",
-    ])
     hb.add_review_box([
         "Distinguish the four official KNDI Nutritionist paths from the two official Dietician paths.",
         "State six career sectors in nutrition and dietetics and explain the difference between skills and competencies.",
@@ -1779,14 +1762,6 @@ def build_part1_intro_topics(
         h3_force={"factors influencing nutrient utilization"},
     )
 
-    hb.add_summary_box([
-        "Dietary Reference Intakes comprise EAR, RDA, AI, and UL for planning and evaluating healthy diets.",
-        "Food choices, appetite hormones, food matrix bio-accessibility, enhancers/inhibitors, and host illness govern nutrient bioavailability and utilization.",
-    ])
-    practical_box(hb, [
-        "Interpret EAR, RDA, AI, and UL values across age, sex, activity, and physiological stress groups.",
-        "Evaluate how food-matrix enhancers, inhibitors, and host factors affect nutrient bioavailability and utilization.",
-    ])
     hb.add_review_box([
         "Distinguish between EAR, RDA, AI, and UL and state four factors affecting individual nutrient needs.",
         "Explain how food matrix inhibitors and enhancers influence micronutrient bioavailability.",
@@ -1813,15 +1788,6 @@ def build_topic_7_energy(hb: BrightPathHandbook, comp: str, obj_list: list[str],
     u3_lines = extract_phn2021_unit_lines("UNIT 3: ENERGY METABOLISM/BALANCE", ("UNIT 4:",))
     emit_pdf_lines(hb, u3_lines, knec_num=7, l2_offset=0)
 
-    hb.add_summary_box([
-        "Carbohydrates provide 4 kcal/g, proteins provide 4 kcal/g, fats provide 9 kcal/g, and alcohol provides 7 kcal/g.",
-        "Total energy needs comprise Basal Metabolic Rate (BMR), Voluntary Physical Activity, and the Thermic Effect of Food (TEF).",
-        "BMR is shaped by age, body composition, surface area, thyroid/adrenal hormones, pregnancy, lactation, sex, climate, and nutrition status.",
-    ])
-    practical_box(hb, prac_list or [
-        "Determine the energy values (kcal and kJ) of common Kenyan foods and diets.",
-        "Calculate individual and group energy requirements based on BMR and physical activity.",
-    ])
     hb.add_review_box([
         "Define Basal Metabolic Rate (BMR), Adenosine Triphosphate (ATP), Catabolism, Anabolism, and Thermic Effect of Food.",
         "Calculate the total calories in a snack containing 16 g carbohydrate, 7 g protein, and 9 g fat.",
@@ -1894,15 +1860,6 @@ def build_topic_8_water_electrolytes(hb: BrightPathHandbook, elec_doc: Document,
         "Proximal tubular co-transport: Active proximal Na⁺ reabsorption drives passive reabsorption of Cl⁻, HCO₃⁻, and water, preserving electrical neutrality and osmotic equilibrium across ICF and ECF compartments.",
     ], bold_lead_max=48)
 
-    hb.add_summary_box(
-        [ensure_period(x) for x in fond_sums[:4]] or [
-            "Intracellular and extracellular water compartments are regulated by thirst, ADH, aldosterone, and osmotic pressure.",
-            "Sodium, potassium, chloride, and the Na+/K+-ATPase pump maintain fluid equilibrium, acid–base balance, and nerve/muscle excitability.",
-        ]
-    )
-    practical_box(hb, prac_list or [
-        "Determine daily water balance across fluid intake, dietary moisture, metabolic water, and renal/insensible losses.",
-    ])
     hb.add_review_box(
         [ensure_period(q, is_bullet=False) for q in fond_qs[:3]] or [
             "Explain the roles and hormonal regulation of sodium, potassium, and chloride in fluid balance.",
@@ -1941,13 +1898,6 @@ def build_topic_9_vitamins(hb: BrightPathHandbook, comp: str, obj_list: list[str
         hb, 9, fond_t6, l2_offset=n5, promote_pattern=water_vit_re, demote_pattern=vit_demote_re, skip_intro=True
     )
 
-    hb.add_summary_box([ensure_period(x) for x in (s5[:3] + s6[:3])] or [
-        "Fat-soluble vitamins (A, D, E, K) require dietary lipids and bile for absorption and are stored in body tissues.",
-        "Water-soluble vitamins (B-complex and Vitamin C) act primarily as metabolic coenzymes with minimal storage.",
-    ])
-    practical_box(hb, [
-        "Identify Kenyan dietary sources of fat-soluble and water-soluble vitamins and cooking practices that conserve heat- and light-sensitive vitamins.",
-    ])
     hb.add_review_box([ensure_period(q, is_bullet=False) for q in (q5[:3] + q6[:3])] or [
         "Compare the absorption, transport, storage, and toxicity profiles of fat-soluble versus water-soluble vitamins.",
     ])
@@ -1978,12 +1928,6 @@ def build_topic_10_minerals(hb: BrightPathHandbook, comp: str, obj_list: list[st
         hb, 10, fond_t7, l2_offset=0, promote_pattern=min_promote, demote_pattern=min_demote, skip_intro=False, intro_title="Introduction to Minerals"
     )
 
-    hb.add_summary_box([ensure_period(x) for x in s7[:4]] or [
-        "Macro-minerals (calcium, phosphorus, magnesium, sulphur) and trace elements (iron, iodine, zinc, selenium, fluoride) support skeletal, metabolic, and enzymatic functions.",
-    ])
-    practical_box(hb, [
-        "Classify Kenyan animal and plant food sources rich in calcium, iron, zinc, and iodine.",
-    ])
     hb.add_review_box([ensure_period(q, is_bullet=False) for q in q7[:4]] or [
         "Distinguish macro-minerals from micro-minerals and describe two deficiency disorders for each group.",
     ])
@@ -2024,14 +1968,6 @@ def build_topic_11_emerging(hb: BrightPathHandbook, hfn800_doc: Document, comp: 
         subhead_set={"3.5 organic foods", "3.6 genetically modified food"},
     )
 
-    hb.add_summary_box([
-        "Emerging nutrition trends include plant-based eating patterns, sustainability beyond production practices, digital education delivery, organic foods, and genetically modified foods.",
-        "Major global and national nutrition challenges span acute malnutrition (MAM and SAM), stunting, micronutrient deficiencies, and rising overweight/obesity, driven by immediate, underlying, and basic determinants (UNICEF framework).",
-        "Coping strategies integrate household food security, infection management, targeted micronutrient prevention, and multi-sectoral nutrition policies.",
-    ])
-    practical_box(hb, prac_list or [
-        "Identify forms and causes of malnutrition and develop practical household and community strategies to address emerging nutrition trends and food-security challenges.",
-    ])
     hb.add_review_box([
         "Discuss four emerging nutrition trends and examine the health and safety considerations around organic and genetically modified foods.",
         "Distinguish MAM and SAM (kwashiorkor, marasmus, marasmic kwashiorkor) and explain the UNICEF conceptual framework of malnutrition.",
@@ -2080,24 +2016,23 @@ def main() -> None:
         "Describe the sources, chemical nature, digestion, absorption, metabolism, functions, and deficiency/excess conditions of macro- and micronutrients.",
         "Examine energy metabolism, water–electrolyte homeostasis, and emerging nutrition trends and malnutrition challenges.",
     ])
-    hb.add_h2("Course Topic Outline")
-    hb.add_table_caption("Table 0.1: Course Topic Structure for Principles of Human Nutrition")
+    hb.add_h2("Content Outline")
     hb.add_table(
-        ["Topic", "Topic Title"],
+        ["S/No", "Syllabus Topic"],
         [
-            ["Topic 1", "Introduction to the Science of Nutrition and Dietetics"],
-            ["Topic 2", "Orientation, Skills, Competencies, Ethics and Modern Practice"],
-            ["Topic 3", "Principles of Dietetics and Nutrient Utilization"],
-            ["Topic 4", "Carbohydrates"],
-            ["Topic 5", "Proteins"],
-            ["Topic 6", "Lipids (Fats and Oils)"],
-            ["Topic 7", "Energy Metabolism and Energy Balance"],
-            ["Topic 8", "Water and Electrolytes"],
-            ["Topic 9", "Vitamins (Fat-Soluble and Water-Soluble)"],
-            ["Topic 10", "Minerals (Macro-Minerals and Trace Elements)"],
-            ["Topic 11", "Emerging Issues and Trends in Human Nutrition and Dietetics"],
+            ["1", "Introduction to the Science of Nutrition and Dietetics"],
+            ["2", "Orientation, Skills, Competencies, Ethics and Modern Practice"],
+            ["3", "Principles of Dietetics and Nutrient Utilization"],
+            ["4", "Carbohydrates"],
+            ["5", "Proteins"],
+            ["6", "Lipids (Fats and Oils)"],
+            ["7", "Energy Metabolism and Energy Balance"],
+            ["8", "Water and Electrolytes"],
+            ["9", "Vitamins (Fat-Soluble and Water-Soluble)"],
+            ["10", "Minerals (Macro-Minerals and Trace Elements)"],
+            ["11", "Emerging Issues and Trends in Human Nutrition and Dietetics"],
         ],
-        col_widths_mm=[30, 140],
+        col_widths_mm=[20, 150],
         font_size=7.9,
     )
 
@@ -2132,9 +2067,6 @@ def main() -> None:
                 hb,
                 "Severe or prolonged inadequacy of dietary protein and energy results in Protein–Energy Malnutrition (PEM), clinically presenting as kwashiorkor (acute bilateral pitting oedema, hair/skin changes, fatty liver), marasmus (severe muscle and fat wasting), or marasmic kwashiorkor. Clinical signs, classification, and prevention are covered under Topic 11 (Emerging Issues and Trends).",
             )
-        if s_out:
-            hb.add_summary_box([ensure_period(x, is_bullet=True) for x in s_out[:5]])
-        practical_box(hb, prac)
         if q_out:
             hb.add_review_box([ensure_period(x, is_bullet=False) for x in q_out[:5]])
 

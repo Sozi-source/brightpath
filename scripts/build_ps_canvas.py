@@ -732,13 +732,6 @@ def build_topic_32_emerging(hb: BrightPathHandbook, comp: str) -> tuple[int, int
         "Adopt Micro-Scale & Safe Waste Protocols: Neutralize acids/bases before disposal, segregate hazardous reagents, and minimize sample volumes.",
         "Leverage Shared Regional Labs & Solar Backups: Partner with county food-testing labs, universities, and renewable power backups to ensure uninterrupted quality control.",
     ], style="check")
-    hb.add_summary_box([
-        "Modern physical science supports nutrition through green chemistry, rapid food-safety sensors, solar cold-chain physics, and digital laboratory instruments.",
-        "Accurate calibration, safe reagent disposal, and preventive equipment maintenance overcome cost and reliability challenges.",
-    ])
-    practical_box(hb, [
-        "Inspect a food-testing laboratory or hospital kitchen and document three physical-measurement instruments (balances, thermometers, pH meters) alongside their calibration procedures.",
-    ])
     hb.add_review_box([
         "Explain three ways modern physical science instruments improve food quality and safety monitoring.",
         "Outline three operational challenges facing laboratory instrumentation in developing settings and propose one coping strategy for each.",
@@ -826,22 +819,22 @@ def main() -> None:
         "Solve quantitative problems in units, dimensions, properties of matter, fluid mechanics, statics, dynamics, heat, light, electricity, and charged particles.",
         "Evaluate emerging physical-science technologies and safety practices in nutrition and food science.",
     ])
-    hb.add_h2("KNEC 8.1.0 Curriculum Map")
+    hb.add_h2("Content Outline")
     hb.add_table(
-        ["Domain", "Topics Covered", "Syllabus Codes"],
+        ["S/No", "Domain", "Topics Covered"],
         [
-            ["General & Inorganic Chemistry", "Atomic Structure, Periodic Table, Structure & Bonding, Chemical Equations, Redox Reactions.", "8.1.01 – 8.1.05"],
-            ["Organic Chemistry", "Intro to Organic Chemistry, Homologous Series, Hydrocarbons, Alcohols, Carbonyls, Carboxylic Acids, Alkyl Halides.", "8.1.06 – 8.1.12"],
-            ["Physical Chemistry", "Solutions & Concentration, Gases, Kinetic Theory, Solubility, Solutions, Thermochemistry, Equilibrium, Electrochemistry, Surface & Colloid Chemistry.", "8.1.13 – 8.1.21"],
-            ["Physics & Instrumentation", "Units & Measurements, Properties of Matter, Fluid Mechanics, Statics, Dynamics, Heat, Light, Optical Instruments, Electricity & Electromagnetism, Charged Particles.", "8.1.22 – 8.1.31"],
-            ["Emerging Trends", "Green analytical chemistry, rapid food biosensors, solar cold-chain physics, calibration & waste safety.", "8.1.32"],
+            ["1", "General & Inorganic Chemistry", "Atomic Structure, Periodic Table, Structure & Bonding, Chemical Equations, Redox Reactions."],
+            ["2", "Organic Chemistry", "Intro to Organic Chemistry, Homologous Series, Hydrocarbons, Alcohols, Carbonyls, Carboxylic Acids, Alkyl Halides."],
+            ["3", "Physical Chemistry", "Solutions & Concentration, Gases, Kinetic Theory, Solubility, Solutions, Thermochemistry, Equilibrium, Electrochemistry, Surface & Colloid Chemistry."],
+            ["4", "Physics & Instrumentation", "Units & Measurements, Properties of Matter, Fluid Mechanics, Statics, Dynamics, Heat, Light, Optical Instruments, Electricity & Electromagnetism, Charged Particles."],
+            ["5", "Emerging Trends", "Green analytical chemistry, rapid food biosensors, solar cold-chain physics, calibration & waste safety."],
         ],
-        col_widths_mm=[46, 94, 30],
+        col_widths_mm=[16, 48, 106],
         font_size=7.9,
     )
     hb.add_para(
-        "66 Nominal Hours (32 Theory / 34 Practical); prerequisite: Principles of Human Nutrition. "
-        "Assessed via formative coursework/practicals (40%) and summative qualifying examination (60%).",
+        "Prerequisite: Principles of Human Nutrition. "
+        "Assessed via formative coursework (40%) and summative qualifying examination (60%).",
         bold_lead="Delivery & Assessment:",
     )
 
@@ -903,11 +896,6 @@ def main() -> None:
             tw += w
             tt += t
 
-        if summaries:
-            hb.add_summary_box([ensure_period(s, is_bullet=True) for s in summaries])
-        prac_items = [p.get("heading", "") for p in sm.get("practical_content", []) if p.get("heading")]
-        if prac_items:
-            practical_box(hb, [f"Carry out laboratory or quantitative exercises on {x.lower()}." for x in prac_items])
         if reviews:
             hb.add_review_box([ensure_period(r, is_bullet=False) for r in reviews])
         stats[f"T{knec_seq}"] = f"{tw:,}w, {tt} tbl"

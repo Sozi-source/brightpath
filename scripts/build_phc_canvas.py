@@ -457,15 +457,6 @@ def build_topic_7_emerging(hb: BrightPathHandbook) -> None:
         "Promote Climate-Smart & Local Solutions: Encourage kitchen gardens, drought-tolerant nutritious crops, safe water treatment, fuel-efficient cooking, and community emergency grain reserves.",
         "Engage Communities as Active Partners: Use respectful dialogue, local leaders, youth networks, and transparent accountability scorecards to build lasting trust in health services.",
     ], style="check")
-    hb.add_summary_box([
-        "Kenya’s primary health care is shifting toward Universal Health Coverage, salaried/supported Community Health Promoters, digital reporting, and integrated non-communicable disease prevention.",
-        "Climate shocks, financing pressures, staffing gaps, and persistent inequality remain the primary barriers to equitable community health.",
-        "Sustainable solutions combine preventive investment, task-sharing, climate-smart local food systems, and active community ownership.",
-    ])
-    practical_box(hb, [
-        "Map three emerging health challenges affecting a selected ward or community unit in Kenya and propose one practical PHC response for each.",
-        "Role-play a county multisectoral meeting (Health, Agriculture, Water, Education) designing a climate-resilient child nutrition outreach plan.",
-    ])
     hb.add_review_box([
         "Explain four emerging trends reshaping primary health care in Kenya today.",
         "How do Community Health Promoters and electronic reporting tools strengthen community nutrition surveillance?",
@@ -507,19 +498,19 @@ def main() -> None:
         "Describe community-based health care (CBHC), community diagnosis, and the role of a nutritionist.",
         "Analyze interactions between nutrition, population growth, and desirable family size, and respond to emerging PHC trends.",
     ])
-    hb.add_h2("KNEC 29.2.0 Curriculum Structure")
+    hb.add_h2("Content Outline")
     hb.add_table(
-        ["Topic", "Syllabus Area", "Focus"],
+        ["S/No", "Syllabus Topic", "Focus"],
         [
-            ["Topic 1", "Background of Primary Health Care", "Definitions, Alma Ata, goals, Kenya PHC evolution, and levels of implementation."],
-            ["Topic 2", "Elements of Primary Health Care", "Essential Alma Ata elements and elements added by the Government of Kenya."],
-            ["Topic 3", "Fundamentals of Primary Health Care", "Equity, Five A’s, intersectoral collaboration, medical model, KEPH, and governance."],
-            ["Topic 4", "PHC Roles and Training Needs", "Awareness, participation, local resources, appropriate technology, and referrals."],
-            ["Topic 5", "Community Based Health Care (CBHC)", "CBHC approach, community diagnosis, needs assessment, CORPs, and nutritionist role."],
-            ["Topic 6", "Nutrition and Population", "Interactions between nutrition and population, and factors influencing family size."],
-            ["Topic 7", "Emerging Issues and Trends", "UHC/SHA, CHPs, digital health, climate resilience, triple burden, and coping strategies."],
+            ["1", "Background of Primary Health Care", "Definitions, Alma Ata, goals, Kenya PHC evolution, and levels of implementation."],
+            ["2", "Elements of Primary Health Care", "Essential Alma Ata elements and elements added by the Government of Kenya."],
+            ["3", "Fundamentals of Primary Health Care", "Equity, Five A’s, intersectoral collaboration, medical model, KEPH, and governance."],
+            ["4", "PHC Roles and Training Needs", "Awareness, participation, local resources, appropriate technology, and referrals."],
+            ["5", "Community Based Health Care (CBHC)", "CBHC approach, community diagnosis, needs assessment, CORPs, and nutritionist role."],
+            ["6", "Nutrition and Population", "Interactions between nutrition and population, and factors influencing family size."],
+            ["7", "Emerging Issues and Trends", "UHC/SHA, CHPs, digital health, climate resilience, triple burden, and coping strategies."],
         ],
-        col_widths_mm=[20, 62, 88],
+        col_widths_mm=[16, 62, 92],
         font_size=7.9,
     )
 
@@ -551,9 +542,6 @@ def main() -> None:
     )
     w, t = render_modules(["Unit 1: Introduction to Principles of Primary Health Care"], set())
     stats["T1"] = f"{w:,}w, {t} tables"
-    practical_box(hb, [
-        "Draw an organizational chart showing the roles and linkages across family, community, county, and national PHC levels in Kenya.",
-    ])
 
     # Topic 2: Elements of PHC <- Canvas Unit 2 + Unit 3
     topic_opener(
@@ -570,9 +558,6 @@ def main() -> None:
         ["Unit 2: Essential Elements of PHC", "Unit 3: Elements Added by the Government of Kenya"], s2
     )
     stats["T2"] = f"{w:,}w, {t} tables"
-    practical_box(hb, [
-        "Conduct a rapid environmental health and sanitation observation checklist for a local market, school, or residential area.",
-    ])
 
     # Topic 3: Fundamentals of PHC <- Canvas Unit 4 + Unit 6
     topic_opener(
@@ -589,9 +574,6 @@ def main() -> None:
         ["Unit 4: The Key Principles of Primary Health Care", "Unit 6: Characteristics of PHC"], s3
     )
     stats["T3"] = f"{w:,}w, {t} tables"
-    practical_box(hb, [
-        "Assess a local dispensary or health centre using the Five A’s of equity (Availability, Accessibility, Affordability, Acceptability, Appropriateness).",
-    ])
 
     # Topic 4: PHC Roles and Training Needs <- Canvas Unit 5
     topic_opener(
@@ -605,9 +587,6 @@ def main() -> None:
     )
     w, t = render_modules(["Unit 5: Strategies of PHC"], set())
     stats["T4"] = f"{w:,}w, {t} tables"
-    practical_box(hb, [
-        "Identify three examples of appropriate local technology used in Kenyan households to improve water safety, food storage, or hygiene.",
-    ])
 
     # Topic 5: Community Based Health Care (CBHC) <- Canvas Unit 7
     topic_opener(
@@ -621,9 +600,6 @@ def main() -> None:
     )
     w, t = render_modules(["Unit 7: Community Based Health Care (CBHC)"], set())
     stats["T5"] = f"{w:,}w, {t} tables"
-    practical_box(hb, [
-        "Prepare a simple community nutrition outreach plan outlining target group, key indicators, resource persons, and referral triggers.",
-    ])
 
     # Topic 6: Nutrition and Population <- Canvas Unit 8
     topic_opener(
@@ -637,9 +613,6 @@ def main() -> None:
     )
     w, t = render_modules(["Unit 8: Nutrition and Population"], set())
     stats["T6"] = f"{w:,}w, {t} tables"
-    practical_box(hb, [
-        "Develop a concise household counselling guide linking family size, maternal recovery, child feeding quality, and food security.",
-    ])
 
     # Topic 7: Emerging Issues and Trends (KNEC 29.2.07)
     build_topic_7_emerging(hb)

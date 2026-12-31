@@ -910,9 +910,6 @@ def main() -> None:
     _topic_header(hb, subs[2])
     wc, tc = render_native_slice(hb, slices["T2"], topic_num=2)
     stats["T2"] = f"{wc:,}w, {tc} native tables"
-    _practical_box(hb, subs[2], [
-        "Modify a standard Kenyan hospital meal (ugali, sukuma wiki, beef stew, ripe banana, tea) into clear liquid, full liquid, soft low-sodium, and high-energy/high-protein versions; identify any nutrient gaps.",
-    ])
     hb.add_review_box([
         "Differentiate between qualitative and quantitative diet modification with examples.",
         "List five factors that determine dietary modification for a hospitalized patient.",
@@ -947,10 +944,6 @@ def main() -> None:
         accent_hex="F5A000",
         fill_hex="FFFBEB",
     )
-    _practical_box(hb, subs[4], [
-        "Prepare a hygienic 500 mL blenderized kitchen tube feed using locally available Kenyan foods; compute kcal/mL and safe hang-time.",
-        "Demonstrate safe NG tube feeding setup, head-of-bed elevation (30–45°), flushing, and charting on a simulation checklist.",
-    ])
     hb.add_review_box([
         "State the clinical indications and contraindications for enteral vs parenteral nutrition.",
         "Compare bolus, intermittent, and continuous tube-feeding methods.",
@@ -983,9 +976,6 @@ def main() -> None:
         col_widths_mm=[44, 68, 54],
         font_size=7.6,
     )
-    _practical_box(hb, subs[5], [
-        "Review three sample prescriptions (TB regimen, hypertension/warfarin, HIV/ART) and prepare a simple patient meal-to-medicine timing chart.",
-    ])
     hb.add_review_box([
         "Explain three ways drugs affect food intake and nutritional status.",
         "Why should a patient on warfarin keep their sukuma wiki intake consistent rather than stopping it completely?",
@@ -1034,11 +1024,6 @@ def main() -> None:
         "Figure 6.1: Kenyan Healthy Eating Plate compared with the classic Food Guide Pyramid.",
         width_mm=160,
     )
-    _practical_box(hb, subs[6], [
-        "Using KFCT 2018 values above, compute energy, protein, calcium, and iron for 200 g boiled kidney beans + 150 g boiled kale + 100 g stewed omena.",
-        "Build a 1,800 kcal Kenyan diabetes-friendly exchange plan using the verified App. 27 macros.",
-        "Design a 1-day family menu mapped visually to the Food Guide Pyramid / Healthy Eating Plate.",
-    ])
     hb.add_review_box([
         "State six uses and five limitations of dietary standards (RDAs/DRIs).",
         "Differentiate between a food composition table and a food exchange list.",
@@ -1054,9 +1039,6 @@ def main() -> None:
     )
     wc, tc = render_native_slice(hb, slices["T7"], topic_num=7)
     stats["T7"] = f"{wc:,}w, {tc} native tables"
-    _practical_box(hb, subs[7], [
-        "Calculate BMI, REE (Mifflin–St Jeor or Harris–Benedict), TEE, and safe 500 kcal deficit target for one obese adult and +300–500 kcal surplus plan for one underweight adult.",
-    ])
     hb.add_review_box([
         "Outline five theories explaining body-weight regulation.",
         "State the WHO BMI cut-offs and waist-circumference risk thresholds for men and women.",
@@ -1072,9 +1054,6 @@ def main() -> None:
     )
     wc, tc = render_native_slice(hb, slices["T8"], topic_num=8)
     stats["T8"] = f"{wc:,}w, {tc} native tables"
-    _practical_box(hb, subs[8], [
-        "Formulate a 1-day Kenyan menu for (a) acute peptic ulcer disease, (b) celiac disease (wheat, barley, rye strictly excluded [Krause NCP, PDF pp. 90, 157]), and (c) chronic constipation.",
-    ])
     hb.add_review_box([
         "Explain dietary management of GERD, peptic ulcer disease, and dumping syndrome.",
         "Name three gluten-containing grains to exclude and five safe Kenyan staples for celiac disease.",
@@ -1094,9 +1073,8 @@ def main() -> None:
         "Most genetic metabolic disorders are inherited as autosomal-recessive traits (on non-sex chromosomes). The primary MNT goals are to maintain biochemical balance, support normal growth and development, and prevent acute metabolic crisis [Krause NCP, p. 890 / PDF p. 912].",
         space_after=5.0,
     )
-    hb.add_table_caption("Table 9.1: Key Definitions — Inborn Errors of Metabolism & Adverse Food Reactions")
     hb.add_table(
-        ["Term", "Clinical Definition"],
+        ["Term", "Definition"],
         [
             ["Inborn Error of Metabolism (IEM) / Genetic Metabolic Disorder", "An inherited condition resulting in the absence or reduced activity of a specific enzyme or cofactor needed for normal metabolism, causing substrate buildup or product deficiency [Krause NCP, p. 890 / PDF p. 912]."],
             ["Adverse Reaction to Food (ARF)", "An umbrella term covering both food allergies and food intolerances that produce distressing symptoms or adversely affect health [Krause NCP, Box 26-1, p. 480 / PDF p. 502]."],
@@ -1121,9 +1099,6 @@ def main() -> None:
         "Urea Cycle Disorders: Restrict dietary protein to 1–2 g/kg/day per tolerance + L-arginine (except arginase deficiency) + nitrogen-scavenging drugs [Krause NCP, PDF p. 926].",
         "Lactose Intolerance: Most lactose maldigesters tolerate 6–12 g/day with meals or as fermented dairy (mala, yogurt) and cheese [Krause NCP, PDF pp. 553, 562]; replace Ca/Vit D using omena and dark green leafy vegetables.",
         "Cow's Milk Protein Allergy (CMPA): Immune reaction to milk protein; breastfed infants continue breast milk while mother avoids dairy; formula-fed infants switch to extensively hydrolyzed or amino-acid formula.",
-    ])
-    _practical_box(hb, subs[9], [
-        "Design a safe dietary substitution sheet for a child with (a) PKU, (b) galactosaemia, (c) CMPA, and (d) lactose intolerance using local Kenyan foods/formulas.",
     ])
     hb.add_review_box([
         "State four core MNT principles for managing inborn errors of metabolism.",

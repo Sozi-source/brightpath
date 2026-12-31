@@ -385,9 +385,8 @@ def build_topic_7_neuromuscular(hb: BrightPathHandbook) -> None:
         "coordination, breathing, and gut motility — placing patients at high risk of aspiration pneumonia, dehydration, "
         "constipation, micronutrient deficiencies, and severe malnutrition."
     )
-    hb.add_table_caption("Table 7.1: Key Clinical Terms in Neuromuscular Nutrition Care")
     hb.add_table(
-        ["Term", "Clinical Definition"],
+        ["Term", "Definition"],
         [
             ["Dysphagia", "Difficulty or discomfort swallowing liquids, solids, or saliva, increasing the risk of choking and aspiration."],
             ["Aspiration", "Accidental entry of food, liquid, or saliva into the airway below the vocal cords (risking aspiration pneumonia)."],
@@ -611,17 +610,6 @@ def build_topic_7_neuromuscular(hb: BrightPathHandbook) -> None:
         font_size=7.4,
     )
 
-    hb.add_summary_box([
-        "Screen every acute stroke and progressive neuromuscular patient for dysphagia before giving oral food, liquids, or medicines.",
-        "Match food texture (Levels 1–3) and liquid thickness strictly to the swallowing evaluation, and seat patients upright at 90° during and 30 minutes after meals.",
-        "In Parkinson’s disease, separate high-protein meals from daytime levodopa doses when fluctuations occur; in epilepsy, monitor hidden sugars and anticonvulsant vitamin D/calcium interactions.",
-        "Monitor weight loss (especially ≥ 10% in motor neuron disease), hydration, neurogenic bowel/bladder balance, and discuss gastrostomy proactively before severe decline.",
-    ])
-    practical_box(hb, [
-        "Modify a standard Kenyan meal (ugali, sukuma wiki, and beef stew) into Level 1 Pureed and Level 2 Mechanically Altered textures, justifying each safety adjustment.",
-        "Design a complete 1-day protein-redistribution menu and medication-timing schedule for an adult with Parkinson’s disease taking levodopa three times daily.",
-        "Create a caregiver bedside checklist covering posture, bite size, safe liquid thickness, red-flag aspiration signs, and when to refer back for swallow review.",
-    ])
     hb.add_review_box([
         "Define dysphagia, aspiration, dysarthria, apraxia, spasticity, and bradykinesia.",
         "Describe the three phases of swallowing and state the nutrition risks if each phase fails.",
@@ -777,14 +765,6 @@ def main() -> None:
     )
     wc, tc = render_dt3_slice(hb, stream[3794:4160], topic_num=1)
     stats["T1"] = f"{wc:,}w, {tc} tables"
-    hb.add_summary_box([
-        "Respiratory illness raises breathing work and energy expenditure — provide small, frequent, high-energy, adequate-protein meals.",
-        "Warm fluids help loosen mucus secretions and prevent dehydration during fever and rapid breathing.",
-        "Avoid large heavy meals that press on the diaphragm and worsen breathlessness (dyspnoea).",
-    ])
-    practical_box(hb, [
-        "Plan a 1-day soft, high-energy, warm-fluid Kenyan meal plan for an adult recovering from acute pneumonia with poor appetite.",
-    ])
     hb.add_review_box([
         "Distinguish between upper and lower respiratory tract infections with two examples of each.",
         "Outline five nutritional priorities for a patient with acute pneumonia.",
@@ -809,13 +789,6 @@ def main() -> None:
     )
     wc, tc = render_dt3_slice(hb, stream[4160:4330], topic_num=2)
     stats["T2"] = f"{wc:,}w, {tc} tables"
-    hb.add_summary_box([
-        "Fever raises basal metabolic rate by roughly 10% per 1°C rise above normal — never withhold food during fever.",
-        "Prioritize hydration (2.5–3 L/day for adults as tolerated), high-value protein, easily digested energy foods, and vitamins A, C, and B-complex.",
-    ])
-    practical_box(hb, [
-        "Design a 24-hour liquid-to-soft Kenyan feeding schedule for a febrile patient experiencing anorexia and heavy sweating.",
-    ])
     hb.add_review_box([
         "Classify the major types of fever based on pattern and duration.",
         "Explain four metabolic changes caused by prolonged fever.",
@@ -844,9 +817,8 @@ def main() -> None:
         "In response, the body triggers accelerated breakdown of muscle and energy stores (catabolism), raising the risk of "
         "negative nitrogen balance, poor wound healing, infection, and prolonged hospital stay."
     )
-    hb.add_table_caption("Table 3.1: Key Definitions — Metabolic Stress, Trauma, and Surgery")
     hb.add_table(
-        ["Term", "Clinical Definition"],
+        ["Term", "Definition"],
         [
             ["Metabolic Stress", "The body’s physiological reaction to severe illness or injury that disrupts homeostasis, accelerating muscle breakdown and increasing energy and protein needs."],
             ["Trauma", "Severe physical injury or damage to body tissues caused by external events such as road accidents, falls, violence, or crush injuries."],
@@ -885,15 +857,6 @@ def main() -> None:
         font_size=7.9,
     )
     stats["T3"] = f"{wc:,}w, {tc} tables"
-    hb.add_summary_box([
-        "Prioritize haemodynamic stability during the ebb phase; initiate safe early enteral feeding once stable in the flow phase.",
-        "Avoid overfeeding critically ill patients — monitor blood glucose, electrolytes, and signs of refeeding syndrome closely.",
-        "Post-operative progression advances safely from clear liquids to full liquids, soft diet, and balanced high-protein recovery meals.",
-    ])
-    practical_box(hb, [
-        "Calculate daily energy and protein targets for a 70 kg adult 3 days after major abdominal surgery (with stress factor applied).",
-        "Design a 3-day progressive post-operative Kenyan menu advancing from liquid to soft high-protein meals.",
-    ])
     hb.add_review_box([
         "Contrast the ebb phase and flow phase of the metabolic response to severe stress.",
         "Explain why starvation responses differ from severe stress or sepsis responses.",
@@ -938,14 +901,6 @@ def main() -> None:
         space_after=4.0,
     )
     stats["T4"] = f"{wc:,}w, {tc} tables"
-    hb.add_summary_box([
-        "Major burns trigger the highest hypermetabolic state in clinical medicine — rapid wound healing depends on high energy, high protein, and key micronutrients.",
-        "Fluid resuscitation dominates the first 24 hours; initiate early enteral feeding once stable to protect the gut and reduce sepsis.",
-        "Ensure adequate vitamin C, zinc, and vitamin A to support collagen synthesis, immunity, and epithelial repair.",
-    ])
-    practical_box(hb, [
-        "Using the burn energy prediction equations in Topic 4, calculate daily kcal and protein needs for a 60 kg adult with 30% TBSA burns.",
-    ])
     hb.add_review_box([
         "Differentiate between first-, second-, and third-degree burns in depth and clinical features.",
         "Explain five reasons why major burns cause severe negative nitrogen balance.",
@@ -970,14 +925,6 @@ def main() -> None:
     )
     wc, tc = render_dt3_slice(hb, stream[4982:5246], topic_num=5)
     stats["T5"] = f"{wc:,}w, {tc} tables"
-    hb.add_summary_box([
-        "Preventing weight loss and muscle wasting early improves tolerance to chemotherapy, radiotherapy, and surgery.",
-        "Tailor meal temperature, texture, flavour, and timing to each patient’s active symptoms (anorexia, nausea, mucositis, diarrhoea).",
-        "Practice strict food safety during neutropenia and discourage unproven fad diets or extreme fasting.",
-    ])
-    practical_box(hb, [
-        "Plan a 1-day soft, fortified Kenyan menu for a patient undergoing chemotherapy with mouth sores (mucositis) and mild nausea.",
-    ])
     hb.add_review_box([
         "Define cancer cachexia and explain how it differs from simple starvation.",
         "Give three practical dietary strategies each for managing anorexia, nausea, and mucositis.",
@@ -1013,14 +960,6 @@ def main() -> None:
         "Dietary & Clinical Management: Supervised vitamin D and calcium replacement; calcium-rich Kenyan foods (omena, milk, mala, dark green leafy vegetables); safe sunlight exposure; monitor growth and bone recovery.",
     ], style="check")
     stats["T6"] = f"{wc:,}w, {tc} tables"
-    hb.add_summary_box([
-        "Protect bone health with adequate calcium (omena, dairy, dark leafy greens), vitamin D, protein, and weight-bearing activity.",
-        "Gradual weight loss markedly reduces mechanical load and pain in knee and hip osteoarthritis.",
-        "Anti-inflammatory whole-food patterns rich in omega-3 fats, fruits, and vegetables support joint health in rheumatoid arthritis.",
-    ])
-    practical_box(hb, [
-        "Design a calcium- and vitamin D-rich Kenyan daily meal plan using affordable local foods (omena, milk, mala, sukuma wiki, beans).",
-    ])
     hb.add_review_box([
         "Compare osteoarthritis and rheumatoid arthritis in cause, symptoms, and nutrition priorities.",
         "List five local Kenyan foods high in bioavailable calcium for preventing osteoporosis.",

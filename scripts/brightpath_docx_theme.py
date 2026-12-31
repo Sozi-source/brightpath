@@ -303,7 +303,7 @@ def _apply_running_hf(section, unit_label: str, topic_label: str, ink_color=NAVY
     fpPr = fp._p.get_or_add_pPr()
     fpPr.append(parse_xml(f'<w:pBdr {nsdecls("w")}><w:top w:val="single" w:sz="4" w:space="3" w:color="{BORDER_HEX}"/></w:pBdr>'))
     fpPr.append(parse_xml(f'<w:tabs {nsdecls("w")}><w:tab w:val="right" w:pos="9638"/></w:tabs>'))
-    fr1 = fp.add_run("BrightPath")
+    fr1 = fp.add_run("BrightPath Portal")
     _set_run_font(fr1, size=7.8, color=MUTED)
     fr_url = fp.add_run("  ·  www.tvethub.co.ke")
     _set_run_font(fr_url, size=7.6, color=MUTED)
@@ -360,21 +360,14 @@ class BrightPathHandbook:
     def _build_cover(self) -> None:
         # Always retain BrightPath brand Navy & Kenyan Gold styling on the cover page
         add_accent_stripe(self.doc, height_pt=6, width_mm=170.0)
-        self.add_spacer(122)
-
-        p = self.doc.add_paragraph()
-        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        p.paragraph_format.space_before = Pt(0)
-        p.paragraph_format.space_after = Pt(4)
-        r = p.add_run("BRIGHTPATH LEARNING PORTAL")
-        _set_run_font(r, size=11.5, bold=True, color=NAVY)
+        self.add_spacer(140)
 
         p2 = self.doc.add_paragraph()
         p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p2.paragraph_format.space_before = Pt(0)
         p2.paragraph_format.space_after = Pt(64)
         r2 = p2.add_run("Diploma in Nutrition and Dietetics")
-        _set_run_font(r2, size=10.5, color=MUTED)
+        _set_run_font(r2, size=11.0, bold=True, color=NAVY)
 
         p_title = self.doc.add_paragraph()
         p_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -428,7 +421,7 @@ class BrightPathHandbook:
         p_foot.paragraph_format.space_after = Pt(0)
         pPr = p_foot._p.get_or_add_pPr()
         pPr.append(parse_xml(f'<w:pBdr {nsdecls("w")}><w:top w:val="single" w:sz="4" w:space="6" w:color="{BORDER_HEX}"/></w:pBdr>'))
-        rf = p_foot.add_run("BrightPath  ·  www.tvethub.co.ke")
+        rf = p_foot.add_run("www.tvethub.co.ke")
         _set_run_font(rf, size=8.5, color=MUTED)
 
     def add_spacer(self, pt: float = 8) -> None:

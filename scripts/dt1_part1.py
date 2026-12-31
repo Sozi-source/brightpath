@@ -179,11 +179,6 @@ def build_topic_1(hb, sub: dict) -> None:
         fill_hex="FFFBEB",
     )
 
-    _practical_box(hb, sub, [
-        "Draw an organogram of a county referral hospital Nutrition Care Team showing reporting and referral lines.",
-        "In groups of 5–6, simulate a morning ward round involving a physician, nurse, nutritionist, pharmacist, speech therapist, and caregiver for a malnourished stroke patient.",
-        "Using a sample hospital admission chart, complete an ADIME worksheet including one accurate PES statement and two SMART monitoring indicators.",
-    ])
     hb.add_review_box([
         "Distinguish clearly between diet therapy, a therapeutic diet, and Medical Nutrition Therapy (MNT).",
         "Using a labelled diagram or table, explain four mechanisms linking undernutrition and infection.",
@@ -269,10 +264,6 @@ def build_topic_2(hb, sub: dict) -> None:
         "Misinformation and Myths: Conflicting advice from unverified online sources, peers, or herbal sellers undermining evidence-based prescriptions.",
     ])
 
-    _practical_box(hb, sub, [
-        "Modify a standard Kenyan hospital meal (ugali, sukuma wiki, beef stew, ripe banana, tea) into four distinct versions: (a) clear liquid, (b) full liquid, (c) soft low-sodium, and (d) high-energy/high-protein.",
-        "Evaluate nutritional adequacy of each modified menu and identify any nutrient gaps requiring fortification or short-term supplementation.",
-    ])
     hb.add_review_box([
         "Explain six core principles of therapeutic diet modification.",
         "Differentiate between qualitative and quantitative diet modification with two clinical examples of each.",
@@ -356,10 +347,6 @@ def build_topic_3(hb, sub: dict) -> None:
         fill_hex="FFFBEB",
     )
 
-    _practical_box(hb, sub, [
-        "Inspect labels of five products from a local pharmacy or supermarket (e.g., IFAS, zinc dispersible tablets, probiotic yogurt, fortified maize meal, and an herbal immune booster).",
-        "Classify each as a nutrient supplement, functional food, or nutraceutical; verify dosage against DRIs/ULs, registration markings, expiry, and administration advice (timing with food/tea).",
-    ])
     hb.add_review_box([
         "State four clinical indications for prescribing nutrient supplements and explain the 'food first' principle.",
         "Differentiate clearly among fortified foods, enriched foods, functional foods, and nutraceuticals using local Kenyan examples.",
@@ -489,10 +476,6 @@ def build_topic_4(hb, sub: dict) -> None:
         font_size=7.9,
     )
 
-    _practical_box(hb, sub, [
-        "Prepare a 500 mL hygienic kitchen blenderized tube feed using locally available Kenyan ingredients; calculate kcal/mL, protein/L, and safe hang-time.",
-        "Demonstrate safe NG tube feeding setup (head-of-bed elevation 30–45°, placement verification check, flushing protocol, and intake/output charting) on a simulation mannequin or checklist.",
-    ])
     hb.add_review_box([
         "Explain the clinical rationale behind the principle 'if the gut works, use it'.",
         "Compare NG, NJ, PEG, and PEJ enteral access routes by duration, tip location, and feeding method.",
@@ -557,10 +540,6 @@ def build_topic_5(hb, sub: dict) -> None:
         font_size=7.6,
     )
 
-    _practical_box(hb, sub, [
-        "Review three sample patient prescriptions (e.g., TB regimen [RHZE], HIV/hypertension regimen, and elderly warfarin + omeprazole + furosemide patient).",
-        "Identify all clinically significant drug–nutrient and food–drug interactions and draft a simple 1-page patient counselling chart showing exact meal-to-medicine timing.",
-    ])
     hb.add_review_box([
         "Define pharmacokinetic and pharmacodynamic drug–nutrient interactions, giving one clinical example of each.",
         "Why should a patient on warfarin NOT eliminate sukuma wiki and spinach from their diet completely?",
@@ -685,11 +664,6 @@ def build_topic_6(hb, sub: dict) -> None:
         bold_lead="Practical Menu Translation:",
     )
 
-    _practical_box(hb, sub, [
-        "Using KFCT 2018, calculate exact energy, protein, iron, calcium, and vitamin C for a lunch plate consisting of 200 g boiled kidney beans, 150 g boiled sukuma wiki, and 100 g stewed omena.",
-        "Build a 1,800 kcal diabetes-friendly Kenyan exchange plan (50% CHO, 20% protein, 30% fat) spread over 3 main meals and 2 snacks.",
-        "Design a balanced 1-day family menu visually mapped to the Food Guide Pyramid / Kenyan Healthy Eating Plate showing serving counts for each food group.",
-    ])
     hb.add_review_box([
         "Differentiate between EAR, RDA, AI, and UL in diet planning.",
         "Explain the concept of the 'edible conversion factor' in the Kenya Food Composition Tables (2018).",

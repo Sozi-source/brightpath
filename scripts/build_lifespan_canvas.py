@@ -539,15 +539,9 @@ def render_wk_blocks(
     def flush_special() -> None:
         nonlocal in_review, in_activity, in_summary, buf_items
         if in_summary and buf_items:
-            hb.add_summary_box([ensure_period(x, False) for x in buf_items[:6]])
+            pass
         elif in_activity and buf_items:
-            hb.add_callout(
-                "PRACTICAL LEARNING ACTIVITIES",
-                [f"• {ensure_period(x, True)}" for x in buf_items[:5]],
-                accent_hex="092B68",
-                fill_hex="F1F5F9",
-                icon_path=ICON_PRAC,
-            )
+            pass
         elif in_review and buf_items:
             hb.add_review_box([ensure_period(x, False) for x in buf_items[:8]])
         buf_items = []
@@ -771,25 +765,25 @@ def main() -> None:
         "Plan balanced diets for pre-schoolers, school-going children, adolescents, adults, and older persons.",
         "Analyze global and local emerging issues and trends across the human life cycle.",
     ])
-    hb.add_h2("KNEC 27.2.0 Curriculum Map")
+    hb.add_h2("Content Outline")
     hb.add_table(
-        ["Topic", "Syllabus Area", "Hours"],
+        ["S/No", "Syllabus Topic"],
         [
-            ["Topic 1", "Introduction to Nutrition in the Lifespan", "4h"],
-            ["Topic 2", "Introduction to Maternal and Child Health", "4h"],
-            ["Topic 3", "Pre-Conception Nutrition", "6h"],
-            ["Topic 4", "Nutrition During Pregnancy", "6h"],
-            ["Topic 5", "Lactation and Breastfeeding", "6h"],
-            ["Topic 6", "Early Infancy (0–6 Months) & Infant Feeding", "12h"],
-            ["Topic 7", "Complementary Feeding (6–24 Months)", "12h"],
-            ["Topic 8", "Pre-schoolers (25–59 Months)", "6h"],
-            ["Topic 9", "The School-Going Child (6–12 Years)", "4h"],
-            ["Topic 10", "Adolescence", "4h"],
-            ["Topic 11", "Adulthood", "4h"],
-            ["Topic 12", "Geriatric Nutrition (Older Age)", "4h"],
-            ["Topic 13", "Emerging Issues and Trends", "2h"],
+            ["1", "Introduction to Nutrition in the Lifespan"],
+            ["2", "Introduction to Maternal and Child Health"],
+            ["3", "Pre-Conception Nutrition"],
+            ["4", "Nutrition During Pregnancy"],
+            ["5", "Lactation and Breastfeeding"],
+            ["6", "Early Infancy (0–6 Months) & Infant Feeding"],
+            ["7", "Complementary Feeding (6–24 Months)"],
+            ["8", "Pre-schoolers (25–59 Months)"],
+            ["9", "The School-Going Child (6–12 Years)"],
+            ["10", "Adolescence"],
+            ["11", "Adulthood"],
+            ["12", "Geriatric Nutrition (Older Age)"],
+            ["13", "Emerging Issues and Trends"],
         ],
-        col_widths_mm=[24, 122, 24],
+        col_widths_mm=[20, 150],
         font_size=7.9,
     )
 

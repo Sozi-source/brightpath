@@ -93,9 +93,6 @@ def build_topic_7(hb, sub: dict) -> None:
         font_size=7.9,
     )
 
-    _practical_box(hb, sub, [
-        "Using two case scenarios (adult male BMI 16.8 kg/m² recovering from TB; adult female BMI 33.5 kg/m² with hypertension), calculate Mifflin–St Jeor REE, TEE, target calories, and draft a 1-day Kenyan weight-management menu for each.",
-    ])
     hb.add_review_box([
         "Define BMR, TEF, TEE, and weight cycling.",
         "Calculate the BMI of a 1.65 m tall adult weighing 84 kg and classify their health risk using WHO cut-offs.",
@@ -182,9 +179,6 @@ def build_topic_8(hb, sub: dict) -> None:
         font_size=7.9,
     )
 
-    _practical_box(hb, sub, [
-        "Formulate a 1-day Kenyan menu for: (a) an adult with acute peptic ulcer disease & anaemia, (b) a 9-year-old newly diagnosed with celiac disease, and (c) an older adult with chronic functional constipation.",
-    ])
     hb.add_review_box([
         "Compare the signs, symptoms, and modern dietary management of gastric vs duodenal peptic ulcer disease.",
         "Explain the dietary measures used to prevent early and late dumping syndrome.",
@@ -267,9 +261,6 @@ def build_topic_9(hb, sub: dict) -> None:
         bold_lead="Practical Lactose Intolerance Tip (Kenya):",
     )
 
-    _practical_box(hb, sub, [
-        "Compare three infant/child cases (suspected CMPA, classic lactose intolerance post-gastroenteritis, and PKU) and design: (a) a safe allergen/substrate avoidance sheet, and (b) equivalent nutrient substitutions using Kenyan foods/formulas.",
-    ])
     hb.add_review_box([
         "Outline the four core principles of Medical Nutrition Therapy in inborn errors of metabolism.",
         "Explain why a mother with a galactosaemic newborn must stop breastfeeding immediately, whereas a mother with a CMPA newborn may continue breastfeeding.",
@@ -378,10 +369,6 @@ def build_topic_10(hb, sub: dict) -> None:
         width_mm=134,
     )
 
-    _practical_box(hb, sub, [
-        "Calculate (a) daily ORS volume (Plan B) + zinc dose for a 9-month-old infant weighing 8 kg with some dehydration, and (b) catch-up energy requirement for an 18-month-old FTT child weighing 7.5 kg (ideal weight for height = 10.5 kg).",
-        "Demonstrate upright positioning and specialized cleft-palate bottle feeding technique using a doll/model.",
-    ])
     hb.add_review_box([
         "Why is mother's own breast milk preferred over formula for low-birth-weight preterm infants?",
         "Define failure to thrive and write the catch-up energy requirement formula.",
@@ -427,9 +414,6 @@ def build_topic_11(hb, sub: dict) -> None:
         "Strengthen Multidisciplinary Advocacy: Partner with county governments, regulators (KEBS, PPB, KNDI), and hospital management to enforce front-of-pack nutrition labelling, hospital menu standards, and adequate clinical staffing.",
     ])
 
-    _practical_box(hb, sub, [
-        "Select one current nutrition trend popular on Kenyan social media (e.g., intermittent fasting, 'slimming teas', keto diet, or immune-booster supplements) and prepare a 5-minute evidence-based brief evaluating its benefits, risks, and patient counselling guidance.",
-    ])
     hb.add_review_box([
         "Explain the concept of the 'triple burden of malnutrition' as observed in Kenya today.",
         "Discuss three ways digital technology can improve hospital and outpatient diet therapy delivery.",

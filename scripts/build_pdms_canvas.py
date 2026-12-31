@@ -483,12 +483,11 @@ def main() -> None:
         "Execute initial pilot production runs, break-even costing, market sampling, product launches, and KEBS regulatory commercialization.",
         "Apply pricing strategies, distribution channel management, the 7Ps marketing mix, personal selling, and professional customer care.",
     ])
-    hb.add_h2("KNEC 43.3.0 Curriculum Structure")
-    hb.add_table_caption("Table 0.1: KNEC Syllabus Topic Allocation for Unit 43.3.0 (55 Nominal Hours)")
+    hb.add_h2("Content Outline")
     hb.add_table(
-        ["Code", "Syllabus Topic", "Hours"],
-        [[s["code"], s["title"], f"{s['theory_hours']}T / {s['practical_hours']}P ({s['theory_hours'] + s['practical_hours']}h)"] for s in unit["sub_modules"]],
-        col_widths_mm=[26, 108, 36],
+        ["S/No", "Syllabus Topic"],
+        [[str(idx), s["title"]] for idx, s in enumerate(unit["sub_modules"], 1)],
+        col_widths_mm=[20, 150],
         font_size=8.2,
     )
 
@@ -684,8 +683,6 @@ def main() -> None:
                 font_size=8.0,
             )
 
-        hb.add_summary_box(summaries)
-        practical_box(hb, prac)
         hb.add_review_box(rev_qs)
 
     # End Matter

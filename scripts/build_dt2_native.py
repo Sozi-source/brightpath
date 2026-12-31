@@ -550,15 +550,6 @@ def main() -> None:
     )
     wc, tc = render_dt2_slice(hb, slices["T2"], topic_num=2)
     stats["T2"] = f"{wc:,}w, {tc} tables"
-    hb.add_summary_box([
-        "Avoid alcohol completely in every liver condition — viral hepatitis, fatty liver, cirrhosis, and hepatic failure.",
-        "Prevent muscle wasting in cirrhosis with adequate energy, sufficient protein, and small frequent meals including a late-evening snack.",
-        "Restrict sodium when ascites or oedema is present; adjust dietary fat according to tolerance and steatorrhoea in gallbladder disease.",
-    ])
-    practical_box(hb, [
-        "Plan a 1-day Kenyan menu for a patient with compensated cirrhosis and mild ascites (adequate energy, adequate protein, low sodium).",
-        "Design a low-fat symptomatic-phase meal plan for a patient with acute cholelithiasis using locally available Kenyan foods.",
-    ])
     hb.add_review_box([
         "Outline five metabolic functions of the liver and explain how liver disease disrupts them.",
         "Differentiate between viral hepatitis A, B, and C with respect to transmission and prevention.",
@@ -588,15 +579,6 @@ def main() -> None:
     )
     wc, tc = render_dt2_slice(hb, slices["T3"], topic_num=3)
     stats["T3"] = f"{wc:,}w, {tc} tables"
-    hb.add_summary_box([
-        "Mild acute pancreatitis advances quickly from brief bowel rest to low-fat oral meals; severe acute cases benefit from early enteral nutrition.",
-        "Chronic pancreatitis causes fat malabsorption and diabetes — pair meals with pancreatic enzyme replacement therapy and monitor fat-soluble vitamins.",
-        "Maintain lifelong alcohol and smoking cessation to prevent recurrent pancreatic injury.",
-    ])
-    practical_box(hb, [
-        "Formulate a progressive 3-stage feeding plan (clear liquid → soft low-fat → maintenance) for a patient recovering from acute pancreatitis.",
-        "Develop a high-energy Kenyan meal plan for an adult with chronic pancreatitis experiencing steatorrhoea and weight loss.",
-    ])
     hb.add_review_box([
         "Distinguish between the exocrine and endocrine functions of the pancreas.",
         "Compare the dietary management of acute versus chronic pancreatitis.",
@@ -643,15 +625,6 @@ def main() -> None:
         col_widths_mm=[38, 60, 72],
         font_size=7.8,
     )
-    hb.add_summary_box([
-        "Target modifiable cardiovascular risk factors together: diet, physical activity, healthy weight, zero tobacco, and limited alcohol.",
-        "The DASH diet emphasizes vegetables, fruits, whole grains, low-fat dairy, beans, and lean fish/poultry while capping sodium.",
-        "In chronic lung diseases (COPD, emphysema, chronic bronchitis), provide small frequent energy-dense meals, adequate protein, and fluids to ease breathing and preserve muscle.",
-    ])
-    practical_box(hb, [
-        "Adapt a standard Kenyan family menu (ugali, beef stew, sukuma wiki, mandazi, tea) to fully comply with DASH and lipid-lowering principles.",
-        "Conduct a mock 10-minute lifestyle and sodium-reduction counselling session for a newly diagnosed hypertensive adult.",
-    ])
     hb.add_review_box([
         "Classify modifiable and non-modifiable risk factors for cardiovascular disease.",
         "State the blood pressure categories and outline the core daily food-group targets of the DASH diet.",
@@ -687,16 +660,6 @@ def main() -> None:
     )
     wc, tc = render_dt2_slice(hb, slices["T5"], topic_num=5)
     stats["T5"] = f"{wc:,}w, {tc} tables"
-    hb.add_summary_box([
-        "Protein needs flip sharply at dialysis: pre-dialysis CKD limits protein to slow progression, while haemodialysis and peritoneal dialysis require HIGHER protein.",
-        "Match fluid, sodium, potassium, and phosphorus prescriptions strictly to serum labs, urine output, oedema, and dialysis type.",
-        "Replace water-soluble vitamins lost during dialysis and emphasize safe cooking methods (such as leaching vegetables) when potassium is elevated.",
-    ])
-    practical_box(hb, [
-        "Compute daily energy, protein, fluid, and sodium targets for a 65 kg Kenyan adult on haemodialysis with 400 mL/day urine output.",
-        "Prepare a Kenyan food-substitution sheet separating high-potassium and low-potassium vegetables and fruits.",
-        "Design a kidney-stone prevention sheet covering hydration, sodium moderation, and oxalate awareness.",
-    ])
     hb.add_review_box([
         "Contrast nephritic syndrome and nephrotic syndrome in clinical presentation and protein management.",
         "State the five stages of chronic kidney disease using GFR cut-offs.",
@@ -719,14 +682,6 @@ def main() -> None:
     )
     wc, tc = render_dt2_slice(hb, slices["T6"], topic_num=6)
     stats["APP"] = f"{wc:,}w, {tc} tables"
-    hb.add_summary_box([
-        "In gout, limit organ meats, shellfish, sugary beverages, and alcohol (especially beer); emphasize hydration, low-fat dairy, and gradual weight management.",
-        "Hyperthyroidism raises metabolic rate — provide high-energy, high-protein, nutrient-dense meals to prevent muscle wasting.",
-        "Hypothyroidism slows metabolism — support healthy weight with fibre-rich balanced meals and separate levothyroxine from iron or calcium supplements.",
-    ])
-    practical_box(hb, [
-        "Build a 1-day low-purine Kenyan meal plan for an adult recovering from an acute gout flare.",
-    ])
     hb.add_review_box([
         "Explain the relationship between purine metabolism, serum uric acid, and acute gout attacks.",
         "Give four examples each of high-purine and low-purine foods commonly eaten in Kenya.",

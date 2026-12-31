@@ -397,12 +397,11 @@ def main() -> None:
         "Enforce compliance with Cap 242, Cap 254, Cap 505, Food Hygiene Regulations, KNDI Act 2007, OSHA 2007, and EMCA.",
         "Navigate county government permitting, KNDI practitioner/facility licensing, and administrative natural justice safeguards.",
     ])
-    hb.add_h2("KNEC 19.1.0 Curriculum Structure")
-    hb.add_table_caption("KNEC Syllabus Topic Allocation for Unit 19.1.0 (44 Nominal Hours)")
+    hb.add_h2("Content Outline")
     hb.add_table(
-        ["Code", "Syllabus Topic", "Hours"],
-        [[s["code"], s["title"], f"{s['theory_hours']}T / {s['practical_hours']}P ({s['theory_hours'] + s['practical_hours']}h)"] for s in unit["sub_modules"]],
-        col_widths_mm=[26, 108, 36],
+        ["S/No", "Syllabus Topic"],
+        [[str(idx), s["title"]] for idx, s in enumerate(unit["sub_modules"], 1)],
+        col_widths_mm=[20, 150],
         font_size=8.4,
     )
 
@@ -468,14 +467,6 @@ def main() -> None:
         "Codex Alimentarius Commission Standards: Global FAO/WHO benchmarks for food contaminants, aflatoxin tolerances, and fortification adopted by KEBS.",
         "WTO TRIPS Agreement & Paris Convention: Binding international IP treaties protecting Kenyan trademarks, food patents, and geographical indications.",
     ], style="diamond")
-    hb.add_summary_box([
-        "Law enforces social order, distinguishes criminal public offences from civil private wrongs, and derives supreme validity from the Constitution of Kenya 2010.",
-        "Under the Constitution and Judicature Act (Cap 8), Kenyan law integrates primary Acts, delegated legislation, ratified treaties, common law, equity, case law, African customary law, and Islamic law.",
-    ])
-    prac(hb, [
-        "Draw an annotated hierarchy chart mapping all sources of Kenyan law from Constitution 2010 down to subordinate county by-laws.",
-        "Prepare a short report identifying two Kenyan nutrition Acts of Parliament and two ratified international treaties relevant to clinical nutrition.",
-    ])
     hb.add_review_box([
         "Distinguish criminal wrongs from civil wrongs across parties, burden of proof, and court remedies.",
         "Explain parliamentary and judicial controls over delegated legislation (substantive vs. procedural ultra vires).",
@@ -525,14 +516,6 @@ def main() -> None:
         "Prosecution & Legal Counsel: The Office of the Director of Public Prosecutions (ODPP) institutes criminal charges under Cap 254/242 on behalf of the Republic ('R v Accused' — proof beyond reasonable doubt), while the Attorney General represents government agencies in civil suits.",
         "Civil vs. Criminal Standard: Civil catering contract, clinic lease, or negligence claims run between private parties ('Plaintiff v Defendant') on a balance of probabilities, awarding damages or injunctions rather than fines or imprisonment.",
     ], style="check")
-    hb.add_summary_box([
-        "Chapter 10 of the Constitution 2010 organizes Kenya's courts cleanly into Superior Courts (Supreme Court, Court of Appeal, High Court, ELRC, ELC) and Subordinate Courts (Magistrates', Kadhis', Courts Martial, Tribunals).",
-        "Knowing exact pecuniary caps, subject-matter exclusivity, and appellate pathways prevents nutrition, workplace, or environmental disputes from being dismissed for want of jurisdiction.",
-    ])
-    prac(hb, [
-        "Sketch an organizational flowchart of Kenya's Judiciary showing appeal routes from a Sub-County Magistrates' Court or Tribunal up to the Supreme Court.",
-        "Observe a live Magistrates' Court or Tribunal session and compile a brief report summarizing officer roles, burden of proof, and procedures observed.",
-    ])
     hb.add_review_box([
         "State five constitutional principles guiding the Kenyan Judiciary under Article 159(2).",
         "Compare the jurisdictions of Magistrates' Courts, Kadhis' Courts, the High Court, and the Employment and Labour Relations Court.",
@@ -578,14 +561,6 @@ def main() -> None:
     s3_e = extract_source_stream(src, 1988, 2070)
     emit_stream(hb, 3, 6, s3_e, seen_h2=seen3, promote_h2=False)
 
-    hb.add_summary_box([
-        "Tortious liability arises from breach of a legal duty fixed by law rather than prior contract, redressing victims via unliquidated damages or injunctions.",
-        "Nutrition practitioners must master all seven general defences, capacity limits, negligence (duty, breach, damage, res ipsa loquitur), trespass, nuisance, defamation, and passing off.",
-    ])
-    prac(hb, [
-        "Research one East African res ipsa loquitur or food-contamination negligence case and summarize the three elements proven in court.",
-        "Analyze which tort defences shield a County Public Health Officer seizing unsafe fortified flour inside a retail shop.",
-    ])
     hb.add_review_box([
         "Contrast damnum sine injuria with injuria sine damno using decided authority (Mogul Steamship vs. Ashby v White).",
         "State seven general defences in tort and discuss legal capacity limits affecting minors, corporations, and the State.",
@@ -627,13 +602,6 @@ def main() -> None:
     s4_dis = extract_source_stream(src, 1209, 1302, drop_ranges=[(1209, 1215), (1260, 1266)])
     emit_stream(hb, 4, 6, s4_dis, seen_h2=seen4, promote_h2=False)
 
-    hb.add_summary_box([
-        "A valid contract requires definite offer, unconditional acceptance, real consideration, intention to create legal relations, legal capacity, genuine consent, and lawful object.",
-        "Contracts vitiated by operative mistake, misrepresentation, duress, undue influence, or illegality are void or voidable; discharge unlocks damages, quantum meruit, specific performance, injunction, or rescission.",
-    ])
-    prac(hb, [
-        "Inspect an institutional food-supply contract, a staff service agreement, and a kitchen equipment lease to identify offer, consideration, conditions/warranties, and termination clauses.",
-    ])
     hb.add_review_box([
         "Distinguish an offer from an invitation to treat with reference to Pharmaceutical Society v Boots and Carlill v Carbolic Smoke Ball Co.",
         "Explain contractual capacity rules protecting minors across binding, voidable, and void contracts.",
@@ -711,13 +679,6 @@ def main() -> None:
         col_widths_mm=[48, 122],
         font_size=8.0,
     )
-    hb.add_summary_box([
-        "Kenya's Employment Act (2007) replaces colonial Cap 226/229 rules, establishing automatic casual-to-term conversion, 21-day annual leave, 3-month paid maternity leave without annual leave forfeiture, and 2-week paternity leave.",
-        "Every dismissal or redundancy requires BOTH valid substantive grounds and strict procedural fairness (Sec. 40 and 41), enforced by the Employment and Labour Relations Court (ELRC).",
-    ])
-    prac(hb, [
-        "Draft a complete Section 10 Employment Contract between a private nutrition wellness clinic and a newly hired Diploma Nutritionist.",
-    ])
     hb.add_review_box([
         "Contrast a contract of service with a contract for services using three common-law tests.",
         "Outline mandatory employee entitlements for annual, maternity, paternity, and sick leave under Kenya's Employment Act 2007.",
@@ -763,13 +724,6 @@ def main() -> None:
     s6_prop = extract_source_stream(src, 2708, 2726)
     emit_stream(hb, 6, 3, s6_prop, promote_h2=False)
     p(hb, "Before executing any nutrition clinic or commercial kitchen lease, verify: (a) official Lands Registry ownership search; (b) County commercial/medical change-of-user zoning; (c) adequate municipal water pressure, 3-phase power, and grease-trap drainage; and (d) explicit repair and extractor-hood installation covenants.", bold_lead="Leasehold Due Diligence:")
-    hb.add_summary_box([
-        "Nutrition entrepreneurs choose among sole proprietorships, general partnerships, LLPs, limited liability companies (separate corporate entity), and co-operative societies.",
-        "Business premises are acquired via purchase, fixed-term lease, periodic tenancy, concession licence, or partner contribution after checking exclusive possession, zoning, and sanitary compliance.",
-    ])
-    prac(hb, [
-        "Survey three local nutrition clinics, bakeries, or catering outlets to document their legal ownership structure, BRS certificate type, and premises acquisition terms.",
-    ])
     hb.add_review_box([
         "Compare a General Partnership, LLP, and Private Limited Company across liability, perpetual succession, and regulatory compliance.",
         "Explain the principle in Salomon v Salomon and state two grounds upon which a court may lift the corporate veil.",
@@ -814,14 +768,6 @@ def main() -> None:
         "Sale of Goods Act (Cap 31): Protects buyers via non-excludable implied conditions: seller's right to sell (Sec. 14), strict correspondence with description (Sec. 15), merchantable quality and fitness for consumption (Sec. 16), and bulk deliveries matching approved tender samples (Sec. 17). Breach lets hospitals reject entire rotten deliveries and sue for replacement price differences.",
         "Weights & Measures Act (Cap 513) & Consumer Protection Act (2012): Require annual stamping/calibration of butcher, bakery, and nutrition clinic scales, prohibit misleading price displays or tampered Best-Before stamps, and outlaw unconscionable disclaimer clauses.",
     ], style="dot")
-    hb.add_summary_box([
-        "Cap 254 prohibits adulteration, decomposed food, misleading cure claims, and unsanitary handling while empowering tripartite sampling and magistrate condemnation.",
-        "Food Hygiene Regulations govern structural hygiene and 6-monthly handler medical checks; the BMS Act 2012 restricts formula promotion; and Caps 505, 31, and 513 guarantee honest descriptions, merchantable quality, and accurate weights.",
-    ])
-    prac(hb, [
-        "Inspect an institutional kitchen against the Kenyan Food Hygiene Regulations checklist and draft a prioritized corrective action report.",
-        "Audit labels on five retail food products (including one infant cereal) against Cap 254, KEBS KS EAS 38, Cap 505, and the BMS Act 2012.",
-    ])
     hb.add_review_box([
         "Explain four statutory offences under Cap 254 and describe the tripartite sampling procedure and written warranty defence.",
         "List six mandatory food hygiene rules governing commercial catering premises and food handlers in Kenya.",
@@ -895,14 +841,6 @@ def main() -> None:
         col_widths_mm=[38, 44, 88],
         font_size=7.7,
     )
-    hb.add_summary_box([
-        "KNEC Unit 19.1.08 spans eight essential statutes regulating controlled substances (Cap 245), food safety (Cap 254), sanitation (Cap 242), agrochemicals (Cap 346), environment (EMCA), disposal rules, professional licensure (KNDI Act 2007), and occupational safety (OSHA/WIBA 2007).",
-        "Understanding statutory offences, inspection powers, PPE defences, and condemnation procedures protects patients, kitchen staff, communities, and the nutritionist's practising licence.",
-    ])
-    prac(hb, [
-        "Conduct a comprehensive compliance inspection of an institutional kitchen or food plant against Cap 242, Cap 254, EMCA, Waste Disposal rules, KNDI Act, and OSHA 2007.",
-        "Draft a hospital standard operating procedure (SOP) for Board-of-Survey condemnation and destruction of expired F-75/RUTF therapeutic nutrition stock.",
-    ])
     hb.add_review_box([
         "Explain four ways the Public Health Act (Cap 242) safeguards municipal water supplies, meat, milk, and dry foodstuffs.",
         "Contrast employer duties with statutory worker-negligence defences under the Pest Control Products Act (Cap 346).",
@@ -952,14 +890,6 @@ def main() -> None:
         "3. Honest Claim Form Completion: Record exact dates, loss causes, and item inventories without exaggeration—fraudulent inflation voids all policy recovery.",
         "4. Documentary Substantiation: Attach KRA eTIMS purchase invoices, stock movement ledgers, equipment asset registers, repair quotes, and clinician injury reports.",
         "5. Investigation, Loss Adjustment & Settlement: An IRA-licensed Loss Adjuster inspects damage, verifies proximate cause, applies excess or Average Clause math, issues indemnity payout, and exercises subrogation against negligent third parties.",
-    ])
-    hb.add_summary_box([
-        "Insurance relies on seven legal doctrines—insurable interest, utmost good faith, indemnity, subrogation, contribution, proximate cause, and mitigation—supervised in Kenya by the IRA under Cap 487.",
-        "Clinics and food enterprises pair Professional Indemnity, Product/Public Liability, WIBA, and Stock Deterioration covers with disciplined five-step claims documentation.",
-    ])
-    prac(hb, [
-        "Design a risk-protection schedule selecting appropriate insurance policies for a commercial weaning-food processing plant employing 25 workers.",
-        "Examine a sample Kenyan WIBA and commercial fire claim checklist to map required evidence from loss notice through settlement.",
     ])
     hb.add_review_box([
         "Explain utmost good faith and insurable interest using examples from clinical nutrition and catering businesses.",
@@ -1013,14 +943,6 @@ def main() -> None:
         "World Trade Organization (WTO) & TRIPS Agreement: Integrates binding IP minimums into global food trade—20-year patents, 10-year renewable trademarks, geographical indications (GIs), copyright, and undisclosed regulatory data protection.",
         "Well-Known Marks (Paris Convention Art. 6bis & Cap 506 Sec. 15A): Celebrated global and regional nutrition brands gain protection against confusing imitation or dilution in Kenya even prior to local registration or across adjacent goods.",
     ], style="check")
-    hb.add_summary_box([
-        "Kenyan IP law encompasses patents (KIPI, 20-year novelty term), copyright (KECOBO, automatic life+50y protection for nutrition manuals/apps), and trade/service marks (KIPI, renewable 10-year terms).",
-        "Mastering Cap 506 registration steps, disclaimers, mark functions, infringement remedies, WTO TRIPS rules, and well-known mark protection safeguards nutrition enterprise innovations.",
-    ])
-    prac(hb, [
-        "Survey five commercial Kenyan food/beverage brands to analyze how their marks fulfill origin, quality, and advertising functions, noting any visible Cap 506 disclaimers.",
-        "Write a concise brief contrasting civil trademark remedies against ACA criminal enforcement under Kenya's WTO TRIPS commitments.",
-    ])
     hb.add_review_box([
         "State four patentability criteria under Kenya's Industrial Property Act and explain three grounds for compulsory licensing.",
         "Outline the five procedural steps to register a nutrition product trademark at KIPI and list four categories of un-registrable marks under Cap 506.",
@@ -1069,14 +991,6 @@ def main() -> None:
         "Article 47 & Natural Justice Safeguards: Under Article 47 of the Constitution 2010 and the Fair Administrative Action Act (2015), licensing bodies cannot arbitrarily revoke permits without written reasons, reasonable notice, and compliance with Natural Justice: (a) Audi Alteram Partem (right to a fair hearing prior to adverse action) and (b) Nemo Judex in Causa Sua (impartial adjudicator free from financial or personal bias).",
         "High Court Prerogative Remedies: Unlawful, ultra vires, or biased closure/revocation orders are challenged in the High Court via Certiorari (quashing an illegal order), Prohibition (stopping ongoing unlawful action), or Mandamus (compelling statutory licence issuance/renewal).",
     ], style="check")
-    hb.add_summary_box([
-        "Devolved County Governments oversee premises sanitation and Unified Single Business Permits while KNDI registers and licenses individual practitioners and clinics nationwide.",
-        "Licensed practitioners must uphold ethical scopes and annual CPD, while administrative regulators remain strictly bound by Article 47, Natural Justice, and High Court judicial review.",
-    ])
-    prac(hb, [
-        "Conduct a local field study mapping how your County Government's Health and Trade departments process Unified Business Permits and sanitary clearances.",
-        "Compile a step-by-step procedural portfolio detailing every form, prerequisite, and authority involved in obtaining a KNDI Annual Practising Licence.",
-    ])
     hb.add_review_box([
         "Describe how Kenya's County Assemblies, CECMs, and Public Health Officers regulate food and nutrition businesses.",
         "Outline the four sequential stages required for a nutrition graduate to obtain KNDI registration and open a licensed outpatient clinic.",
@@ -1117,14 +1031,6 @@ def main() -> None:
         "Embed Continuous Legal CPD & Regulatory Scanning: Track Kenya Gazette statutory supplements, KNDI ethical circulars, KEBS fortification notices, and ODPC compliance guidelines every quarter.",
         "Leverage Co-operative Compliance & Association Advocacy: Pool SME food entrepreneurs into shared KEBS-certified kitchens and lab testing co-operatives while advocating through KNDI chapters for single-window eCitizen licensing.",
     ], style="check")
-    hb.add_summary_box([
-        "Key emerging legal trends span Data Protection Act (2019) clinical privacy, Social Health Authority reimbursement compliance, e-commerce meal delivery accountability, and nutrient-profile labelling.",
-        "Proactive client consent templates, regular legal CPD, and cooperative/professional-association advocacy turn multi-agency complexity into durable institutional trust.",
-    ])
-    prac(hb, [
-        "Audit five Kenyan online meal-delivery or nutrition-supplement social-media pages for compliance with Data Protection consent, Cap 254 claims rules, and KNDI practitioner credentials.",
-        "Lead a seminar proposing single-window regulatory reforms to lower compliance barriers for startup Kenyan nutrition SMEs.",
-    ])
     hb.add_review_box([
         "Discuss three emerging legal trends reshaping digital nutrition counselling and retail food marketing in Kenya.",
         "Explain three regulatory challenges facing small nutrition enterprises today and outline practical compliance coping strategies.",

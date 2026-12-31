@@ -753,15 +753,6 @@ def build_topic_8_drug_abuse(hb: BrightPathHandbook, comp: str) -> tuple[int, in
         "Nutritional Care & Rehabilitation: Correct dehydration and electrolyte imbalances, restore thiamine and B-complex vitamins, provide high-protein, nutrient-dense balanced meals to rebuild lean body mass, and treat co-existing gastritis or liver dysfunction.",
         "Community & Institutional Referral: Link affected persons and families to certified rehabilitation centres, county mental-health units, and the National Authority for the Campaign Against Alcohol and Drug Abuse (NACADA) helpline services.",
     ], style="check")
-    hb.add_summary_box([
-        "Substance abuse spans depressants, stimulants, opioids, cannabinoids, hallucinogens, and inhalants — with alcohol, tobacco, bhang, and khat/muguka most prevalent in Kenyan communities.",
-        "Chronic substance use causes severe nutritional depletion (especially thiamine, folate, zinc, and protein–energy malnutrition) alongside liver, cardiovascular, and mental-health harm.",
-        "Effective management integrates medical detoxification, counselling, structured nutrition rehabilitation, and supportive family and community reintegration.",
-    ])
-    practical_box(hb, [
-        "Design a youth-friendly nutrition and substance-abuse awareness poster highlighting the hidden nutritional and organ harms of alcohol, tobacco, and muguka.",
-        "Plan a 7-day restorative menu for a client recovering from chronic alcohol dependence with mild underweight and thiamine deficiency.",
-    ])
     hb.add_review_box([
         "Distinguish between drug misuse, drug tolerance, and drug dependence.",
         "List four classes of abused drugs and give two examples commonly seen in Kenyan communities for each.",
@@ -817,14 +808,6 @@ def build_topic_9_emerging(hb: BrightPathHandbook, comp: str) -> tuple[int, int]
         "Adopt One Health and Climate-Resilient Preparedness: Coordinate county health, veterinary, water, and agriculture teams for rapid outbreak detection, safe carcass disposal, water chlorination, and vector control.",
         "Empower Community Health Promoters (CHPs): Equip CHPs with digital reporting tools and standardized job aids for early danger-sign recognition, lifestyle counselling, and timely facility referral.",
     ], style="check")
-    hb.add_summary_box([
-        "Modern disease control must address both persistent communicable threats (including AMR and climate-driven outbreaks) and surging diet-related non-communicable diseases.",
-        "Integrated screening, healthy food-environment policies, One Health surveillance, and community-level lifestyle counselling offer the strongest sustainable response.",
-    ])
-    practical_box(hb, [
-        "Conduct a mini field assessment in a local community or clinic to identify two communicable and two non-communicable disease trends, and recommend one nutrition-focused coping strategy for each.",
-        "Lead a group discussion on practical ways Community Health Promoters can help curb antimicrobial resistance and promote early hypertension/diabetes screening.",
-    ])
     hb.add_review_box([
         "Explain four emerging trends shaping communicable and non-communicable disease patterns in Kenya.",
         "How does antimicrobial resistance threaten the management of communicable diseases?",
@@ -943,21 +926,21 @@ def main() -> None:
         "Describe drug and substance abuse in the community, its nutritional and health impacts, and evidence-based management approaches.",
         "Analyze emerging issues and trends affecting communicable and non-communicable disease control in Kenya.",
     ])
-    hb.add_h2("KNEC 35.3.0 Curriculum Structure")
+    hb.add_h2("Content Outline")
     hb.add_table(
-        ["Topic", "Unit Section", "Core Focus"],
+        ["S/No", "Syllabus Topic", "Core Focus"],
         [
-            ["Topic 1", "Principles & Transmission Cycle", "Key infectious-disease terms, gradients of infection, and the chain & modes of transmission."],
-            ["Topic 2", "Oral–Faecal Transmitted Diseases", "Diarrhoeal diseases, typhoid fever, amoebiasis, cholera, and bacillary dysentery (shigellosis)."],
-            ["Topic 3", "Airborne & Respiratory Diseases", "Common cold, measles, influenza, diphtheria, pertussis, pneumonia, bronchitis, meningitis, TB, and leprosy."],
-            ["Topic 4", "Vector-Borne Diseases", "Mosquito-borne (malaria, dengue, chikungunya, Zika, RVF, yellow fever), plague, schistosomiasis, and louse-borne diseases."],
-            ["Topic 5", "HIV, AIDS & Viral Infections", "Transmission, progression, comprehensive nutrition in HIV and AIDS, and herpes zoster."],
-            ["Topic 6", "Zoonoses & Community Control", "Anthrax, brucellosis, salmonellosis, direct-contact diseases, giardiasis, rabies, and community participation."],
-            ["Topic 7", "Non-Communicable Diseases", "RA, osteoarthritis, gout, IBD, obesity, osteoporosis, diabetes, cancer, prevention, and palliative care."],
-            ["Topic 8", "Drug and Substance Abuse", "Classes of abused drugs, Kenyan community substances, youth vulnerability, nutritional harm, and rehabilitation."],
-            ["Topic 9", "Emerging Issues and Trends", "Dual burden, antimicrobial resistance, climate outbreaks, One Health, digital surveillance, and coping strategies."],
+            ["1", "Principles & Transmission Cycle", "Key infectious-disease terms, gradients of infection, and the chain & modes of transmission."],
+            ["2", "Oral–Faecal Transmitted Diseases", "Diarrhoeal diseases, typhoid fever, amoebiasis, cholera, and bacillary dysentery (shigellosis)."],
+            ["3", "Airborne & Respiratory Diseases", "Common cold, measles, influenza, diphtheria, pertussis, pneumonia, bronchitis, meningitis, TB, and leprosy."],
+            ["4", "Vector-Borne Diseases", "Mosquito-borne (malaria, dengue, chikungunya, Zika, RVF, yellow fever), plague, schistosomiasis, and louse-borne diseases."],
+            ["5", "HIV, AIDS & Viral Infections", "Transmission, progression, comprehensive nutrition in HIV and AIDS, and herpes zoster."],
+            ["6", "Zoonoses & Community Control", "Anthrax, brucellosis, salmonellosis, direct-contact diseases, giardiasis, rabies, and community participation."],
+            ["7", "Non-Communicable Diseases", "RA, osteoarthritis, gout, IBD, obesity, osteoporosis, diabetes, cancer, prevention, and palliative care."],
+            ["8", "Drug and Substance Abuse", "Classes of abused drugs, Kenyan community substances, youth vulnerability, nutritional harm, and rehabilitation."],
+            ["9", "Emerging Issues and Trends", "Dual burden, antimicrobial resistance, climate outbreaks, One Health, digital surveillance, and coping strategies."],
         ],
-        col_widths_mm=[20, 56, 94],
+        col_widths_mm=[16, 58, 96],
         font_size=7.9,
     )
     hb.add_para(
@@ -1012,9 +995,6 @@ def main() -> None:
         "wiki_content/004-2-1-the-disease-transmission-cycle.html",
     ], l2_prefix="1")
     stats["T1"] = f"{w:,}w, {t} tables"
-    practical_box(hb, [
-        "Draw and label the three-part disease transmission cycle (source/reservoir, route of transmission, susceptible host) for one respiratory and one waterborne infection.",
-    ])
     hb.add_review_box([
         "Distinguish between infection, contamination, infestation, and clinical infectious disease.",
         "Explain the difference between direct and indirect transmission routes, giving two examples of each.",
@@ -1048,10 +1028,6 @@ def main() -> None:
         "wiki_content/010-bacillary-dysentery-shigellosis.html",
     ], l2_prefix="2", custom_hooks={"wiki_content/005-3-1-introduction.html": hook_005})
     stats["T2"] = f"{w:,}w, {t} tables"
-    practical_box(hb, [
-        "Demonstrate preparation of Oral Rehydration Solution (ORS) and explain dietary management during and after acute childhood diarrhoea.",
-        "Inspect local food-handling and water-storage practices using a Five-F (Fluids, Fingers, Flies, Fields, Food) contamination checklist.",
-    ])
     hb.add_review_box([
         "Compare the clinical presentation and causative agents of amoebic dysentery and bacillary dysentery.",
         "Outline the emergency fluid and nutritional management of a patient presenting with severe cholera dehydration.",
@@ -1083,10 +1059,6 @@ def main() -> None:
         "wiki_content/020-4-9-leprosy-hansen-s-disease.html",
     ], l2_prefix="3")
     stats["T3"] = f"{w:,}w, {t} tables"
-    practical_box(hb, [
-        "Compile a KEPI immunization schedule chart covering vaccines protecting against airborne and respiratory infections (BCG, Pentavalent, Pneumococcal, Measles–Rubella).",
-        "Design a high-energy, high-protein dietary support plan for a patient undergoing tuberculosis treatment.",
-    ])
     hb.add_review_box([
         "Explain why measles infection frequently precipitates acute malnutrition and vitamin A deficiency in young children.",
         "Contrast acute and chronic bronchitis with respect to duration, causes, and supportive management.",
@@ -1139,9 +1111,6 @@ def main() -> None:
                 width_mm=155.0,
             )
     stats["T4"] = f"{w4:,}w, {t4} tables"
-    practical_box(hb, [
-        "Map stagnant water bodies, bushy surroundings, or snail-infested water sources in a local area and propose integrated vector-control measures.",
-    ])
     hb.add_review_box([
         "Name three mosquito genera and list the main viral or parasitic diseases transmitted by each.",
         "Describe the clinical danger signs of severe malaria and explain why anaemia and hypoglycaemia occur.",
@@ -1172,9 +1141,6 @@ def main() -> None:
         "wiki_content/035-herpes-zoster.html",
     ], l2_prefix="5", custom_hooks={"wiki_content/034-nutrition-in-hiv-and-aids.html": hook_034})
     stats["T5"] = f"{w:,}w, {t} tables"
-    practical_box(hb, [
-        "Prepare a nutrient-dense daily meal plan using locally available Kenyan foods for an adult living with symptomatic HIV experiencing poor appetite or oral thrush.",
-    ])
     hb.add_review_box([
         "Explain the bidirectional relationship between HIV infection and malnutrition.",
         "State the percentage increase in energy requirements for adults and children living with asymptomatic and symptomatic HIV.",
@@ -1206,9 +1172,6 @@ def main() -> None:
     ], l2_prefix="6", suppress_set={"wiki_content/045-6-6-students-assessment-on-the-unit.html"})
     w += build_topic_6_community_participation(hb)
     stats["T6"] = f"{w:,}w, {t} tables"
-    practical_box(hb, [
-        "Role-play a community health education dialogue explaining safe milk boiling, proper disposal of suspected anthrax carcasses, and immediate wound washing after a dog bite.",
-    ])
     rev6 = list(assigns6) + [
         "Explain the three clinical forms of anthrax and state why an anthrax-suspect animal carcass must never be opened or eaten.",
         "Describe the transmission, symptoms, and prevention of brucellosis and rabies.",
@@ -1258,10 +1221,6 @@ def main() -> None:
         "wiki_content/055-prevention-and-management-of-non-communicable-di.html": hook_055,
     })
     stats["T7"] = f"{w:,}w, {t} tables"
-    practical_box(hb, [
-        "Screen adult volunteers for BMI and waist-to-hip ratio and provide brief dietary counselling aligned with NCD prevention.",
-        "Plan a low-purine, anti-inflammatory menu modification for a client managing recurrent gout flares.",
-    ])
     rev7 = list(assigns7) + [
         "Contrast rheumatoid arthritis and osteoarthritis in terms of pathophysiology, joint distribution, and management.",
         "Compare ulcerative colitis and Crohn’s disease and explain why malnutrition is common in inflammatory bowel disease.",
