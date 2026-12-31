@@ -50,6 +50,7 @@ export default async function LearningHubPage() {
 
   return (
     <AppShell user={user} profile={profile} activeContextTitle="Learning Hub">
+      <div className="space-y-5 sm:space-y-6">
       <section className="bp-card overflow-hidden">
         <div className="flex h-1.5 w-full" aria-hidden="true">
           <div className="w-[60%] bg-blue-600" />
@@ -122,6 +123,7 @@ export default async function LearningHubPage() {
       <section>
         <ReferralInviteCard summary={referralSummary} />
       </section>
+      </div>
     </AppShell>
   );
 }
