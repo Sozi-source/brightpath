@@ -30,5 +30,10 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   const { data, error } = await createAdminClient().storage.from("project-files")
     .createSignedUrl(project.cover_path, 900, { download: false });
   if (error || !data?.signedUrl) return NextResponse.json({ error: "Cover image unavailable." }, { status: 404 });
-  return NextResponse.redirect(data.signedUrl, { headers: { "Cache-Control": "private, max-age=60" } });
+  return NextResponse.redirect(data.signedUrl, {
+    headers: {
+      "Cache-Control": "private, max-age=60",
+      "X-Robots-Tag": "noindex, noarchive",
+    },
+  });
 }

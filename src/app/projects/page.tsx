@@ -49,20 +49,24 @@ export async function generateMetadata({ searchParams }: ProjectsPageProps): Pro
     (typeValue && descriptionByType[typeValue]) ||
     "Browse verified Kenya TVET learning materials, 5-chapter business plans, study notes, research projects, and past papers with instant Word & PDF downloads.";
 
-  const canonicalParams = new URLSearchParams();
-  if (!q && typeValue) canonicalParams.set("type", typeValue);
-  else if (!q && category) canonicalParams.set("category", category);
-  const canonicalPath = `/projects${canonicalParams.size ? `?${canonicalParams.toString()}` : ""}`;
+  const hasFilterParams = Boolean(
+    q ||
+      typeValue ||
+      category ||
+      filters.sort?.trim() ||
+      filters.page?.trim() ||
+      filters.view?.trim()
+  );
 
   return {
     title,
     description,
-    alternates: { canonical: canonicalPath },
-    ...(q ? { robots: { index: false, follow: true } } : {}),
+    alternates: { canonical: "/projects" },
+    ...(hasFilterParams ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title,
       description,
-      url: canonicalPath,
+      url: "/projects",
       type: "website",
     },
   };

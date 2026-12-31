@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CheckCircle2, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { claimGuestOrdersForUser } from "@/lib/paystack";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+
+export const metadata: Metadata = {
+  title: "Order Status",
+  robots: { index: false, follow: false },
+};
 
 export default async function CheckoutSuccessPage({
   searchParams,

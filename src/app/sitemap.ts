@@ -4,14 +4,6 @@ import { SITE_URL } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-const INDEXABLE_CATEGORY_TYPES = [
-  "lecture_notes",
-  "business_plan",
-  "research_project",
-  "past_paper",
-  "technical_project",
-];
-
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
   const staticRoutes: MetadataRoute.Sitemap = [
@@ -27,12 +19,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily",
       priority: 0.9,
     },
-    ...INDEXABLE_CATEGORY_TYPES.map((type) => ({
-      url: `${SITE_URL}/projects?type=${type}`,
-      lastModified: now,
-      changeFrequency: "daily" as const,
-      priority: 0.85,
-    })),
     {
       url: `${SITE_URL}/privacy`,
       lastModified: now,

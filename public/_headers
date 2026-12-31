@@ -1,0 +1,14 @@
+/favicon.ico
+  X-Robots-Tag: noindex, noarchive
+
+/logo/*
+  X-Robots-Tag: noindex, noarchive
+
+/brand/*
+  X-Robots-Tag: noindex, noarchive
+
+/branding/*
+  X-Robots-Tag: noindex, noarchive
+
+/wasm/*
+  X-Robots-Tag: noindex, noarchive

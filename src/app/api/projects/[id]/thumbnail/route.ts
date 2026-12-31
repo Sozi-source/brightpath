@@ -46,6 +46,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     headers: {
       "Cache-Control":
         project.status === "published" ? "public, max-age=300" : "private, max-age=60",
+      "X-Robots-Tag": "noindex, noarchive",
     },
   });
 }
