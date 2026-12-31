@@ -132,6 +132,10 @@ export default async function ProjectReadPage({ params }: ReadPageProps) {
   const briefTitle = formatBriefTitle(product.title);
   const typeLabel = getMaterialTypeLabel(product.material_type);
 
+  const sampleLabel = initialDoc
+    ? `Sample · ${initialDoc.sections.filter((s) => !s.locked).length}/${initialDoc.sections.length}`
+    : "Sample";
+
   const accessBadge = canDownload
     ? isOwner || isAdmin
       ? "Publisher"
@@ -142,7 +146,7 @@ export default async function ProjectReadPage({ params }: ReadPageProps) {
     ? activeReadPass.scope === "all_notes"
       ? "All Notes Pass"
       : "Note Pass"
-    : "Sample";
+    : sampleLabel;
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-[#f4f7fb] text-slate-900">

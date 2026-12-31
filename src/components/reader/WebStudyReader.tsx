@@ -154,24 +154,6 @@ function buildExcerptSnippet(rawText: string, tokens: string[]): string {
   return `${prefix}${clean.slice(start, end).trim()}${suffix}`;
 }
 
-function buildPageNumbers(currentPage: number, totalPages: number): Array<number | "ellipsis"> {
-  if (totalPages <= 7) {
-    return Array.from({ length: totalPages }, (_, i) => i + 1);
-  }
-  const pages = new Set<number>([1, totalPages, currentPage - 1, currentPage, currentPage + 1]);
-  const sorted = Array.from(pages)
-    .filter((p) => p >= 1 && p <= totalPages)
-    .sort((a, b) => a - b);
-  const out: Array<number | "ellipsis"> = [];
-  for (let i = 0; i < sorted.length; i += 1) {
-    if (i > 0 && sorted[i] - sorted[i - 1] > 1) {
-      out.push("ellipsis");
-    }
-    out.push(sorted[i]);
-  }
-  return out;
-}
-
 function sectionMatchesTokens(section: ReaderSection, tokens: string[]): boolean {
   if (tokens.length === 0) return true;
   const joined = [
@@ -403,6 +385,7 @@ export function WebStudyReader({
   const [fontStyle, setFontStyleState] = useState<FontStyleChoice>("study");
   const [localTheme, setLocalTheme] = useState<ReaderSurfaceTheme>("white");
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [appearanceMenuOpen, setAppearanceMenuOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [sampleEndModalOpen, setSampleEndModalOpen] = useState(false);
 
@@ -431,7 +414,9 @@ export function WebStudyReader({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const topicMenuRef = useRef<HTMLDivElement>(null);
   const searchWrapRef = useRef<HTMLDivElement>(null);
+  const appearanceWrapRef = useRef<HTMLDivElement>(null);
   const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingAutoPlaySectionIdRef = useRef<string | null>(null);
 
   const storageKey = previewMode ? `bp_web_preview_${projectId}` : `bp_web_reader_${projectId}`;
 
@@ -560,10 +545,11 @@ export function WebStudyReader({
       if (cancelled) return;
       if (localIdx > 0 && !loaded.sections[localIdx]?.locked) {
         setResumeTopicIdx(localIdx);
+        setPageIdx(localIdx + 1);
       } else {
         setResumeTopicIdx(null);
+        setPageIdx(0);
       }
-      setPageIdx(0);
       setVisited(localVisited);
       setBookmarks(localBookmarks);
     };
@@ -689,10 +675,13 @@ export function WebStudyReader({
       if (searchPanelOpen && searchWrapRef.current && target && !searchWrapRef.current.contains(target)) {
         setSearchPanelOpen(false);
       }
+      if (appearanceMenuOpen && appearanceWrapRef.current && target && !appearanceWrapRef.current.contains(target)) {
+        setAppearanceMenuOpen(false);
+      }
     };
     document.addEventListener("mousedown", onPointerDown);
     return () => document.removeEventListener("mousedown", onPointerDown);
-  }, [searchPanelOpen, topicMenuOpen]);
+  }, [appearanceMenuOpen, searchPanelOpen, topicMenuOpen]);
 
   const toggleBookmark = (topicIdx: number) => {
     setBookmarks((prev) => {
@@ -795,7 +784,42 @@ export function WebStudyReader({
   const currentSection = activeTopicIdx >= 0 ? sections[activeTopicIdx] || null : null;
   const isCoverPage = pageIdx === 0;
   const [listenBarOpen, setListenBarOpen] = useState(false);
-  const speech = useStudySpeech(currentSection);
+
+  const handleSectionSpeechComplete = useCallback(() => {
+    if (activeTopicIdx < 0) return;
+    const nextTopicIdx = activeTopicIdx + 1;
+    if (nextTopicIdx >= sections.length) return;
+    const nextSec = sections[nextTopicIdx];
+    if (!nextSec) return;
+    if (previewMode && nextSec.locked) {
+      setSampleEndModalOpen(true);
+      return;
+    }
+    pendingAutoPlaySectionIdRef.current = nextSec.id;
+    setListenBarOpen(true);
+    selectPage(nextTopicIdx + 1);
+  }, [activeTopicIdx, previewMode, sections, selectPage]);
+
+  const speech = useStudySpeech(currentSection, {
+    onSectionComplete: handleSectionSpeechComplete,
+  });
+
+  useEffect(() => {
+    if (!currentSection || currentSection.locked) return;
+    if (pendingAutoPlaySectionIdRef.current === currentSection.id) {
+      pendingAutoPlaySectionIdRef.current = null;
+      speech.speakFromStart();
+    }
+  }, [currentSection, speech]);
+
+  const startReadingFromBlock = useCallback(
+    (blockKey: string) => {
+      if (!speech.canListen) return;
+      setListenBarOpen(true);
+      speech.speakFromBlock(blockKey);
+    },
+    [speech]
+  );
 
   useEffect(() => {
     const key = speech.activeSpokenBlockKey;
@@ -811,20 +835,37 @@ export function WebStudyReader({
     return () => cancelAnimationFrame(frame);
   }, [speech.activeSpokenBlockKey]);
 
+  const reviewBlockKey = useMemo(() => {
+    if (!currentSection || currentSection.locked) return null;
+    for (let bIdx = 0; bIdx < currentSection.blocks.length; bIdx += 1) {
+      const block = currentSection.blocks[bIdx];
+      if (
+        (block.kind === "callout" && block.variant === "review") ||
+        (block.kind === "heading" && /review\s+questions/i.test(block.text))
+      ) {
+        return `s${currentSection.index}-b${bIdx}`;
+      }
+    }
+    return null;
+  }, [currentSection]);
+
   const currentSubheadings = useMemo(() => {
     if (!currentSection || currentSection.locked) return [];
     const list: Array<{ blockIndex: number; key: string; text: string }> = [];
     currentSection.blocks.forEach((block, bIdx) => {
       if (block.kind === "heading" && block.level === 2) {
-        list.push({
-          blockIndex: bIdx,
-          key: `s${currentSection.index}-b${bIdx}`,
-          text: block.text,
-        });
+        const key = `s${currentSection.index}-b${bIdx}`;
+        if (key !== reviewBlockKey) {
+          list.push({
+            blockIndex: bIdx,
+            key,
+            text: block.text,
+          });
+        }
       }
     });
     return list;
-  }, [currentSection]);
+  }, [currentSection, reviewBlockKey]);
 
   const textSizeClass =
     fontScale === "sm"
@@ -869,7 +910,15 @@ export function WebStudyReader({
   const progressPct = totalPages > 0 ? Math.round((currentPageNumber / totalPages) * 100) : 100;
   const isBookmarked = currentSection ? bookmarks.includes(currentSection.index) : false;
   const unlockedCount = sections.filter((s) => !s.locked).length;
-  const pageButtons = buildPageNumbers(currentPageNumber, totalPages);
+  const prevPageTitle =
+    pageIdx === 1
+      ? "Cover Page"
+      : pageIdx > 1
+      ? stripTopicPrefix(sections[pageIdx - 2]?.title ?? "")
+      : null;
+  const nextSection = pageIdx < totalPages - 1 ? sections[pageIdx] ?? null : null;
+  const nextPageTitle = nextSection ? stripTopicPrefix(nextSection.title) : null;
+  const nextSectionLocked = Boolean(nextSection?.locked);
 
   const heightClass = fullscreen
     ? "fixed inset-0 z-50 flex flex-col"
@@ -1055,7 +1104,7 @@ export function WebStudyReader({
               )}
             </div>
 
-            {previewMode && (
+            {previewMode && !fullViewport && (
               <span
                 className={`hidden xl:inline-flex rounded border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
                   isDark
@@ -1228,12 +1277,12 @@ export function WebStudyReader({
               </button>
             )}
 
-            {/* Student Reading Font Family Selector (Study Lexend / Serif Literata / Clean Geist) */}
+            {/* Desktop Font Style Selector (Study Lexend / Serif Literata / Clean Geist) */}
             <div
               role="group"
               aria-label="Reading font style"
               title="Switch study font style"
-              className={`hidden sm:inline-flex min-h-8 items-center rounded-lg border p-0.5 text-[11px] font-medium ${pillGroupBg}`}
+              className={`hidden md:inline-flex min-h-8 items-center rounded-lg border p-0.5 text-[11px] font-medium ${pillGroupBg}`}
             >
               <Type className="mx-1.5 h-3 w-3 opacity-60" aria-hidden="true" />
               {(
@@ -1258,11 +1307,11 @@ export function WebStudyReader({
               ))}
             </div>
 
-            {/* Font Scale Selector */}
+            {/* Desktop Font Scale Selector */}
             <div
               role="group"
               aria-label="Font size"
-              className={`inline-flex min-h-8 items-center rounded-lg border p-0.5 text-[11px] font-medium ${pillGroupBg}`}
+              className={`hidden md:inline-flex min-h-8 items-center rounded-lg border p-0.5 text-[11px] font-medium ${pillGroupBg}`}
             >
               {(["sm", "md", "lg"] as const).map((sz) => (
                 <button
@@ -1280,11 +1329,11 @@ export function WebStudyReader({
               ))}
             </div>
 
-            {/* 3-Mode Reading Theme Toggle: Light / Warm / Dark */}
+            {/* Desktop 3-Mode Reading Theme Toggle: Light / Warm / Dark */}
             <div
               role="group"
               aria-label="Reading theme"
-              className={`inline-flex min-h-8 items-center rounded-lg border p-0.5 text-[11px] font-medium ${pillGroupBg}`}
+              className={`hidden md:inline-flex min-h-8 items-center rounded-lg border p-0.5 text-[11px] font-medium ${pillGroupBg}`}
             >
               <button
                 type="button"
@@ -1322,6 +1371,125 @@ export function WebStudyReader({
                 <Moon className="h-3 w-3 text-indigo-400" />
                 <span className="hidden lg:inline">Dark</span>
               </button>
+            </div>
+
+            {/* Mobile Consolidated Aa Appearance Dropdown */}
+            <div ref={appearanceWrapRef} className="relative md:hidden">
+              <button
+                type="button"
+                aria-expanded={appearanceMenuOpen}
+                aria-label="Reading appearance"
+                onClick={() => setAppearanceMenuOpen((prev) => !prev)}
+                className={`inline-flex min-h-8 items-center gap-1 rounded-lg border px-2 text-xs font-medium cursor-pointer ${
+                  appearanceMenuOpen ? "border-indigo-500 bg-indigo-600 text-white" : controlBtn
+                }`}
+              >
+                <Type className="h-3.5 w-3.5" />
+                <span>Aa</span>
+              </button>
+
+              {appearanceMenuOpen && (
+                <div
+                  role="dialog"
+                  aria-label="Appearance settings"
+                  className={`absolute right-0 top-full z-50 mt-1.5 w-64 rounded-xl border p-3 shadow-xl space-y-3 ${
+                    isDark
+                      ? "border-slate-700 bg-[#141a25] text-slate-100"
+                      : isWarm
+                      ? "border-[#d8c9aa] bg-[#fbf7ec] text-stone-900"
+                      : "border-slate-200 bg-white text-slate-800"
+                  }`}
+                >
+                  <div className="space-y-1">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider opacity-60">
+                      Font
+                    </div>
+                    <div className={`grid grid-cols-3 rounded-lg border p-0.5 text-[11px] font-medium ${pillGroupBg}`}>
+                      {(
+                        [
+                          { id: "study", label: "Study" },
+                          { id: "serif", label: "Serif" },
+                          { id: "sans", label: "Clean" },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          aria-pressed={fontStyle === opt.id}
+                          onClick={() => setFontStyle(opt.id)}
+                          className={`rounded-md py-1 cursor-pointer transition-colors ${
+                            fontStyle === opt.id ? activeSeg : idleSeg
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider opacity-60">
+                      Size
+                    </div>
+                    <div className={`grid grid-cols-3 rounded-lg border p-0.5 text-[11px] font-medium ${pillGroupBg}`}>
+                      {(["sm", "md", "lg"] as const).map((sz) => (
+                        <button
+                          key={sz}
+                          type="button"
+                          aria-pressed={fontScale === sz}
+                          onClick={() => setFontScale(sz)}
+                          className={`rounded-md py-1 uppercase cursor-pointer ${
+                            fontScale === sz ? activeSeg : idleSeg
+                          }`}
+                        >
+                          {sz === "sm" ? "A-" : sz === "md" ? "A" : "A+"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider opacity-60">
+                      Theme
+                    </div>
+                    <div className={`grid grid-cols-3 rounded-lg border p-0.5 text-[11px] font-medium ${pillGroupBg}`}>
+                      <button
+                        type="button"
+                        aria-pressed={theme === "white"}
+                        onClick={() => setTheme("white")}
+                        className={`inline-flex items-center justify-center gap-1 rounded-md py-1 cursor-pointer ${
+                          theme === "white" ? activeSeg : idleSeg
+                        }`}
+                      >
+                        <Sun className="h-3 w-3 text-sky-600" />
+                        <span>Light</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={theme === "warm"}
+                        onClick={() => setTheme("warm")}
+                        className={`inline-flex items-center justify-center gap-1 rounded-md py-1 cursor-pointer ${
+                          theme === "warm" ? activeSeg : idleSeg
+                        }`}
+                      >
+                        <span className="h-2.5 w-2.5 rounded-full bg-amber-300 border border-amber-500/60" aria-hidden="true" />
+                        <span>Warm</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={theme === "dark"}
+                        onClick={() => setTheme("dark")}
+                        className={`inline-flex items-center justify-center gap-1 rounded-md py-1 cursor-pointer ${
+                          theme === "dark" ? activeSeg : idleSeg
+                        }`}
+                      >
+                        <Moon className="h-3 w-3 text-indigo-400" />
+                        <span>Dark</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {!fullViewport && (
@@ -1455,6 +1623,20 @@ export function WebStudyReader({
 
               <button
                 type="button"
+                aria-pressed={speech.autoAdvance}
+                onClick={() => speech.setAutoAdvance(!speech.autoAdvance)}
+                title="Automatically continue reading into the next section"
+                className={`inline-flex min-h-7 items-center gap-1 rounded-lg border px-2 py-0.5 text-[10.5px] font-medium transition-colors cursor-pointer ${
+                  speech.autoAdvance
+                    ? "border-emerald-500/40 bg-emerald-600 text-white"
+                    : controlBtn
+                }`}
+              >
+                <span>Auto-next</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => {
                   speech.stop();
                   setListenBarOpen(false);
@@ -1488,7 +1670,7 @@ export function WebStudyReader({
                 <span className="font-semibold">
                   {searchHits.length} {searchHits.length === 1 ? "match" : "matches"}
                 </span>
-                {previewMode && (
+                {previewMode && !fullViewport && (
                   <span className={`text-[11px] ${isDark ? "text-amber-300" : "text-amber-700"}`}>
                     in unlocked preview
                   </span>
@@ -1928,8 +2110,8 @@ export function WebStudyReader({
                     <HighlightText text={stripTopicPrefix(currentSection.title)} query={query} />
                   </h2>
 
-                  {/* Subtopic Jump Chips */}
-                  {currentSubheadings.length >= 2 && (
+                  {/* Subtopic & Review Questions Jump Chips */}
+                  {(currentSubheadings.length >= 2 || Boolean(reviewBlockKey)) && (
                     <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
                       {currentSubheadings.map((sub) => (
                         <button
@@ -1949,6 +2131,24 @@ export function WebStudyReader({
                           {sub.text}
                         </button>
                       ))}
+                      {reviewBlockKey && (
+                        <button
+                          type="button"
+                          onClick={() => jumpToBlock(currentSection.index, reviewBlockKey)}
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                            activeBlockKey === reviewBlockKey
+                              ? isDark
+                                ? "border-emerald-400 bg-emerald-950/70 text-emerald-200"
+                                : "border-emerald-500 bg-emerald-100 text-emerald-800"
+                              : isDark
+                              ? "border-emerald-700/60 bg-emerald-950/40 text-emerald-300 hover:border-emerald-500"
+                              : "border-emerald-200 bg-emerald-50 text-emerald-800 hover:border-emerald-400"
+                          }`}
+                        >
+                          <HelpCircle className="h-3 w-3 shrink-0" />
+                          <span>Review Questions</span>
+                        </button>
+                      )}
                     </div>
                   )}
                 </header>
@@ -2018,18 +2218,37 @@ export function WebStudyReader({
                         : "";
 
                       if (block.kind === "heading") {
+                        const listenTrigger = speech.canListen ? (
+                          <button
+                            type="button"
+                            onClick={() => startReadingFromBlock(bKey)}
+                            aria-label={`Read aloud from ${block.text}`}
+                            title="Read from here"
+                            className={`mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-opacity cursor-pointer ${
+                              isSpokenFocus
+                                ? "opacity-100 text-emerald-600 dark:text-emerald-400"
+                                : "opacity-55 sm:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-black/5 dark:hover:bg-white/10"
+                            }`}
+                          >
+                            <Volume2 className="h-3.5 w-3.5" />
+                          </button>
+                        ) : null;
+
                         if (block.level === 2) {
                           return (
                             <h3
                               key={bIdx}
                               data-block-key={bKey}
-                              className={`${
+                              className={`group flex items-start justify-between gap-2 ${
                                 bIdx > 0 ? `mt-7 border-t pt-5 ${chromeBorder}` : "pt-2"
                               } text-[1.15rem] sm:text-[1.25rem] font-semibold tracking-tight ${
                                 isDark ? "text-blue-300" : "text-[#092B68]"
                               } ${hitFocusClass}`}
                             >
-                              <HighlightText text={block.text} query={query} />
+                              <span>
+                                <HighlightText text={block.text} query={query} />
+                              </span>
+                              {listenTrigger}
                             </h3>
                           );
                         }
@@ -2038,11 +2257,14 @@ export function WebStudyReader({
                             <h4
                               key={bIdx}
                               data-block-key={bKey}
-                              className={`pt-3 text-[1.02rem] sm:text-[1.08rem] font-semibold ${
+                              className={`group flex items-start justify-between gap-2 pt-3 text-[1.02rem] sm:text-[1.08rem] font-semibold ${
                                 isDark ? "text-slate-100" : "text-slate-900"
                               } ${hitFocusClass}`}
                             >
-                              <HighlightText text={block.text} query={query} />
+                              <span>
+                                <HighlightText text={block.text} query={query} />
+                              </span>
+                              {listenTrigger}
                             </h4>
                           );
                         }
@@ -2065,7 +2287,7 @@ export function WebStudyReader({
                           <div
                             key={bIdx}
                             data-block-key={bKey}
-                            className={`my-5 rounded-xl border border-l-4 p-4 sm:p-5 ${
+                            className={`group my-5 rounded-xl border border-l-4 p-4 sm:p-5 ${
                               isDark
                                 ? "border-[#2a384f] border-l-blue-400 bg-slate-800/70"
                                 : "border-slate-200 border-l-[#092B68] bg-slate-50/85"
@@ -2077,7 +2299,18 @@ export function WebStudyReader({
                               }`}
                             >
                               <Target className="h-3.5 w-3.5 shrink-0" />
-                              <span>{block.label}</span>
+                              <span className="flex-1">{block.label}</span>
+                              {speech.canListen && (
+                                <button
+                                  type="button"
+                                  onClick={() => startReadingFromBlock(bKey)}
+                                  aria-label={`Read aloud from ${block.label}`}
+                                  title="Read from here"
+                                  className="inline-flex h-6 w-6 items-center justify-center rounded-md opacity-60 sm:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                                >
+                                  <Volume2 className="h-3.5 w-3.5" />
+                                </button>
+                              )}
                             </div>
                             {block.lead && (
                               <p
@@ -2113,7 +2346,7 @@ export function WebStudyReader({
                           <div
                             key={bIdx}
                             data-block-key={bKey}
-                            className={`my-4 rounded-xl border border-l-4 p-4 sm:p-5 ${
+                            className={`group my-4 rounded-xl border border-l-4 p-4 sm:p-5 ${
                               isDark ? style.darkWrap : style.lightWrap
                             } ${boxRingClass}`}
                           >
@@ -2123,7 +2356,18 @@ export function WebStudyReader({
                               }`}
                             >
                               <CalloutIcon className="h-3.5 w-3.5 shrink-0" />
-                              <span>{block.label}</span>
+                              <span className="flex-1">{block.label}</span>
+                              {speech.canListen && (
+                                <button
+                                  type="button"
+                                  onClick={() => startReadingFromBlock(bKey)}
+                                  aria-label={`Read aloud from ${block.label}`}
+                                  title="Read from here"
+                                  className="inline-flex h-6 w-6 items-center justify-center rounded-md opacity-60 sm:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                                >
+                                  <Volume2 className="h-3.5 w-3.5" />
+                                </button>
+                              )}
                             </div>
                             {hasLines ? (
                               <div className="space-y-2">
@@ -2161,13 +2405,30 @@ export function WebStudyReader({
 
                       if (block.kind === "paragraph") {
                         return (
-                          <p
+                          <div
                             key={bIdx}
                             data-block-key={bKey}
-                            className={hitFocusClass}
+                            className={`group flex items-start gap-1.5 ${hitFocusClass}`}
                           >
-                            <RenderSpans spans={block.spans} query={query} isDark={isDark} />
-                          </p>
+                            <p className="flex-1">
+                              <RenderSpans spans={block.spans} query={query} isDark={isDark} />
+                            </p>
+                            {speech.canListen && (
+                              <button
+                                type="button"
+                                onClick={() => startReadingFromBlock(bKey)}
+                                aria-label="Read aloud from this paragraph"
+                                title="Read from here"
+                                className={`mt-1 hidden sm:inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-opacity cursor-pointer ${
+                                  isSpokenFocus
+                                    ? "opacity-100 text-emerald-600 dark:text-emerald-400"
+                                    : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-black/5 dark:hover:bg-white/10"
+                                }`}
+                              >
+                                <Volume2 className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
                         );
                       }
 
@@ -2282,52 +2543,47 @@ export function WebStudyReader({
               </>
             ) : null}
 
-            {/* Page Pagination Footer */}
-            <footer className={`mt-10 flex items-center justify-between gap-2 border-t pt-5 ${chromeBorder}`}>
-              <button
-                type="button"
-                disabled={pageIdx <= 0}
-                onClick={() => selectPage(pageIdx - 1, { fromNavigation: false })}
-                className={`inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border px-2.5 sm:px-3 text-xs font-medium disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed ${controlBtn}`}
-              >
-                <ChevronLeft className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Previous</span>
-              </button>
+            {/* Section Navigation Footer */}
+            <footer className={`mt-10 grid grid-cols-1 sm:grid-cols-2 gap-3 border-t pt-5 ${chromeBorder}`}>
+              {prevPageTitle ? (
+                <button
+                  type="button"
+                  onClick={() => selectPage(pageIdx - 1, { fromNavigation: false })}
+                  className={`flex min-h-12 items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${controlBtn}`}
+                >
+                  <ChevronLeft className="h-4 w-4 shrink-0 opacity-70" />
+                  <div className="min-w-0">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider opacity-60">
+                      Previous
+                    </div>
+                    <div className="truncate text-xs font-semibold">{prevPageTitle}</div>
+                  </div>
+                </button>
+              ) : (
+                <div className="hidden sm:block" aria-hidden="true" />
+              )}
 
-              <div className="flex items-center gap-1 overflow-x-auto">
-                {pageButtons.map((pg, idx) =>
-                  pg === "ellipsis" ? (
-                    <span key={`el-${idx}`} className="px-1 text-xs opacity-50">
-                      …
-                    </span>
+              {nextPageTitle ? (
+                <button
+                  type="button"
+                  onClick={() => selectPage(pageIdx + 1)}
+                  className="flex min-h-12 items-center justify-between gap-2.5 rounded-xl bg-indigo-600 px-3.5 py-2.5 text-left text-white transition-colors hover:bg-indigo-700 cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-indigo-100">
+                      {isCoverPage ? "Start Reading" : "Next"}
+                    </div>
+                    <div className="truncate text-xs font-semibold">{nextPageTitle}</div>
+                  </div>
+                  {nextSectionLocked ? (
+                    <Lock className="h-4 w-4 shrink-0 text-indigo-100" />
                   ) : (
-                    <button
-                      key={pg}
-                      type="button"
-                      onClick={() => selectPage(pg - 1, { fromNavigation: pg > 1 })}
-                      aria-label={pg === 1 ? "Cover page (Page 1)" : `Page ${pg}`}
-                      aria-current={pg === currentPageNumber ? "page" : undefined}
-                      className={`inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 font-mono text-xs tabular-nums transition-colors cursor-pointer ${
-                        pg === currentPageNumber
-                          ? "bg-indigo-600 font-semibold text-white shadow-2xs"
-                          : `border ${controlBtn}`
-                      }`}
-                    >
-                      {pg}
-                    </button>
-                  )
-                )}
-              </div>
-
-              <button
-                type="button"
-                disabled={pageIdx >= totalPages - 1}
-                onClick={() => selectPage(pageIdx + 1)}
-                className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg bg-indigo-600 px-3 sm:px-3.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-              >
-                <span>{isCoverPage ? "Start" : "Next"}</span>
-                <ChevronRight className="h-3.5 w-3.5" />
-              </button>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-indigo-100" />
+                  )}
+                </button>
+              ) : (
+                <div className="hidden sm:block" aria-hidden="true" />
+              )}
             </footer>
           </article>
         </div>

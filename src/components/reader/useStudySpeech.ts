@@ -175,17 +175,27 @@ export function buildSectionSpeechSegments(section: ReaderSection | null): Speec
 
 const VOICE_GENDER_KEY = "bp_reader_voice_gender";
 const VOICE_RATE_KEY = "bp_reader_voice_rate";
+const VOICE_AUTONEXT_KEY = "bp_reader_voice_autonext";
 
-export function useStudySpeech(section: ReaderSection | null) {
+export function useStudySpeech(
+  section: ReaderSection | null,
+  options?: { onSectionComplete?: () => void }
+) {
   const [supported, setSupported] = useState(false);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [gender, setGenderState] = useState<VoiceGender>("female");
   const [rate, setRateState] = useState<number>(1);
+  const [autoAdvance, setAutoAdvanceState] = useState<boolean>(true);
   const [status, setStatus] = useState<"idle" | "playing" | "paused">("idle");
   const [segmentIdx, setSegmentIdx] = useState(0);
 
   const segments = useMemo(() => buildSectionSpeechSegments(section), [section]);
   const utteranceSessionRef = useRef(0);
+  const onSectionCompleteRef = useRef(options?.onSectionComplete);
+
+  useEffect(() => {
+    onSectionCompleteRef.current = options?.onSectionComplete;
+  }, [options?.onSectionComplete]);
 
   useEffect(() => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
@@ -204,6 +214,10 @@ export function useStudySpeech(section: ReaderSection | null) {
       const savedRate = parseFloat(window.localStorage.getItem(VOICE_RATE_KEY) || "");
       if (Number.isFinite(savedRate) && savedRate >= 0.7 && savedRate <= 1.6) {
         queueMicrotask(() => setRateState(savedRate));
+      }
+      const savedAuto = window.localStorage.getItem(VOICE_AUTONEXT_KEY);
+      if (savedAuto === "false") {
+        queueMicrotask(() => setAutoAdvanceState(false));
       }
     } catch {
       // Ignore storage error
@@ -269,6 +283,7 @@ export function useStudySpeech(section: ReaderSection | null) {
         if (idx >= segments.length) {
           setStatus("idle");
           setSegmentIdx(0);
+          onSectionCompleteRef.current?.();
           return;
         }
         setSegmentIdx(idx);
@@ -360,6 +375,30 @@ export function useStudySpeech(section: ReaderSection | null) {
     [gender, segmentIdx, speakAt, status]
   );
 
+  const speakFromStart = useCallback(() => {
+    if (segments.length === 0) return;
+    speakAt(0, gender, rate);
+  }, [gender, rate, segments.length, speakAt]);
+
+  const speakFromBlock = useCallback(
+    (blockKey: string): boolean => {
+      const matchIdx = segments.findIndex((seg) => seg.blockKey === blockKey);
+      if (matchIdx < 0) return false;
+      speakAt(matchIdx, gender, rate);
+      return true;
+    },
+    [gender, rate, segments, speakAt]
+  );
+
+  const setAutoAdvance = useCallback((next: boolean) => {
+    setAutoAdvanceState(next);
+    try {
+      window.localStorage.setItem(VOICE_AUTONEXT_KEY, next ? "true" : "false");
+    } catch {
+      // Ignore storage error
+    }
+  }, []);
+
   const activeSpokenBlockKey =
     status !== "idle" && segments[segmentIdx] ? segments[segmentIdx].blockKey : null;
 
@@ -368,6 +407,7 @@ export function useStudySpeech(section: ReaderSection | null) {
     status,
     gender,
     rate,
+    autoAdvance,
     activeVoiceName: activeVoice?.name || null,
     segmentIdx,
     totalSegments: segments.length,
@@ -376,7 +416,10 @@ export function useStudySpeech(section: ReaderSection | null) {
     playOrPause,
     stop,
     stepSegment,
+    speakFromStart,
+    speakFromBlock,
     setGender,
     setRate,
+    setAutoAdvance,
   };
 }

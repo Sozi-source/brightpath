@@ -435,17 +435,14 @@ function CheckoutPaymentModalBody({
       }}
       className="m-0 mt-auto max-h-[90dvh] w-full max-w-full overflow-hidden rounded-t-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl sm:m-auto sm:max-w-md sm:rounded-xl"
     >
-      {/* Signature Two-Tone Institutional Accent Stripe */}
-      <div className="flex h-1 w-full" aria-hidden="true">
-        <div className="w-[60%] bg-blue-600" />
-        <div className="w-[40%] bg-amber-400" />
-      </div>
+      {/* Fintech Safaricom Green Stripe */}
+      <div className="h-1 w-full bg-gradient-to-r from-[#00843D] to-[#43B02A]" aria-hidden="true" />
 
       <div className="max-h-[calc(90dvh-4px)] overflow-y-auto px-4 pt-3.5 pb-[max(1.125rem,env(safe-area-inset-bottom,0px))] sm:p-5 space-y-4">
         {/* Modal Header */}
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            <Smartphone className="h-3.5 w-3.5 text-green-700" aria-hidden="true" />
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+            <Smartphone className="h-3.5 w-3.5 text-[#00843D]" aria-hidden="true" />
             <span>M-Pesa Checkout</span>
           </div>
           <button
@@ -470,7 +467,7 @@ function CheckoutPaymentModalBody({
               {displayTitle}
             </h2>
             <div className="shrink-0 text-right leading-none pt-0.5">
-              <span className="whitespace-nowrap font-sans text-base font-semibold tabular-nums text-[#092B68]">
+              <span className="whitespace-nowrap font-sans text-base font-semibold tabular-nums text-[#00843D]">
                 <span className="mr-1 text-[10px] font-medium uppercase tracking-tight text-slate-500">
                   KES
                 </span>
@@ -495,7 +492,7 @@ function CheckoutPaymentModalBody({
                         type="checkbox"
                         checked={applyWallet}
                         onChange={(e) => setApplyWallet(e.target.checked)}
-                        className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                        className="rounded border-slate-300 text-[#00843D] accent-[#00843D] focus:ring-[#00843D]"
                       />
                       <span>Use wallet credits (KES {discountPreview.walletBalanceKes.toLocaleString()})</span>
                     </span>
@@ -532,7 +529,7 @@ function CheckoutPaymentModalBody({
             <button
               type="submit"
               disabled={isClaimingFree}
-              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 cursor-pointer disabled:opacity-60"
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#00843D] px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#006B31] cursor-pointer disabled:opacity-60"
             >
               {isClaimingFree ? (
                 <>
@@ -564,10 +561,10 @@ function CheckoutPaymentModalBody({
             </p>
           </div>
         ) : stkWaitingMessage ? (
-          <div className="space-y-3 rounded-xl border border-green-200 bg-green-50/50 p-4 text-center">
-            <Clock className="mx-auto h-5 w-5 animate-pulse text-green-700" aria-hidden="true" />
+          <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 text-center">
+            <Clock className="mx-auto h-5 w-5 animate-pulse text-[#00843D]" aria-hidden="true" />
             <div className="space-y-1">
-              <div className="text-xs font-semibold text-green-900">
+              <div className="text-xs font-semibold text-emerald-950">
                 Waiting for M-Pesa Confirmation
               </div>
               <p className="text-[11px] text-slate-700">{stkWaitingMessage}</p>
@@ -577,7 +574,7 @@ function CheckoutPaymentModalBody({
                 type="button"
                 onClick={() => checkStkStatus(true)}
                 disabled={isCheckingStatus}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-green-700 px-3 text-xs font-semibold text-white hover:bg-green-800 cursor-pointer disabled:opacity-60"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#00843D] px-3 text-xs font-semibold text-white hover:bg-[#006B31] cursor-pointer disabled:opacity-60"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${isCheckingStatus ? "animate-spin" : ""}`} />
                 <span>{isCheckingStatus ? "Checking..." : "I've paid — check now"}</span>
@@ -611,13 +608,13 @@ function CheckoutPaymentModalBody({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="0712 345 678"
-                className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-mono text-slate-900 placeholder:text-slate-400 focus:border-green-700 focus:outline-none focus:ring-2 focus:ring-green-700/15"
+                className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-mono text-slate-900 placeholder:text-slate-400 focus:border-[#00843D] focus:outline-none focus:ring-2 focus:ring-[#00843D]/15"
               />
             </label>
             <button
               type="submit"
               disabled={isSubmittingTill}
-              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-green-700 px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-green-800 active:bg-green-900 cursor-pointer disabled:opacity-60"
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#00843D] px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#006B31] active:bg-[#005828] cursor-pointer disabled:opacity-60"
             >
               {isSubmittingTill ? (
                 <>
