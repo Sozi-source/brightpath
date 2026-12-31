@@ -40,6 +40,8 @@
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --font-title: var(--font-plus-jakarta), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-reader-study: var(--font-lexend), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-reader-serif: var(--font-literata), Georgia, Cambria, "Times New Roman", serif;
 }
 
 * { box-sizing: border-box; }
@@ -342,4 +344,109 @@ dialog::backdrop {
   .bp-walkthrough-float {
     animation: bpWalkthroughFloat 2.6s ease-in-out infinite;
   }
+}
+
+/* ==========================================================================
+   Study Reader Scoped Reading Themes (White / Warm Sepia / Dark Charcoal)
+   Uses isolated color-scheme + high-contrast text tokens while preserving
+   the light institutional portal chrome outside reading mode.
+   ========================================================================== */
+
+[data-reader-theme="white"] {
+  color-scheme: only light;
+  --reader-chrome: #ffffff;
+  --reader-rail: #f8fafc;
+  --reader-canvas: #ffffff;
+  --reader-surface: #f8fafc;
+  --reader-border: #e2e8f0;
+  --reader-text: #1e293b;
+  --reader-heading: #0f172a;
+  --reader-accent: #092b68;
+  --reader-muted: #475569;
+  --reader-mark-bg: #fde68a;
+  --reader-mark-fg: #0f172a;
+  --reader-scroll-track: #f1f5f9;
+  --reader-scroll-thumb: #94a3b8;
+  background-color: var(--reader-canvas);
+  color: var(--reader-text);
+  accent-color: #4f46e5;
+}
+
+[data-reader-theme="warm"] {
+  color-scheme: only light;
+  --reader-chrome: #f6efe0;
+  --reader-rail: #f1e8d4;
+  --reader-canvas: #fbf7ec;
+  --reader-surface: #f4ecda;
+  --reader-border: #e2d6bc;
+  --reader-text: #292524;
+  --reader-heading: #1c1917;
+  --reader-accent: #092b68;
+  --reader-muted: #57534e;
+  --reader-mark-bg: #fcd34d;
+  --reader-mark-fg: #1c1917;
+  --reader-scroll-track: #ede3cc;
+  --reader-scroll-thumb: #a8987a;
+  background-color: var(--reader-canvas);
+  color: var(--reader-text);
+  accent-color: #4338ca;
+}
+
+[data-reader-theme="dark"] {
+  color-scheme: only dark;
+  --reader-chrome: #0f141d;
+  --reader-rail: #0d1118;
+  --reader-canvas: #131923;
+  --reader-surface: #1b2230;
+  --reader-border: #263244;
+  --reader-text: #e2e8f0;
+  --reader-heading: #f8fafc;
+  --reader-accent: #93c5fd;
+  --reader-muted: #94a3b8;
+  --reader-mark-bg: #ca8a04;
+  --reader-mark-fg: #fef9c3;
+  --reader-scroll-track: #0d1118;
+  --reader-scroll-thumb: #475569;
+  background-color: var(--reader-canvas);
+  color: var(--reader-text);
+  accent-color: #818cf8;
+}
+
+[data-reader-theme] .reader-scroller {
+  scrollbar-color: var(--reader-scroll-thumb) var(--reader-scroll-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  [data-reader-theme] .reader-scroller::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  [data-reader-theme] .reader-scroller::-webkit-scrollbar-track {
+    background: var(--reader-scroll-track);
+  }
+  [data-reader-theme] .reader-scroller::-webkit-scrollbar-thumb {
+    background: var(--reader-scroll-thumb);
+    border-radius: 9999px;
+  }
+}
+
+.bp-study-article {
+  max-width: 66ch;
+  overflow-wrap: break-word;
+}
+
+.bp-study-article h2,
+.bp-study-article h3,
+.bp-study-article h4 {
+  text-wrap: balance;
+}
+
+.bp-study-article p,
+.bp-study-article li {
+  text-wrap: pretty;
+}
+
+.bp-study-article mark {
+  background-color: var(--reader-mark-bg, #fde68a);
+  color: var(--reader-mark-fg, #0f172a);
 }

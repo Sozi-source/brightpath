@@ -192,17 +192,139 @@ type RawDocBlock =
 const OBJECTIVES_TITLE_REGEX =
   /^(?:competence\s*(?:&|and)\s*)?(?:specific\s+)?learning\s+objectives?$|^competence\s*(?:&|and)\s*objectives?$/i;
 
+const ACRONYMS = new Set([
+  "HIV",
+  "AIDS",
+  "WHO",
+  "KNEC",
+  "TVET",
+  "BMI",
+  "MUAC",
+  "CBHC",
+  "PHC",
+  "PH",
+  "RNA",
+  "DNA",
+  "ATP",
+  "ORS",
+  "PEM",
+  "NCD",
+  "KEMSA",
+  "ICU",
+  "TPN",
+  "EN",
+  "RDA",
+  "DRI",
+  "UTI",
+  "CVD",
+  "CHD",
+  "GIT",
+  "FAO",
+  "UNICEF",
+  "UN",
+  "USA",
+  "UK",
+  "KEPH",
+  "KE",
+  "KNH",
+  "MOH",
+  "NASCOP",
+  "TB",
+  "BP",
+  "HB",
+  "IV",
+  "IM",
+  "NG",
+  "II",
+  "III",
+  "IV",
+  "VI",
+  "VII",
+  "VIII",
+  "IX",
+]);
+
+const LOWER_TITLE_WORDS = new Set([
+  "a",
+  "an",
+  "and",
+  "as",
+  "at",
+  "by",
+  "for",
+  "from",
+  "in",
+  "into",
+  "of",
+  "on",
+  "or",
+  "per",
+  "the",
+  "to",
+  "via",
+  "with",
+]);
+
+function toSmartTitleCase(input: string): string {
+  const letters = input.replace(/[^A-Za-z]/g, "");
+  const upperCount = (letters.match(/[A-Z]/g) || []).length;
+  const isMostlyAllCaps = letters.length >= 4 && upperCount / letters.length >= 0.72;
+  if (!isMostlyAllCaps) return input;
+
+  const words = input.split(/(\s+|[:/\-–—()])/);
+  let wordIndex = 0;
+  let afterColon = false;
+
+  return words
+    .map((part) => {
+      if (/^\s+$/.test(part) || part === "") return part;
+      if (/^[:\-–—(]$/.test(part)) {
+        if (part === ":" || part === "–" || part === "—") afterColon = true;
+        return part;
+      }
+      if (/^[)/]$/.test(part)) return part;
+
+      const bare = part.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, "");
+      const bareUpper = bare.toUpperCase();
+      const idx = wordIndex;
+      wordIndex += 1;
+
+      if (bareUpper && (ACRONYMS.has(bareUpper) || /^(NCDs|STIs|RTIs|ARVs|Vit|pH)$/i.test(bare))) {
+        afterColon = false;
+        if (bareUpper === "NCDS") return part.replace(bare, "NCDs");
+        if (bareUpper === "STIS") return part.replace(bare, "STIs");
+        if (bareUpper === "RTIS") return part.replace(bare, "RTIs");
+        if (bareUpper === "ARVS") return part.replace(bare, "ARVs");
+        if (bareUpper === "PH") return part.replace(bare, "pH");
+        return part.replace(bare, bareUpper);
+      }
+
+      const lower = part.toLowerCase();
+      const isMinorWord = !afterColon && idx > 0 && LOWER_TITLE_WORDS.has(lower);
+      afterColon = false;
+
+      if (isMinorWord) return lower;
+      return lower.replace(/[a-z]/, (c) => c.toUpperCase());
+    })
+    .join("");
+}
+
 function normalizeHeadingText(text: string): string {
-  const clean = text.replace(/\s+/g, " ").trim();
+  const clean = text
+    .replace(/^[▸◆▪✓•]+\s*/, "")
+    .replace(/\s+/g, " ")
+    .replace(/\.$/, "")
+    .trim();
   if (OBJECTIVES_TITLE_REGEX.test(clean)) {
     return "Learning Objectives";
   }
-  return clean
+  const normalized = clean
     .replace(
       /\bcompetence\s*(?:&|and)\s*(?:specific\s+)?learning\s+objectives\b/gi,
       "Learning Objectives"
     )
-    .replace(/\bspecific\s+learning\s+objectives\b/gi, "Learning Objectives");
+    .replace(/\bspecific\s+learning\s+(?:objectives|outcomes)\b/gi, "Learning Objectives");
+  return toSmartTitleCase(normalized);
 }
 
 function splitInlineObjectiveItems(raw: string): { items: string[]; ordered: boolean } {
@@ -489,7 +611,7 @@ function extractDocxRawBlocks(
       if (isTopicBannerVisual) {
         seenFirstSection = true;
         seenVisualTopicBanner = true;
-        rawBlocks.push({ kind: "sectionTitle", level: 1, text: plain });
+        rawBlocks.push({ kind: "sectionTitle", level: 1, text: normalizeHeadingText(plain) });
         continue;
       }
 
@@ -497,9 +619,9 @@ function extractDocxRawBlocks(
         seenFirstSection = true;
         const looksLikeTopic = /^(?:TOPIC\s+\d+|Course\s+Overview|Table\s+of\s+Contents|Appendix|Abbreviations|References\s*&|Authoritative\s+References|Module\s+Overview)/i.test(plain);
         if (seenVisualTopicBanner && !looksLikeTopic) {
-          rawBlocks.push({ kind: "sectionTitle", level: 2, text: plain });
+          rawBlocks.push({ kind: "sectionTitle", level: 2, text: normalizeHeadingText(plain) });
         } else {
-          rawBlocks.push({ kind: "sectionTitle", level: 1, text: plain });
+          rawBlocks.push({ kind: "sectionTitle", level: 1, text: normalizeHeadingText(plain) });
         }
         continue;
       }
@@ -847,21 +969,32 @@ export function renderDocxBufferToProtectedHtml(buffer: Buffer, title: string): 
   <title>${safeTitle}</title>
   <style>
     * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; background: #f8fafc; color: #1e293b; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.65; user-select: none; -webkit-user-select: none; }
-    .doc-shell { max-width: 820px; margin: 0 auto; padding: 20px 18px 48px; background: #ffffff; min-height: 100vh; border-left: 1px solid #e2e8f0; border-right: 1px solid #e2e8f0; }
-    h1 { font-size: 1.35rem; color: #0f172a; margin: 0 0 14px; font-weight: 600; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; }
-    h2 { font-size: 1.12rem; color: #092b68; margin: 22px 0 8px; font-weight: 600; border-bottom: 1px solid #f1f5f9; padding-bottom: 4px; }
-    h3 { font-size: 0.98rem; color: #0f172a; margin: 16px 0 6px; font-weight: 600; }
-    h4 { font-size: 0.9rem; color: #334155; margin: 12px 0 4px; font-weight: 600; }
-    p { margin: 0 0 10px; font-size: 0.9rem; }
-    ul, ol { margin: 0 0 12px; padding-left: 20px; font-size: 0.9rem; }
-    li { margin-bottom: 4px; }
-    .table-wrap { overflow-x: auto; margin: 12px 0; border: 1px solid #e2e8f0; border-radius: 8px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-    th, td { border-bottom: 1px solid #e2e8f0; border-right: 1px solid #f1f5f9; padding: 6px 8px; text-align: left; vertical-align: top; }
-    th { background: #f1f5f9; color: #0f172a; font-weight: 600; }
-    .doc-figure { margin: 14px 0; text-align: center; }
-    .doc-figure img { max-width: 100%; height: auto; border: 1px solid #e2e8f0; border-radius: 8px; pointer-events: none; }
+    :root {
+      color-scheme: light dark;
+      --doc-bg: light-dark(#f8fafc, #0d1118);
+      --doc-sheet: light-dark(#ffffff, #131822);
+      --doc-text: light-dark(#1e293b, #e5ecf6);
+      --doc-h1: light-dark(#0f172a, #f8fafc);
+      --doc-h2: light-dark(#092b68, #93c5fd);
+      --doc-border: light-dark(#e2e8f0, #253042);
+      --doc-surface-muted: light-dark(#f1f5f9, #1b2230);
+    }
+    html, body { margin: 0; padding: 0; background: var(--doc-bg); color: var(--doc-text); font-family: "Lexend", "Geist", ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.72; user-select: none; -webkit-user-select: none; }
+    .doc-shell { max-width: 72ch; margin: 0 auto; padding: 24px 20px 56px; background: var(--doc-sheet); min-height: 100vh; border-left: 1px solid var(--doc-border); border-right: 1px solid var(--doc-border); }
+    h1 { font-size: 1.4rem; color: var(--doc-h1); margin: 0 0 16px; font-weight: 600; border-bottom: 2px solid var(--doc-border); padding-bottom: 10px; text-wrap: balance; }
+    h2 { font-size: 1.15rem; color: var(--doc-h2); margin: 26px 0 10px; font-weight: 600; border-bottom: 1px solid var(--doc-border); padding-bottom: 5px; text-wrap: balance; }
+    h3 { font-size: 1.0rem; color: var(--doc-h1); margin: 18px 0 6px; font-weight: 600; text-wrap: balance; }
+    h4 { font-size: 0.92rem; color: var(--doc-text); margin: 14px 0 4px; font-weight: 600; }
+    p { margin: 0 0 12px; font-size: 0.95rem; text-wrap: pretty; }
+    ul, ol { margin: 0 0 14px; padding-left: 22px; font-size: 0.95rem; }
+    li { margin-bottom: 6px; text-wrap: pretty; }
+    .callout { margin: 16px 0; padding: 12px 14px; border-left: 4px solid var(--doc-h2); background: var(--doc-surface-muted); border-radius: 8px; }
+    .table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--doc-border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+    th, td { border-bottom: 1px solid var(--doc-border); border-right: 1px solid var(--doc-border); padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: var(--doc-surface-muted); color: var(--doc-h1); font-weight: 600; }
+    .doc-figure { margin: 16px 0; text-align: center; }
+    .doc-figure img { max-width: 100%; height: auto; border: 1px solid var(--doc-border); border-radius: 10px; background: #ffffff; padding: 6px; pointer-events: none; }
     @media print { body { display: none !important; } }
   </style>
   <script>
