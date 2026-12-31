@@ -164,7 +164,6 @@ export function ContactSupportButton({
           <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white pr-2 transition-colors hover:border-indigo-300 hover:bg-slate-50/80">
             <a
               href={SUPPORT_TEL_URL}
-              onClick={closeAfterNavigate}
               className="group flex min-w-0 flex-1 items-center justify-between gap-3 px-3.5 py-3"
             >
               <div className="flex min-w-0 items-center gap-3">
@@ -196,7 +195,6 @@ export function ContactSupportButton({
           <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white pr-2 transition-colors hover:border-indigo-300 hover:bg-slate-50/80">
             <a
               href={SUPPORT_MAILTO_URL}
-              onClick={closeAfterNavigate}
               className="group flex min-w-0 flex-1 items-center justify-between gap-3 px-3.5 py-3"
             >
               <div className="flex min-w-0 items-center gap-3">
