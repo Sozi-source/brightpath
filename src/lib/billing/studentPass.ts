@@ -7,6 +7,12 @@ export function isPassIncludedMaterial(materialType: string | null | undefined):
   return (PASS_INCLUDED_MATERIAL_TYPES as readonly string[]).includes(materialType || "");
 }
 
+export function isReadableMaterialFile(filePath: string | null | undefined): boolean {
+  const lower = (filePath || "").trim().toLowerCase();
+  if (!lower || lower.startsWith("workspace-export:")) return false;
+  return lower.endsWith(".pdf") || lower.endsWith(".docx");
+}
+
 export interface ActiveStudentPassInfo {
   active: boolean;
   expiresAt: string | null;

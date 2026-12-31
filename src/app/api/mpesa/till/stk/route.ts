@@ -19,7 +19,7 @@ import {
   grantReadingPassWithCredits,
   type ReadPassScope,
 } from "@/lib/billing/readingPasses";
-import { isPassIncludedMaterial } from "@/lib/billing/studentPass";
+import { isPassIncludedMaterial, isReadableMaterialFile } from "@/lib/billing/studentPass";
 import {
   buildDarajaCallbackUrl,
   getPublicTillConfig,
@@ -93,10 +93,10 @@ export async function POST(request: NextRequest) {
         !noteProject ||
         noteProject.status !== "published" ||
         !isPassIncludedMaterial(noteProject.material_type) ||
-        !noteProject.file_path.toLowerCase().endsWith(".pdf")
+        !isReadableMaterialFile(noteProject.file_path)
       ) {
         return NextResponse.json(
-          { error: "In-app reading passes apply to published PDF notes and past papers." },
+          { error: "In-app reading passes apply to published study notes and past papers." },
           { status: 400 }
         );
       }

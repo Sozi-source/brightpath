@@ -6,7 +6,7 @@ import { BookOpen, Download, Eye, FileText, Star, CheckCircle2, ChevronRight, Ar
 import { AppShell } from "@/components/layout/AppShell";
 import { BuyButton } from "@/components/BuyButton";
 import { ReadPassButtons } from "@/components/payments/ReadPassButtons";
-import { hasPassAccessToMaterial, isPassIncludedMaterial } from "@/lib/billing/studentPass";
+import { hasPassAccessToMaterial, isPassIncludedMaterial, isReadableMaterialFile } from "@/lib/billing/studentPass";
 import { getActiveReadingPass, getReadingPassPricing } from "@/lib/billing/readingPasses";
 import { SecurePdfViewer } from "@/components/SecurePdfViewer";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
@@ -117,17 +117,18 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
   const { data: viewerReview } = user && paidOrder
     ? await supabase.from("project_reviews").select("rating, comment").eq("project_id", id).eq("student_id", user.id).maybeSingle()
     : { data: null };
-  const isPdfReadable =
+  const isReadableResource =
     isPassIncludedMaterial(product.material_type) &&
-    product.file_path.toLowerCase().endsWith(".pdf");
+    isReadableMaterialFile(product.file_path);
+  const isPdfSource = product.file_path.toLowerCase().endsWith(".pdf");
   const hasPassAccess = Boolean(user) && !isOwner && !isAdmin && !paidOrder
     ? await hasPassAccessToMaterial(user?.id, product.material_type)
     : false;
   const [activeReadPass, readingPricing] = await Promise.all([
-    user && !isOwner && !isAdmin && !paidOrder && !hasPassAccess && isPdfReadable
+    user && !isOwner && !isAdmin && !paidOrder && !hasPassAccess && isReadableResource
       ? getActiveReadingPass(user.id, product.id)
       : Promise.resolve({ active: false, scope: null, expiresAt: null }),
-    !paidOrder && isPdfReadable
+    !paidOrder && isReadableResource
       ? getReadingPassPricing()
       : Promise.resolve(null),
   ]);
@@ -417,7 +418,11 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
                   </p>
                 </div>
               </div>
-              <SecurePdfViewer src={`/api/projects/${product.id}/read`} title={`${product.title} reader`} heightClass="h-[640px]" />
+              {isPdfSource ? (
+                <SecurePdfViewer src={`/api/projects/${product.id}/read`} title={`${product.title} reader`} heightClass="h-[640px]" />
+              ) : (
+                <iframe title={`${product.title} reader`} src={`/api/projects/${product.id}/read`} className="h-[640px] w-full bg-white" />
+              )}
             </section>
           )}
 

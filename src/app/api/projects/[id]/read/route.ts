@@ -1,7 +1,8 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { hasPassAccessToMaterial } from "@/lib/billing/studentPass";
+import { hasPassAccessToMaterial, isReadableMaterialFile } from "@/lib/billing/studentPass";
 import { hasReadingPassAccess } from "@/lib/billing/readingPasses";
+import { renderDocxBufferToProtectedHtml } from "@/lib/billing/docxReaderHtml";
 import { NextResponse } from "next/server";
 
 const READER_HEADERS = {
@@ -13,11 +14,12 @@ const READER_HEADERS = {
   "Referrer-Policy": "same-origin",
 };
 
-/** In-app reading of notes and past papers for students with an active Production pass. */
+/** In-app reading of PDF and DOCX notes/past papers for pass holders. */
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const isViewerRequest = request.headers.get("x-brightpath-viewer") === "1";
   const fetchDest = request.headers.get("sec-fetch-dest");
-  if (!isViewerRequest || (fetchDest && fetchDest !== "empty")) {
+  const isIframeRequest = fetchDest === "iframe";
+  if ((!isViewerRequest && !isIframeRequest) || (isViewerRequest && fetchDest && fetchDest !== "empty")) {
     return NextResponse.json({ error: "Reading is available inside the app only." }, { status: 403 });
   }
 
@@ -27,8 +29,8 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   if (!user) return NextResponse.json({ error: "Sign in to read this resource." }, { status: 401 });
 
   const { data: project } = await supabase.from("projects")
-    .select("file_path, material_type, status").eq("id", id).maybeSingle();
-  if (!project || project.status !== "published" || project.file_path.startsWith("workspace-export:")) {
+    .select("title, file_path, material_type, status").eq("id", id).maybeSingle();
+  if (!project || project.status !== "published" || !isReadableMaterialFile(project.file_path)) {
     return NextResponse.json({ error: "Resource unavailable." }, { status: 404 });
   }
 
@@ -41,12 +43,21 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     return NextResponse.json({ error: "An active reading pass is required to read this resource." }, { status: 403 });
   }
 
-  if (!project.file_path.toLowerCase().endsWith(".pdf")) {
-    return NextResponse.json({ error: "In-app reading is available for PDF resources only." }, { status: 415 });
-  }
-
   const { data, error } = await createAdminClient().storage.from("project-files").download(project.file_path);
   if (error || !data) return NextResponse.json({ error: "Resource unavailable." }, { status: 404 });
+
+  const lowerPath = project.file_path.toLowerCase();
+  if (lowerPath.endsWith(".docx")) {
+    const buffer = Buffer.from(await data.arrayBuffer());
+    const html = renderDocxBufferToProtectedHtml(buffer, project.title);
+    return new NextResponse(html, {
+      headers: { "Content-Type": "text/html; charset=utf-8", ...READER_HEADERS },
+    });
+  }
+
+  if (!isViewerRequest) {
+    return NextResponse.json({ error: "Reading is available inside the app only." }, { status: 403 });
+  }
 
   return new NextResponse(await data.arrayBuffer(), {
     headers: { "Content-Type": "application/pdf", ...READER_HEADERS },
