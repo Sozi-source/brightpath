@@ -36,7 +36,7 @@ export function StatCard({ label, value, icon: Icon, color = "indigo", className
       <div className={`absolute inset-x-0 top-0 h-1 ${styles.accent}`} />
       <div className="min-w-0 pt-1">
         <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{label}</div>
-        <div className={`mt-1 whitespace-nowrap text-2xl font-semibold leading-none tracking-tight tabular-nums ${valueColor[color] || valueColor.indigo}`}>{value}</div>
+        <div className={`mt-1 truncate text-lg sm:text-2xl font-semibold leading-none tracking-tight tabular-nums ${valueColor[color] || valueColor.indigo}`}>{value}</div>
         {subtext && <div className="mt-0.5 truncate text-[10.5px] font-medium text-slate-500 2xl:text-xs">{subtext}</div>}
       </div>
       <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-11 sm:w-11 ${styles.iconBg} ${styles.iconColor}`}>

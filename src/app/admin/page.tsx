@@ -104,7 +104,7 @@ export default async function AdminPage() {
       profile={profile}
       activeContextTitle="System Administration"
     >
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
         <StatCard label="Students" value={studentCount} icon={GraduationCap} color="emerald" />
         <StatCard label="Catalog" value={projectsList.length} icon={Layers} color="blue" />
         <StatCard label="Pending Review" value={pendingProjects.length} icon={AlertCircle} color="amber" />

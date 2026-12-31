@@ -242,15 +242,15 @@ function AuthenticatedHome({
           </div>
         </section>
 
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <section className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
           {quickActions.map(({ label, href, icon: Icon, detail }) => (
-            <Link key={label} href={href} className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-[#005ca8]/40 hover:shadow-md">
-              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#092B68]`}><Icon className="h-5 w-5" /></span>
+            <Link key={label} href={href} className="group flex min-w-0 items-center gap-2.5 sm:gap-3 rounded-xl border border-slate-200 bg-white p-3.5 sm:p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-[#005ca8]/40 hover:shadow-md">
+              <span className="flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#092B68]"><Icon className="h-4 w-4 sm:h-5 sm:w-5" /></span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold tracking-tight text-slate-900">{label}</span>
-                <span className="mt-0.5 block truncate text-[11px] text-slate-500">{detail}</span>
+                <span className="block truncate text-xs sm:text-sm font-semibold tracking-tight text-slate-900">{label}</span>
+                <span className="mt-0.5 block truncate text-[10.5px] sm:text-[11px] text-slate-500">{detail}</span>
               </span>
-              <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-indigo-600" />
+              <ArrowRight className="hidden sm:block h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-indigo-600" />
             </Link>
           ))}
         </section>
@@ -563,31 +563,31 @@ export default async function HomePage() {
 
         {/* Section 4: Symmetrical role pathways */}
         <section className="landing-pathways-section border-y border-slate-200 bg-white">
-          <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-14 lg:px-8">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
               {pathways.map(({ icon: Icon, ...pathway }) => (
                 <Link
                   key={pathway.title}
                   href={pathway.href}
-                  className={`group flex flex-col justify-between rounded-xl border border-t-2 border-slate-200 bg-white p-6 shadow-xs transition-all hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md ${pathway.accent.split(" ")[0]}`}
+                  className={`group flex min-w-0 flex-col justify-between rounded-xl border border-t-2 border-slate-200 bg-white p-3.5 sm:p-6 shadow-xs transition-all hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md ${pathway.accent.split(" ")[0]}`}
                 >
                   <div>
-                    <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${pathway.accent.split(" ").slice(1).join(" ")}`}>
-                      <Icon className="h-4.5 w-4.5" />
+                    <div className={`flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-xl ${pathway.accent.split(" ").slice(1).join(" ")}`}>
+                      <Icon className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
                     </div>
-                    <p className="mt-4 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
+                    <p className="mt-3 sm:mt-4 text-[9.5px] sm:text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
                       {pathway.eyebrow}
                     </p>
-                    <h3 className="mt-1.5 text-base sm:text-lg font-semibold tracking-tight text-slate-900">
+                    <h3 className="mt-1 sm:mt-1.5 text-sm sm:text-lg font-semibold tracking-tight text-slate-900">
                       {pathway.title}
                     </h3>
-                    <p className="mt-1.5 line-clamp-2 text-sm leading-snug text-slate-600">
+                    <p className="mt-1 sm:mt-1.5 line-clamp-2 text-[11.5px] sm:text-sm leading-snug text-slate-600">
                       {pathway.description}
                     </p>
                   </div>
-                  <span className={`mt-5 inline-flex items-center gap-1 text-xs font-semibold ${pathway.accent.split(" ").slice(-1)[0]}`}>
+                  <span className={`mt-3.5 sm:mt-5 inline-flex items-center gap-1 text-[11px] sm:text-xs font-semibold ${pathway.accent.split(" ").slice(-1)[0]}`}>
                     {pathway.action}
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                    <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5 transition-transform group-hover:translate-x-1" />
                   </span>
                 </Link>
               ))}
@@ -610,22 +610,22 @@ export default async function HomePage() {
                   Browse all <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
                 {featuredResourcesList.map((item) => (
                   <Link
                     key={item.id}
                     href={`/projects/${item.id}`}
-                    className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-sm"
+                    className="group flex min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-3 sm:p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-sm"
                   >
                     <div>
-                      <span className="inline-block rounded bg-blue-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#092B68]">
+                      <span className="inline-block rounded bg-blue-50 px-1.5 sm:px-2 py-0.5 text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-wider text-[#092B68]">
                         {getMaterialTypeLabel(item.material_type)}
                       </span>
-                      <h3 className="mt-2 line-clamp-2 text-sm font-semibold tracking-tight text-slate-900 group-hover:text-[#092B68]">
+                      <h3 className="mt-1.5 sm:mt-2 line-clamp-2 text-xs sm:text-sm font-semibold tracking-tight text-slate-900 group-hover:text-[#092B68]">
                         {formatBriefTitle(item.title)}
                       </h3>
                     </div>
-                    <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs">
+                    <div className="mt-2.5 sm:mt-3 flex items-center justify-between gap-1.5 border-t border-slate-100 pt-2 text-[11px] sm:text-xs">
                       <span className="truncate text-slate-500">
                         {item.category || "TVET"}
                       </span>
@@ -642,13 +642,13 @@ export default async function HomePage() {
 
         {/* Trust signals */}
         <section className="landing-trust-section border-b border-slate-200 bg-[#f4f7fb]">
-          <div className="mx-auto grid max-w-[1440px] gap-3 px-4 py-6 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
+          <div className="mx-auto grid max-w-[1440px] grid-cols-2 gap-2.5 sm:gap-3 px-4 py-6 sm:px-6 lg:grid-cols-4 lg:px-8">
             {trustSignals.map(({ icon: Icon, label }) => (
-              <div key={label} className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-4 py-3">
-                <span className="rounded-lg bg-indigo-50 p-2 text-indigo-700">
-                  <Icon className="h-4 w-4" />
+              <div key={label} className="flex min-w-0 items-center gap-2 sm:gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5 sm:px-4 sm:py-3">
+                <span className="shrink-0 rounded-lg bg-indigo-50 p-1.5 sm:p-2 text-indigo-700">
+                  <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 </span>
-                <span className="text-xs font-semibold text-slate-700">{label}</span>
+                <span className="text-[11px] sm:text-xs font-semibold leading-tight text-slate-700">{label}</span>
               </div>
             ))}
           </div>
