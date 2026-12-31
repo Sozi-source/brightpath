@@ -21,6 +21,7 @@ import type { NotebookLmPromptItem } from "@/lib/studio/notebookLmHelper";
 import type { LibraryEvidenceItem } from "@/lib/studio/researchLibraryRetrieval";
 import { UnlockExportModal } from "../../UnlockExportModal";
 import { SectionCompanionRail } from "./SectionCompanionRail";
+import { HarperGrammarBar } from "@/components/studio/HarperGrammarBar";
 import type { SectionReviewThread, UserRole } from "@/types/database";
 
 export interface StepItem {
@@ -376,12 +377,12 @@ export function SectionEditor({
                         !text.trim() ||
                         (Boolean(polishQuota) && !polishQuota?.isUnlimited && polishRemaining <= 0)
                       }
-                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 text-xs font-medium text-amber-900 hover:bg-amber-100 transition-colors cursor-pointer disabled:opacity-45"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#d48806] bg-[#F5A000] px-3 text-xs font-semibold text-slate-950 shadow-2xs hover:bg-[#df9100] transition-colors cursor-pointer disabled:opacity-45"
                     >
                       {isPolishing ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-950" />
                       ) : (
-                        <Sparkles className="h-3.5 w-3.5 text-amber-600" />
+                        <Sparkles className="h-3.5 w-3.5 text-slate-950" />
                       )}
                       <span>
                         {isPolishing
@@ -534,7 +535,7 @@ export function SectionEditor({
                   </div>
                 </div>
               ) : (
-                <div className={isExportUnlocked === false ? "select-none" : undefined}>
+                <div className={`${isExportUnlocked === false ? "select-none " : ""}space-y-2.5`}>
                   <label htmlFor="editorTextarea" className="sr-only">
                     {sectionTitle} draft
                   </label>
@@ -551,6 +552,15 @@ export function SectionEditor({
                       "Write your section draft here in clear, academic language..."
                     }
                     className="w-full min-h-[340px] rounded-lg border border-slate-200 bg-white p-4 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                  />
+                  <HarperGrammarBar
+                    text={text}
+                    workspaceTitle={workspaceTitle}
+                    enabled={isEditable}
+                    onApplyText={(nextText) => {
+                      setText(nextText);
+                      setSaveStatus("idle");
+                    }}
                   />
                 </div>
               )}
