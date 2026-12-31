@@ -1,7 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { createBusinessPlanHtml, type BusinessPlanDocumentDetails } from "@/lib/studio/business-plan/businessPlanHtml";
-import { parseDocxToSampleReader } from "@/lib/billing/docxReaderHtml";
+import { loadCachedDocxStudyDocument } from "@/lib/billing/docxStudyLoader";
 import { isPassIncludedMaterial, isReadableMaterialFile } from "@/lib/billing/studentPass";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -285,10 +285,12 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     if (!isViewerRequest) {
       return NextResponse.json({ error: "Preview is available inside the app only." }, { status: 403 });
     }
-    const { data, error } = await createAdminClient().storage.from("project-files").download(project.file_path);
-    if (error || !data) return NextResponse.json({ error: "Preview unavailable." }, { status: 404 });
-    const buffer = Buffer.from(await data.arrayBuffer());
-    const sample = parseDocxToSampleReader(buffer, project.title, 2);
+    const sample = await loadCachedDocxStudyDocument({
+      filePath: project.file_path,
+      title: project.title,
+      sampleTopicLimit: 2,
+    });
+    if (!sample) return NextResponse.json({ error: "Preview unavailable." }, { status: 404 });
     return NextResponse.json(sample, {
       headers: {
         "Cache-Control": "private, no-store",

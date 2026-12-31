@@ -355,7 +355,7 @@ dialog::backdrop {
 [data-reader-theme="white"] {
   color-scheme: only light;
   --reader-chrome: #ffffff;
-  --reader-rail: #f8fafc;
+  --reader-rail: #f1f5f9;
   --reader-canvas: #ffffff;
   --reader-surface: #f8fafc;
   --reader-border: #e2e8f0;
@@ -375,7 +375,7 @@ dialog::backdrop {
 [data-reader-theme="warm"] {
   color-scheme: only light;
   --reader-chrome: #f6efe0;
-  --reader-rail: #f1e8d4;
+  --reader-rail: #ebe0c8;
   --reader-canvas: #fbf7ec;
   --reader-surface: #f4ecda;
   --reader-border: #e2d6bc;
@@ -395,7 +395,7 @@ dialog::backdrop {
 [data-reader-theme="dark"] {
   color-scheme: only dark;
   --reader-chrome: #0f141d;
-  --reader-rail: #0d1118;
+  --reader-rail: #090d14;
   --reader-canvas: #131923;
   --reader-surface: #1b2230;
   --reader-border: #263244;

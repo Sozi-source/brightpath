@@ -4,11 +4,13 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { ArrowLeft, BookOpen, CheckCircle2, Download, FileText } from "lucide-react";
 import { SecurePdfViewer } from "@/components/SecurePdfViewer";
-import { WebStudyReader } from "@/components/reader/WebStudyReader";
+import { WebStudyReader, type ReaderProgressSnapshot } from "@/components/reader/WebStudyReader";
 import { ReadUnlockDialogButton } from "@/components/reader/ReadUnlockDialogButton";
+import { loadCachedDocxStudyDocument } from "@/lib/billing/docxStudyLoader";
 import { getActiveReadingPass, getReadingPassPricing } from "@/lib/billing/readingPasses";
 import { hasPassAccessToMaterial, isPassIncludedMaterial, isReadableMaterialFile } from "@/lib/billing/studentPass";
 import { formatBriefTitle, getMaterialTypeLabel } from "@/lib/marketplace";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 type ReadPageProps = { params: Promise<{ id: string }> };
@@ -36,37 +38,64 @@ export default async function ProjectReadPage({ params }: ReadPageProps) {
   await connection();
   const { id } = await params;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  let profileRole: string | null = null;
-  if (user) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .maybeSingle();
-    profileRole = profile?.role ?? null;
-  }
-  const isAdmin = profileRole === "admin";
-
-  const { data: product } = await supabase
-    .from("projects")
-    .select("id, title, category, material_type, file_path, preview_path, price_kes, status, trainer_id")
-    .eq("id", id)
-    .maybeSingle();
+  const adminClient = createAdminClient();
+  const [{ data: { user } }, { data: product }] = await Promise.all([
+    supabase.auth.getUser(),
+    adminClient
+      .from("projects")
+      .select("id, title, category, material_type, file_path, preview_path, price_kes, status, trainer_id")
+      .eq("id", id)
+      .maybeSingle(),
+  ]);
 
   if (!product) notFound();
 
   const isOwner = product.trainer_id === user?.id;
-  if (product.status !== "published" && !isAdmin && !isOwner) {
-    notFound();
-  }
-
   const isReadableResource =
     isPassIncludedMaterial(product.material_type) &&
     isReadableMaterialFile(product.file_path);
+
+  const [
+    profileRes,
+    paidOrderRes,
+    hasPassAccess,
+    activeReadPass,
+    readingPricing,
+    progressRes,
+  ] = await Promise.all([
+    user
+      ? supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    user && !isOwner
+      ? supabase
+          .from("orders")
+          .select("id")
+          .eq("student_id", user.id)
+          .eq("project_id", id)
+          .eq("status", "paid")
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    user && !isOwner
+      ? hasPassAccessToMaterial(user.id, product.material_type)
+      : Promise.resolve(false),
+    user && !isOwner
+      ? getActiveReadingPass(user.id, product.id)
+      : Promise.resolve({ active: false, scope: null, expiresAt: null }),
+    getReadingPassPricing(),
+    user
+      ? supabase
+          .from("reading_progress")
+          .select("last_section_index, visited_sections, bookmarked_sections")
+          .eq("student_id", user.id)
+          .eq("project_id", id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+
+  const isAdmin = profileRes.data?.role === "admin";
+  if (product.status !== "published" && !isAdmin && !isOwner) {
+    notFound();
+  }
 
   if (!isReadableResource) {
     redirect(`/projects/${product.id}`);
@@ -75,31 +104,30 @@ export default async function ProjectReadPage({ params }: ReadPageProps) {
   const isPdfSource = product.file_path.toLowerCase().endsWith(".pdf");
   const isDocxSource = product.file_path.toLowerCase().endsWith(".docx");
 
-  const { data: paidOrder } =
-    user && !isOwner && !isAdmin
-      ? await supabase
-          .from("orders")
-          .select("id")
-          .eq("student_id", user.id)
-          .eq("project_id", id)
-          .eq("status", "paid")
-          .maybeSingle()
-      : { data: null };
-
-  const hasPassAccess =
-    Boolean(user) && !isOwner && !isAdmin && !paidOrder
-      ? await hasPassAccessToMaterial(user?.id, product.material_type)
-      : false;
-
-  const activeReadPass =
-    user && !isOwner && !isAdmin && !paidOrder && !hasPassAccess
-      ? await getActiveReadingPass(user.id, product.id)
-      : { active: false, scope: null, expiresAt: null };
-
-  const canDownload = isOwner || isAdmin || Boolean(paidOrder);
+  const canDownload = isOwner || isAdmin || Boolean(paidOrderRes.data);
   const canReadFull = canDownload || hasPassAccess || activeReadPass.active;
 
-  const readingPricing = !canReadFull ? await getReadingPassPricing() : null;
+  const initialDoc = isDocxSource
+    ? await loadCachedDocxStudyDocument({
+        filePath: product.file_path,
+        title: product.title,
+        sampleTopicLimit: canReadFull ? undefined : 2,
+      })
+    : null;
+
+  const rawProgress = progressRes.data;
+  const initialProgress: ReaderProgressSnapshot | null = rawProgress
+    ? {
+        synced: true,
+        lastSectionIndex: Number(rawProgress.last_section_index || 0),
+        visitedSections: Array.isArray(rawProgress.visited_sections)
+          ? rawProgress.visited_sections.filter((v): v is number => typeof v === "number")
+          : [],
+        bookmarkedSections: Array.isArray(rawProgress.bookmarked_sections)
+          ? rawProgress.bookmarked_sections.filter((v): v is number => typeof v === "number")
+          : [],
+      }
+    : null;
 
   const briefTitle = formatBriefTitle(product.title);
   const typeLabel = getMaterialTypeLabel(product.material_type);
@@ -165,7 +193,7 @@ export default async function ProjectReadPage({ params }: ReadPageProps) {
             <span>{accessBadge}</span>
           </span>
 
-          {!canReadFull && readingPricing && (
+          {!canReadFull && (
             <ReadUnlockDialogButton
               projectId={product.id}
               title={briefTitle}
@@ -197,10 +225,12 @@ export default async function ProjectReadPage({ params }: ReadPageProps) {
             title={briefTitle}
             fullViewport
             previewMode={!canReadFull}
-            singleNoteKes={readingPricing?.singleNoteKes}
-            fullNotesKes={readingPricing?.fullNotesKes}
-            durationHours={readingPricing?.durationHours}
+            singleNoteKes={readingPricing.singleNoteKes}
+            fullNotesKes={readingPricing.fullNotesKes}
+            durationHours={readingPricing.durationHours}
             hasAccount={Boolean(user)}
+            initialDoc={initialDoc}
+            initialProgress={initialProgress}
           />
         ) : isPdfSource ? (
           canReadFull ? (
@@ -232,17 +262,15 @@ export default async function ProjectReadPage({ params }: ReadPageProps) {
                 <p className="text-sm font-semibold text-slate-900">Sample unavailable for this PDF</p>
                 <p className="mt-1 text-xs text-slate-500">Unlock full in-app reading or download.</p>
               </div>
-              {readingPricing && (
-                <ReadUnlockDialogButton
-                  projectId={product.id}
-                  title={briefTitle}
-                  priceKes={product.price_kes}
-                  singleNoteKes={readingPricing.singleNoteKes}
-                  fullNotesKes={readingPricing.fullNotesKes}
-                  durationHours={readingPricing.durationHours}
-                  hasAccount={Boolean(user)}
-                />
-              )}
+              <ReadUnlockDialogButton
+                projectId={product.id}
+                title={briefTitle}
+                priceKes={product.price_kes}
+                singleNoteKes={readingPricing.singleNoteKes}
+                fullNotesKes={readingPricing.fullNotesKes}
+                durationHours={readingPricing.durationHours}
+                hasAccount={Boolean(user)}
+              />
             </div>
           )
         ) : (

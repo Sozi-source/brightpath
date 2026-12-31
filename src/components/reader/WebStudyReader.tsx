@@ -50,6 +50,13 @@ import type {
   StructuredStudyDocument,
 } from "@/lib/billing/docxReaderHtml";
 
+export interface ReaderProgressSnapshot {
+  synced?: boolean;
+  lastSectionIndex?: number;
+  visitedSections?: number[];
+  bookmarkedSections?: number[];
+}
+
 interface WebStudyReaderProps {
   projectId: string;
   title: string;
@@ -59,6 +66,8 @@ interface WebStudyReaderProps {
   fullNotesKes?: number;
   durationHours?: number;
   hasAccount?: boolean;
+  initialDoc?: StructuredStudyDocument | null;
+  initialProgress?: ReaderProgressSnapshot | null;
 }
 
 type FontScale = "sm" | "md" | "lg";
@@ -366,9 +375,11 @@ export function WebStudyReader({
   fullNotesKes,
   durationHours = 24,
   hasAccount = false,
+  initialDoc = null,
+  initialProgress = null,
 }: WebStudyReaderProps) {
   const workspace = useReadingWorkspace();
-  const [doc, setDoc] = useState<StructuredStudyDocument | null>(null);
+  const [doc, setDoc] = useState<StructuredStudyDocument | null>(initialDoc);
   const [error, setError] = useState<string | null>(null);
   // pageIdx: 0 = Cover Page, 1..sections.length = Topics 0..sections.length-1
   const [pageIdx, setPageIdx] = useState(0);
@@ -495,89 +506,95 @@ export function WebStudyReader({
 
   useEffect(() => {
     let cancelled = false;
+
+    const applyLoadedDoc = async (
+      loaded: StructuredStudyDocument,
+      preloadedProgress?: ReaderProgressSnapshot | null
+    ) => {
+      if (cancelled) return;
+      setDoc(loaded);
+
+      let localIdx = 0;
+      let localVisited: number[] = [0];
+      let localBookmarks: number[] = [];
+      try {
+        const raw = window.localStorage.getItem(storageKey);
+        if (raw) {
+          const saved = JSON.parse(raw) as {
+            idx?: number;
+            visited?: number[];
+            bookmarks?: number[];
+          };
+          if (typeof saved.idx === "number" && saved.idx >= 0 && saved.idx < loaded.sections.length) {
+            localIdx = saved.idx;
+          }
+          if (Array.isArray(saved.visited)) localVisited = saved.visited;
+          if (Array.isArray(saved.bookmarks)) localBookmarks = saved.bookmarks;
+        }
+      } catch {
+        // Ignore storage error
+      }
+
+      if (preloadedProgress?.synced) {
+        if (
+          typeof preloadedProgress.lastSectionIndex === "number" &&
+          preloadedProgress.lastSectionIndex >= 0 &&
+          preloadedProgress.lastSectionIndex < loaded.sections.length
+        ) {
+          localIdx = preloadedProgress.lastSectionIndex;
+        }
+        if (Array.isArray(preloadedProgress.visitedSections) && preloadedProgress.visitedSections.length > 0) {
+          localVisited = Array.from(new Set([...localVisited, ...preloadedProgress.visitedSections]));
+        }
+        if (Array.isArray(preloadedProgress.bookmarkedSections)) {
+          localBookmarks = Array.from(
+            new Set([...localBookmarks, ...preloadedProgress.bookmarkedSections])
+          );
+        }
+      }
+
+      if (cancelled) return;
+      if (localIdx > 0) {
+        setResumeTopicIdx(localIdx);
+      }
+      setPageIdx(0);
+      setVisited(localVisited);
+      setBookmarks(localBookmarks);
+    };
+
+    if (initialDoc) {
+      queueMicrotask(() => {
+        void applyLoadedDoc(initialDoc, initialProgress);
+      });
+      return () => {
+        cancelled = true;
+        if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+      };
+    }
+
     const endpoint = previewMode
       ? `/api/projects/${projectId}/preview?format=json`
       : `/api/projects/${projectId}/read?format=json`;
 
-    fetch(endpoint, {
+    const docPromise = fetch(endpoint, {
       headers: { "x-brightpath-viewer": "1" },
       cache: "no-store",
-    })
-      .then(async (res) => {
-        if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
-          throw new Error(data.error || "Unable to open reader.");
-        }
-        return (await res.json()) as StructuredStudyDocument;
-      })
-      .then(async (loaded) => {
-        if (cancelled) return;
-        setDoc(loaded);
+    }).then(async (res) => {
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Unable to open reader.");
+      }
+      return (await res.json()) as StructuredStudyDocument;
+    });
 
-        let localIdx = 0;
-        let localVisited: number[] = [0];
-        let localBookmarks: number[] = [];
-        try {
-          const raw = window.localStorage.getItem(storageKey);
-          if (raw) {
-            const saved = JSON.parse(raw) as {
-              idx?: number;
-              visited?: number[];
-              bookmarks?: number[];
-            };
-            if (typeof saved.idx === "number" && saved.idx >= 0 && saved.idx < loaded.sections.length) {
-              localIdx = saved.idx;
-            }
-            if (Array.isArray(saved.visited)) localVisited = saved.visited;
-            if (Array.isArray(saved.bookmarks)) localBookmarks = saved.bookmarks;
-          }
-        } catch {
-          // Ignore storage error
-        }
+    const progressPromise: Promise<ReaderProgressSnapshot | null> = !previewMode
+      ? fetch(`/api/projects/${projectId}/progress`, { cache: "no-store" })
+          .then(async (res) => (res.ok ? ((await res.json()) as ReaderProgressSnapshot) : null))
+          .catch(() => null)
+      : Promise.resolve(null);
 
-        if (!previewMode) {
-          try {
-            const remoteRes = await fetch(`/api/projects/${projectId}/progress`, {
-              cache: "no-store",
-            });
-            if (remoteRes.ok) {
-              const remote = (await remoteRes.json()) as {
-                synced?: boolean;
-                lastSectionIndex?: number;
-                visitedSections?: number[];
-                bookmarkedSections?: number[];
-              };
-              if (remote.synced) {
-                if (
-                  typeof remote.lastSectionIndex === "number" &&
-                  remote.lastSectionIndex >= 0 &&
-                  remote.lastSectionIndex < loaded.sections.length
-                ) {
-                  localIdx = remote.lastSectionIndex;
-                }
-                if (Array.isArray(remote.visitedSections) && remote.visitedSections.length > 0) {
-                  localVisited = Array.from(new Set([...localVisited, ...remote.visitedSections]));
-                }
-                if (Array.isArray(remote.bookmarkedSections)) {
-                  localBookmarks = Array.from(
-                    new Set([...localBookmarks, ...remote.bookmarkedSections])
-                  );
-                }
-              }
-            }
-          } catch {
-            // Keep local state silently
-          }
-        }
-
-        if (cancelled) return;
-        if (localIdx > 0) {
-          setResumeTopicIdx(localIdx);
-        }
-        setPageIdx(0);
-        setVisited(localVisited);
-        setBookmarks(localBookmarks);
-      })
+    Promise.all([docPromise, progressPromise])
+      .then(([loaded, remote]) => applyLoadedDoc(loaded, remote))
       .catch((err) => {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : "Could not load resource.");
@@ -588,7 +605,7 @@ export function WebStudyReader({
       cancelled = true;
       if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
     };
-  }, [previewMode, projectId, storageKey]);
+  }, [initialDoc, initialProgress, previewMode, projectId, storageKey]);
 
   const sections = useMemo(() => doc?.sections ?? [], [doc]);
   const totalPages = sections.length + 1;
@@ -1551,10 +1568,10 @@ export function WebStudyReader({
             desktopRailOpen ? "md:static md:translate-x-0" : "md:hidden"
           } absolute inset-y-0 left-0 z-30 flex w-60 shrink-0 flex-col border-r transition-transform duration-150 ${chromeBorder} ${
             isDark
-              ? "bg-[#0d1118] text-slate-200"
+              ? "bg-[#090d14] text-slate-200"
               : isWarm
-              ? "bg-[#f1e8d4] text-stone-800"
-              : "bg-slate-50/95 text-slate-800 md:bg-slate-50/70"
+              ? "bg-[#ebe0c8] text-stone-900"
+              : "bg-[#f1f5f9] text-slate-800"
           }`}
         >
           <div className={`flex items-center justify-between border-b px-3 py-2 ${chromeBorder}`}>

@@ -2,7 +2,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { hasPassAccessToMaterial, isReadableMaterialFile } from "@/lib/billing/studentPass";
 import { hasReadingPassAccess } from "@/lib/billing/readingPasses";
-import { parseDocxToStructuredReader, renderDocxBufferToProtectedHtml } from "@/lib/billing/docxReaderHtml";
+import { renderDocxBufferToProtectedHtml } from "@/lib/billing/docxReaderHtml";
+import { loadCachedDocxStudyDocument } from "@/lib/billing/docxStudyLoader";
 import { NextResponse, type NextRequest } from "next/server";
 
 const READER_HEADERS = {
@@ -35,7 +36,12 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     return NextResponse.json({ error: "Resource unavailable." }, { status: 404 });
   }
 
-  const [{ data: profile }, { data: paidOrder }] = await Promise.all([
+  const [
+    { data: profile },
+    { data: paidOrder },
+    passIncluded,
+    readPassAllowed,
+  ] = await Promise.all([
     supabase.from("profiles").select("role").eq("id", user.id).maybeSingle(),
     supabase
       .from("orders")
@@ -44,36 +50,43 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
       .eq("project_id", id)
       .eq("status", "paid")
       .maybeSingle(),
+    hasPassAccessToMaterial(user.id, project.material_type),
+    hasReadingPassAccess(user.id, id, project.material_type),
   ]);
   const allowed =
     project.trainer_id === user.id ||
     profile?.role === "admin" ||
     Boolean(paidOrder) ||
-    (await hasPassAccessToMaterial(user.id, project.material_type)) ||
-    (await hasReadingPassAccess(user.id, id, project.material_type));
+    passIncluded ||
+    readPassAllowed;
   if (!allowed) {
     return NextResponse.json({ error: "An active reading pass is required to read this resource." }, { status: 403 });
+  }
+
+  const lowerPath = project.file_path.toLowerCase();
+  if (lowerPath.endsWith(".docx") && format === "json") {
+    if (!isViewerRequest) {
+      return NextResponse.json({ error: "Reading is available inside the app only." }, { status: 403 });
+    }
+    const structured = await loadCachedDocxStudyDocument({
+      filePath: project.file_path,
+      title: project.title,
+    });
+    if (!structured) return NextResponse.json({ error: "Resource unavailable." }, { status: 404 });
+    return NextResponse.json(structured, {
+      headers: {
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+        "X-Robots-Tag": "noindex, nofollow",
+      },
+    });
   }
 
   const { data, error } = await createAdminClient().storage.from("project-files").download(project.file_path);
   if (error || !data) return NextResponse.json({ error: "Resource unavailable." }, { status: 404 });
 
-  const lowerPath = project.file_path.toLowerCase();
   if (lowerPath.endsWith(".docx")) {
     const buffer = Buffer.from(await data.arrayBuffer());
-    if (format === "json") {
-      if (!isViewerRequest) {
-        return NextResponse.json({ error: "Reading is available inside the app only." }, { status: 403 });
-      }
-      const structured = parseDocxToStructuredReader(buffer, project.title);
-      return NextResponse.json(structured, {
-        headers: {
-          "Cache-Control": "private, no-store",
-          "X-Content-Type-Options": "nosniff",
-          "X-Robots-Tag": "noindex, nofollow",
-        },
-      });
-    }
     const html = renderDocxBufferToProtectedHtml(buffer, project.title);
     return new NextResponse(html, {
       headers: { "Content-Type": "text/html; charset=utf-8", ...READER_HEADERS },
