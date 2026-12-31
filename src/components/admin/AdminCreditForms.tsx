@@ -36,8 +36,8 @@ export function AdminStudentCreditForm({
           </p>
         </div>
         <div className="px-3 py-2">
-          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
-            Bonus Polishes
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            Polishes
           </p>
           <p className="font-mono text-sm font-semibold text-slate-900 tabular-nums">
             {currentBonusPolishes}
@@ -49,7 +49,7 @@ export function AdminStudentCreditForm({
         <input type="hidden" name="userId" value={userId} />
         <div className="grid grid-cols-2 gap-2.5">
           <label className="text-[11px] font-semibold text-slate-700">
-            Wallet (+/- KES)
+            Wallet (KES)
             <input
               name="walletDeltaKes"
               type="number"
@@ -59,7 +59,7 @@ export function AdminStudentCreditForm({
             />
           </label>
           <label className="text-[11px] font-semibold text-slate-700">
-            AI Polishes (+/-)
+            Polishes
             <input
               name="polishDelta"
               type="number"
@@ -76,7 +76,7 @@ export function AdminStudentCreditForm({
             type="text"
             required
             maxLength={180}
-            placeholder="e.g. Support compensation / Merit reward"
+            placeholder="Adjustment reason"
             className="mt-1 h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs text-slate-900 placeholder:text-slate-400"
           />
         </label>

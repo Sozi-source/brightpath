@@ -73,7 +73,6 @@ export function AdminUserPasswordPanel({
   const uid = useId();
   const formHeadingId = `${uid}-heading`;
   const passwordId = `${uid}-new-password`;
-  const passwordHintId = `${uid}-new-password-hint`;
   const passwordErrorId = `${uid}-new-password-error`;
   const confirmId = `${uid}-confirm-password`;
   const confirmErrorId = `${uid}-confirm-password-error`;
@@ -192,18 +191,18 @@ export function AdminUserPasswordPanel({
   const isBusy = directPending || linkPending || emailPending;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <form
         action={directFormAction}
         onSubmit={handleDirectSubmit}
         noValidate
         aria-labelledby={formHeadingId}
-        className="space-y-3"
+        className="space-y-2.5"
       >
         <input type="hidden" name="userId" value={userId} />
         <div className="flex items-center justify-between gap-2">
           <h4 id={formHeadingId} className="text-xs font-semibold text-slate-900">
-            Set Temporary Password
+            Temporary Password
           </h4>
           <button
             type="button"
@@ -216,163 +215,159 @@ export function AdminUserPasswordPanel({
           </button>
         </div>
 
-        <div className="space-y-1">
-          <label htmlFor={passwordId} className="block text-xs font-semibold text-slate-700">
-            New Password <span aria-hidden="true" className="text-rose-600">*</span>
-          </label>
-          <p id={passwordHintId} className="text-[11px] text-slate-500">
-            Minimum 6 characters
-          </p>
-          <div className="relative flex items-center gap-1.5">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <div className="space-y-1">
+            <label htmlFor={passwordId} className="block text-[11px] font-semibold text-slate-700">
+              Password <span aria-hidden="true" className="text-rose-600">*</span>
+            </label>
+            <div className="relative flex items-center">
+              <input
+                ref={passwordInputRef}
+                id={passwordId}
+                name="newPassword"
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                required
+                minLength={6}
+                maxLength={128}
+                placeholder="Min 6 chars"
+                autoFocus={autoFocusPassword}
+                value={newPassword}
+                aria-invalid={passwordError ? "true" : "false"}
+                aria-describedby={passwordError ? passwordErrorId : undefined}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setNewPassword(val);
+                  setPasswordEdited(true);
+                  if (passwordError && !validatePasswordValue(val)) {
+                    setPasswordError(null);
+                  }
+                  if (confirmError && val === confirmPassword) {
+                    setConfirmError(null);
+                  }
+                }}
+                onBlur={() => {
+                  if (passwordEdited) {
+                    setPasswordError(validatePasswordValue(newPassword));
+                  }
+                }}
+                className="bp-validated-input h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 pr-14 text-xs font-mono text-slate-900 placeholder:text-slate-400 transition focus:border-[#092B68] focus:outline-none focus:ring-2 focus:ring-[#092B68]/15"
+              />
+              <div className="absolute right-1 flex items-center gap-0.5">
+                {newPassword && (
+                  <button
+                    type="button"
+                    onClick={() => handleCopyText(newPassword, "password")}
+                    aria-label="Copy password"
+                    className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800 cursor-pointer"
+                  >
+                    {copiedPassword ? (
+                      <Check className="h-3 w-3 text-emerald-600" />
+                    ) : (
+                      <Copy className="h-3 w-3" />
+                    )}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-pressed={showPassword}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800 cursor-pointer"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-3 w-3" />
+                  ) : (
+                    <Eye className="h-3 w-3" />
+                  )}
+                </button>
+              </div>
+            </div>
+            {passwordError && (
+              <p
+                id={passwordErrorId}
+                className="flex items-center gap-1 text-[10.5px] font-medium text-rose-700"
+              >
+                <AlertCircle className="h-3 w-3 shrink-0" />
+                <span>{passwordError}</span>
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-1">
+            <label htmlFor={confirmId} className="block text-[11px] font-semibold text-slate-700">
+              Confirm <span aria-hidden="true" className="text-rose-600">*</span>
+            </label>
             <input
-              ref={passwordInputRef}
-              id={passwordId}
-              name="newPassword"
+              ref={confirmInputRef}
+              id={confirmId}
+              name="confirmPassword"
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
               required
               minLength={6}
               maxLength={128}
-              autoFocus={autoFocusPassword}
-              value={newPassword}
-              aria-invalid={passwordError ? "true" : "false"}
-              aria-describedby={
-                passwordError ? `${passwordHintId} ${passwordErrorId}` : passwordHintId
-              }
+              placeholder="Repeat"
+              value={confirmPassword}
+              aria-invalid={confirmError ? "true" : "false"}
+              aria-describedby={confirmError ? confirmErrorId : undefined}
               onChange={(e) => {
                 const val = e.target.value;
-                setNewPassword(val);
-                setPasswordEdited(true);
-                if (passwordError && !validatePasswordValue(val)) {
-                  setPasswordError(null);
-                }
-                if (confirmError && val === confirmPassword) {
+                setConfirmPassword(val);
+                setConfirmEdited(true);
+                if (confirmError && !validateConfirmValue(val, newPassword)) {
                   setConfirmError(null);
                 }
               }}
               onBlur={() => {
-                if (passwordEdited) {
-                  setPasswordError(validatePasswordValue(newPassword));
+                if (confirmEdited) {
+                  setConfirmError(validateConfirmValue(confirmPassword, newPassword));
                 }
               }}
-              className="bp-validated-input w-full rounded-lg border border-slate-300 bg-white px-3 py-2 pr-18 text-xs font-mono text-slate-900 placeholder:text-slate-400 transition focus:border-[#092B68] focus:outline-none focus:ring-2 focus:ring-[#092B68]/15"
+              className="bp-validated-input h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-mono text-slate-900 placeholder:text-slate-400 transition focus:border-[#092B68] focus:outline-none focus:ring-2 focus:ring-[#092B68]/15"
             />
-            <div className="absolute right-1.5 flex items-center gap-1">
-              {newPassword && (
-                <button
-                  type="button"
-                  onClick={() => handleCopyText(newPassword, "password")}
-                  aria-label="Copy password"
-                  className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800 cursor-pointer"
-                >
-                  {copiedPassword ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-pressed={showPassword}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800 cursor-pointer"
+            {confirmError && (
+              <p
+                id={confirmErrorId}
+                className="flex items-center gap-1 text-[10.5px] font-medium text-rose-700"
               >
-                {showPassword ? (
-                  <EyeOff className="h-3.5 w-3.5" />
-                ) : (
-                  <Eye className="h-3.5 w-3.5" />
-                )}
-              </button>
-            </div>
+                <AlertCircle className="h-3 w-3 shrink-0" />
+                <span>{confirmError}</span>
+              </p>
+            )}
           </div>
-          {passwordError && (
-            <p
-              id={passwordErrorId}
-              className="flex items-center gap-1 text-[11px] font-medium text-rose-700"
-            >
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-              <span>Error: {passwordError}</span>
-            </p>
-          )}
-        </div>
-
-        <div className="space-y-1">
-          <label htmlFor={confirmId} className="block text-xs font-semibold text-slate-700">
-            Confirm Password <span aria-hidden="true" className="text-rose-600">*</span>
-          </label>
-          <input
-            ref={confirmInputRef}
-            id={confirmId}
-            name="confirmPassword"
-            type={showPassword ? "text" : "password"}
-            autoComplete="new-password"
-            required
-            minLength={6}
-            maxLength={128}
-            value={confirmPassword}
-            aria-invalid={confirmError ? "true" : "false"}
-            aria-describedby={confirmError ? confirmErrorId : undefined}
-            onChange={(e) => {
-              const val = e.target.value;
-              setConfirmPassword(val);
-              setConfirmEdited(true);
-              if (confirmError && !validateConfirmValue(val, newPassword)) {
-                setConfirmError(null);
-              }
-            }}
-            onBlur={() => {
-              if (confirmEdited) {
-                setConfirmError(validateConfirmValue(confirmPassword, newPassword));
-              }
-            }}
-            className="bp-validated-input w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 placeholder:text-slate-400 transition focus:border-[#092B68] focus:outline-none focus:ring-2 focus:ring-[#092B68]/15"
-          />
-          {confirmError && (
-            <p
-              id={confirmErrorId}
-              className="flex items-center gap-1 text-[11px] font-medium text-rose-700"
-            >
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-              <span>Error: {confirmError}</span>
-            </p>
-          )}
         </div>
 
         <button
           type="submit"
           disabled={isBusy}
-          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#092B68] px-3 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#07204f] transition-colors cursor-pointer disabled:opacity-60"
+          className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-[#092B68] px-3 text-xs font-semibold text-white shadow-xs hover:bg-[#07204f] transition-colors cursor-pointer disabled:opacity-60"
         >
           {directPending ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (
             <KeyRound className="h-3.5 w-3.5" />
           )}
-          <span>{directPending ? "Updating Password..." : "Update Password"}</span>
+          <span>{directPending ? "Updating..." : "Set Password"}</span>
         </button>
       </form>
 
       {/* Recovery Link & Email Dispatch */}
-      <div className="border-t border-slate-200 pt-3 space-y-2.5">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-          Recovery Link &amp; Email
-        </p>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div className="border-t border-slate-100 pt-2.5 space-y-2">
+        <div className="grid grid-cols-2 gap-2">
           <form action={linkFormAction}>
             <input type="hidden" name="userId" value={userId} />
             <button
               type="submit"
               disabled={isBusy || (userEmail !== undefined && !hasValidEmail)}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-[#092B68] hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-[#092B68] hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
             >
               {linkPending ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
                 <Link2 className="h-3.5 w-3.5" />
               )}
-              <span>{linkPending ? "Generating..." : "Generate Link"}</span>
+              <span>{linkPending ? "Generating..." : "Reset Link"}</span>
             </button>
           </form>
 
@@ -381,14 +376,14 @@ export function AdminUserPasswordPanel({
             <button
               type="submit"
               disabled={isBusy || (userEmail !== undefined && !hasValidEmail)}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
             >
               {emailPending ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
                 <Mail className="h-3.5 w-3.5" />
               )}
-              <span>{emailPending ? "Sending..." : "Send Reset Email"}</span>
+              <span>{emailPending ? "Sending..." : "Reset Email"}</span>
             </button>
           </form>
         </div>
