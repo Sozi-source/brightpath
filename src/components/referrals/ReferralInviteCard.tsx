@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, Gift, Sparkles, Wallet } from "lucide-react";
+import { Check, Copy, Gift, Share2, Sparkles, Wallet } from "lucide-react";
 import type { ReferralDashboardSummary } from "@/lib/referrals";
 
 interface ReferralInviteCardProps {
@@ -27,14 +27,30 @@ export function ReferralInviteCard({ summary, compact = false }: ReferralInviteC
     }
   };
 
+  const shareInvite = async () => {
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: "TVET Hub Invite",
+          text: `Join TVET Hub with my invite link and get KES ${summary.rewardPerReferralKes} off your first order.`,
+          url: shareUrl,
+        });
+        return;
+      } catch {
+        // User dismissed share sheet or unsupported desktop browser; fall back to copy
+      }
+    }
+    await copyText(shareUrl, "link");
+  };
+
   if (compact) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700 border border-amber-200/70">
             <Gift className="h-4 w-4" />
           </span>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-900">
               <span>Invite Classmates</span>
               <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-700">
@@ -52,22 +68,23 @@ export function ReferralInviteCard({ summary, compact = false }: ReferralInviteC
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => copyText(summary.referralCode, "code")}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 font-mono text-xs font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer"
-          >
-            <span>{summary.referralCode}</span>
-            {copied === "code" ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5 text-slate-400" />}
-          </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => copyText(shareUrl, "link")}
             className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer"
           >
             {copied === "link" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-            <span>{copied === "link" ? "Copied" : "Copy Link"}</span>
+            <span>{copied === "link" ? "Link Copied" : "Copy Invite Link"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={shareInvite}
+            aria-label="Share invite link"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            <Share2 className="h-3.5 w-3.5 text-slate-500" />
+            <span>Share</span>
           </button>
         </div>
       </div>
@@ -132,30 +149,47 @@ export function ReferralInviteCard({ summary, compact = false }: ReferralInviteC
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5">
-          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider px-1">
-            Code
-          </span>
-          <span className="font-mono text-sm font-semibold text-slate-900">
-            {summary.referralCode}
-          </span>
-          <div className="ml-auto flex items-center gap-2">
+        <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+              Invite Link
+            </span>
             <button
               type="button"
               onClick={() => copyText(summary.referralCode, "code")}
-              className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
+              className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-500 hover:text-slate-900 cursor-pointer"
             >
-              {copied === "code" ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-              <span>{copied === "code" ? "Copied" : "Copy code"}</span>
+              <span>Code: {summary.referralCode}</span>
+              {copied === "code" ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
             </button>
-            <button
-              type="button"
-              onClick={() => copyText(shareUrl, "link")}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer"
-            >
-              {copied === "link" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              <span>{copied === "link" ? "Link Copied" : "Copy Invite Link"}</span>
-            </button>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <input
+              type="text"
+              readOnly
+              value={shareUrl}
+              aria-label="Your personal referral link"
+              onClick={(e) => e.currentTarget.select()}
+              className="h-8 flex-1 rounded-md border border-slate-200 bg-white px-2.5 font-mono text-xs text-slate-700 focus:outline-none"
+            />
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={shareInvite}
+                className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                <span>Share</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => copyText(shareUrl, "link")}
+                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer"
+              >
+                {copied === "link" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                <span>{copied === "link" ? "Link Copied" : "Copy Link"}</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>

@@ -6,11 +6,13 @@ import { createClient } from "@/lib/supabase/client";
 
 interface GoogleSignInButtonProps {
   redirectUrl?: string;
+  referralCode?: string;
   label?: string;
 }
 
 export function GoogleSignInButton({
   redirectUrl,
+  referralCode,
   label = "Continue with Google",
 }: GoogleSignInButtonProps) {
   const [isLoading, setIsLoading] = useState(false);
@@ -24,6 +26,10 @@ export function GoogleSignInButton({
       const callbackUrl = new URL("/auth/callback", window.location.origin);
       if (redirectUrl && redirectUrl.startsWith("/")) {
         callbackUrl.searchParams.set("next", redirectUrl);
+      }
+      const cleanRef = referralCode?.trim();
+      if (cleanRef) {
+        callbackUrl.searchParams.set("ref", cleanRef);
       }
 
       const { error: oauthError } = await supabase.auth.signInWithOAuth({

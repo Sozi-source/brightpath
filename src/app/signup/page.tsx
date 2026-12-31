@@ -1,18 +1,19 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { signup } from "@/app/(auth)/actions";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { BrandLogo } from "@/components/ui/BrandLogo";
-import { ArrowRight, ShieldCheck, AlertCircle } from "lucide-react";
+import { ArrowRight, ShieldCheck, AlertCircle, CheckCircle2 } from "lucide-react";
 
 interface SignupPageProps {
   searchParams: Promise<{ error?: string; redirect?: string; ref?: string }>;
 }
 
 export default async function SignupPage({ searchParams }: SignupPageProps) {
-  const params = await searchParams;
+  const [params, cookieStore] = await Promise.all([searchParams, cookies()]);
   const error = params?.error;
   const redirectUrl = params?.redirect;
-  const refCode = params?.ref?.trim() || "";
+  const refCode = (params?.ref?.trim() || cookieStore.get("bp_ref")?.value?.trim() || "").toUpperCase();
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center overflow-y-auto bg-[#f4f7fb] px-3.5 py-6 sm:px-6 sm:py-10">
@@ -41,7 +42,14 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
             </div>
           )}
 
-          <GoogleSignInButton />
+          {refCode && (
+            <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/80 px-3 py-2 text-xs font-medium text-emerald-800">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+              <span>Invite link applied · KES 50 off first order</span>
+            </div>
+          )}
+
+          <GoogleSignInButton redirectUrl={redirectUrl} referralCode={refCode} />
 
           <div className="relative flex items-center py-0.5">
             <div className="grow border-t border-slate-200" />
@@ -118,22 +126,25 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
               />
             </div>
 
-            <div>
-              <label
-                htmlFor="referralCode"
-                className="block text-xs font-semibold text-slate-700 mb-1"
-              >
-                Referral code <span className="font-normal text-slate-400">(optional · KES 50 off)</span>
-              </label>
-              <input
-                id="referralCode"
-                name="referralCode"
-                type="text"
-                defaultValue={refCode}
-                placeholder="BP-XXXXX"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-mono uppercase text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 transition-all"
-              />
-            </div>
+            {refCode ? (
+              <input type="hidden" name="referralCode" value={refCode} />
+            ) : (
+              <details className="text-xs text-slate-600">
+                <summary className="cursor-pointer select-none font-medium text-slate-500 hover:text-slate-800">
+                  Have a referral code?
+                </summary>
+                <div className="mt-2">
+                  <input
+                    id="referralCode"
+                    name="referralCode"
+                    type="text"
+                    aria-label="Referral code"
+                    placeholder="BP-XXXXX"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-mono uppercase text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 transition-all"
+                  />
+                </div>
+              </details>
+            )}
 
             <button
               type="submit"

@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { UserRole } from "@/types/database";
 import { captureReferralOnSignup, ensureUserReferralCode } from "@/lib/referrals";
@@ -124,7 +124,11 @@ export async function signup(formData: FormData) {
   const email = formData.get("email")?.toString().trim();
   const password = formData.get("password")?.toString();
   const classCode = formData.get("classCode")?.toString().trim() || "";
-  const referralCode = formData.get("referralCode")?.toString().trim() || "";
+  const cookieStore = await cookies();
+  const referralCode =
+    formData.get("referralCode")?.toString().trim() ||
+    cookieStore.get("bp_ref")?.value?.trim() ||
+    "";
   const redirectUrl = formData.get("redirect")?.toString();
   const safeRedirect = redirectUrl && isAllowedRoleRedirect("student", redirectUrl) ? redirectUrl : undefined;
 
@@ -184,6 +188,7 @@ export async function signup(formData: FormData) {
       ensureUserReferralCode(data.user.id, fullName),
       captureReferralOnSignup(data.user.id, referralCode),
     ]);
+    cookieStore.delete("bp_ref");
   }
 
   // If email confirmation is enabled and user is not confirmed yet

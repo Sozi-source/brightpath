@@ -20,17 +20,39 @@ export async function proxy(request: NextRequest) {
   }
 
   const path = request.nextUrl.pathname;
+  const rawRef = request.nextUrl.searchParams.get("ref");
+  const normalizedRef = rawRef
+    ? rawRef
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z0-9-]/g, "")
+    : "";
+  const validRef =
+    normalizedRef.length >= 4 && normalizedRef.length <= 24 ? normalizedRef : "";
+
+  const attachRefCookie = (res: NextResponse) => {
+    if (validRef) {
+      res.cookies.set("bp_ref", validRef, {
+        path: "/",
+        maxAge: 60 * 60 * 24 * 7,
+        sameSite: "lax",
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+      });
+    }
+    return res;
+  };
 
   // Redirect legacy /trainer and stray /& URLs to eliminate 404s
   if (path === "/trainer" || path.startsWith("/trainer/")) {
     const url = request.nextUrl.clone();
     url.pathname = "/studio";
-    return NextResponse.redirect(url, 308);
+    return attachRefCookie(NextResponse.redirect(url, 308));
   }
   if (path === "/&" || path === "/%26") {
     const url = request.nextUrl.clone();
     url.pathname = "/";
-    return NextResponse.redirect(url, 308);
+    return attachRefCookie(NextResponse.redirect(url, 308));
   }
 
   const isProtected = PROTECTED.some((p) => path.startsWith(p));
@@ -38,7 +60,7 @@ export async function proxy(request: NextRequest) {
 
   // Skip Supabase auth roundtrip for crawlers & anonymous visitors on public routes
   if (!isProtected && !hasSupabaseCookie) {
-    return NextResponse.next({ request });
+    return attachRefCookie(NextResponse.next({ request }));
   }
 
   let response = NextResponse.next({ request });
@@ -68,9 +90,9 @@ export async function proxy(request: NextRequest) {
   if (!user && isProtected) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    return NextResponse.redirect(url);
+    return attachRefCookie(NextResponse.redirect(url));
   }
-  return response;
+  return attachRefCookie(response);
 }
 
 export const config = {

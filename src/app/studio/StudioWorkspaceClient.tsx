@@ -13,6 +13,10 @@ import {
   UploadCloud,
 } from "lucide-react";
 import { DeleteDraftButton } from "./DeleteDraftButton";
+import {
+  StudioWalkthrough,
+  StudioWalkthroughDialogButton,
+} from "@/components/studio/StudioWalkthrough";
 
 export interface StudioProjectItem {
   id: string;
@@ -204,6 +208,7 @@ export function StudioWorkspaceClient({ items }: { items: StudioProjectItem[] })
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <StudioWalkthroughDialogButton />
           <Link
             href="/studio/upload"
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
@@ -386,55 +391,59 @@ export function StudioWorkspaceClient({ items }: { items: StudioProjectItem[] })
           )}
         </section>
       ) : (
-        /* Clean Empty Workspace Starter */
-        <section className="grid gap-4 sm:grid-cols-3">
-          <Link
-            href="/studio/new"
-            className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs hover:border-indigo-300 hover:shadow-md transition-all"
-          >
-            <div className="flex items-center gap-3">
-              <InstructureCourseIcon workspaceType="business_plan" />
-              <h2 className="bp-project-title text-[15px] text-slate-900 group-hover:text-indigo-700">
-                Business Plan
-              </h2>
-            </div>
-            <span className="mt-5 inline-flex items-center gap-1 text-xs font-medium text-indigo-600">
-              Start plan <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            </span>
-          </Link>
-
-          <Link
-            href="/studio/research/new"
-            className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs hover:border-teal-300 hover:shadow-md transition-all"
-          >
-            <div className="flex items-center gap-3">
-              <InstructureCourseIcon workspaceType="research_secondary" />
-              <h2 className="bp-project-title text-[15px] text-slate-900 group-hover:text-teal-700">
-                Research Project
-              </h2>
-            </div>
-            <span className="mt-5 inline-flex items-center gap-1 text-xs font-medium text-teal-700">
-              Start research <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            </span>
-          </Link>
-
-          <Link
-            href="/studio/upload"
-            className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs hover:border-slate-300 hover:shadow-md transition-all"
-          >
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200/80">
-                <UploadCloud className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
+        /* Clean Empty Workspace Starter + Animated Walkthrough */
+        <div className="space-y-4">
+          <section className="grid gap-4 sm:grid-cols-3">
+            <Link
+              href="/studio/new"
+              className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs hover:border-indigo-300 hover:shadow-md transition-all"
+            >
+              <div className="flex items-center gap-3">
+                <InstructureCourseIcon workspaceType="business_plan" />
+                <h2 className="bp-project-title text-[15px] text-slate-900 group-hover:text-indigo-700">
+                  Business Plan
+                </h2>
+              </div>
+              <span className="mt-5 inline-flex items-center gap-1 text-xs font-medium text-indigo-600">
+                Start plan <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               </span>
-              <h2 className="bp-project-title text-[15px] text-slate-900">
-                Upload Draft
-              </h2>
-            </div>
-            <span className="mt-5 inline-flex items-center gap-1 text-xs font-medium text-slate-700">
-              Import file <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            </span>
-          </Link>
-        </section>
+            </Link>
+
+            <Link
+              href="/studio/research/new"
+              className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs hover:border-teal-300 hover:shadow-md transition-all"
+            >
+              <div className="flex items-center gap-3">
+                <InstructureCourseIcon workspaceType="research_secondary" />
+                <h2 className="bp-project-title text-[15px] text-slate-900 group-hover:text-teal-700">
+                  Research Project
+                </h2>
+              </div>
+              <span className="mt-5 inline-flex items-center gap-1 text-xs font-medium text-teal-700">
+                Start research <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              </span>
+            </Link>
+
+            <Link
+              href="/studio/upload"
+              className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs hover:border-slate-300 hover:shadow-md transition-all"
+            >
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200/80">
+                  <UploadCloud className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
+                </span>
+                <h2 className="bp-project-title text-[15px] text-slate-900">
+                  Upload Draft
+                </h2>
+              </div>
+              <span className="mt-5 inline-flex items-center gap-1 text-xs font-medium text-slate-700">
+                Import file <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              </span>
+            </Link>
+          </section>
+
+          <StudioWalkthrough compact />
+        </div>
       )}
     </div>
   );

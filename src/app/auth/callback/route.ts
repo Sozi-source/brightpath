@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { captureReferralOnSignup, ensureUserReferralCode } from "@/lib/referrals";
 import type { UserRole } from "@/types/database";
 
 const ROLE_HOME: Record<UserRole, string> = {
@@ -46,6 +47,8 @@ export async function GET(request: NextRequest) {
   const tokenHash = searchParams.get("token_hash");
   const otpType = searchParams.get("type") as EmailOtpType | null;
   const next = searchParams.get("next");
+  const referralCode =
+    searchParams.get("ref")?.trim() || request.cookies.get("bp_ref")?.value?.trim() || "";
   const oauthError = searchParams.get("error_description") || searchParams.get("error");
 
   if (oauthError) {
@@ -79,7 +82,9 @@ export async function GET(request: NextRequest) {
     .eq("id", user.id)
     .maybeSingle();
 
+  let isNewProfile = false;
   if (!profile) {
+    isNewProfile = true;
     const adminDb = createAdminClient();
     const fallbackName =
       (user.user_metadata?.full_name as string | undefined) ||
@@ -104,6 +109,24 @@ export async function GET(request: NextRequest) {
   if (!role || !(role in ROLE_HOME)) {
     await supabase.auth.signOut();
     return redirectToLoginError(origin, "Your account profile is not ready. Contact your college administrator.");
+  }
+
+  if (role === "student") {
+    const displayName =
+      (user.user_metadata?.full_name as string | undefined) ||
+      (user.user_metadata?.name as string | undefined) ||
+      user.email?.split("@")[0] ||
+      "Student";
+    const userCreatedAtMs = user.created_at ? new Date(user.created_at).getTime() : 0;
+    const isFreshSignup =
+      isNewProfile || (userCreatedAtMs > 0 && Date.now() - userCreatedAtMs < 15 * 60 * 1000);
+
+    await Promise.all([
+      ensureUserReferralCode(user.id, displayName),
+      isFreshSignup && referralCode
+        ? captureReferralOnSignup(user.id, referralCode)
+        : Promise.resolve(),
+    ]);
   }
 
   if (role === "supervisor") {
@@ -133,5 +156,9 @@ export async function GET(request: NextRequest) {
     targetPath = "/projects";
   }
 
-  return NextResponse.redirect(new URL(targetPath, origin));
+  const response = NextResponse.redirect(new URL(targetPath, origin));
+  if (referralCode) {
+    response.cookies.delete("bp_ref");
+  }
+  return response;
 }
