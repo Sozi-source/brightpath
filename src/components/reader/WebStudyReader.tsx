@@ -35,6 +35,7 @@ import {
   Type,
   Volume2,
   X,
+  ZoomIn,
 } from "lucide-react";
 import { ReadPassButtons } from "@/components/payments/ReadPassButtons";
 import { useStudySpeech } from "@/components/reader/useStudySpeech";
@@ -292,6 +293,283 @@ const CALLOUT_STYLES: Record<
   },
 };
 
+function ConceptualFrameworkCard({
+  src,
+  alt,
+  isDark,
+  isWarm,
+  onOpenZoom,
+}: {
+  src: string;
+  alt: string;
+  isDark: boolean;
+  isWarm: boolean;
+  onOpenZoom: () => void;
+}) {
+  const [viewMode, setViewMode] = useState<"responsive" | "image">("responsive");
+
+  const cardSurface = isDark
+    ? "border-[#2a384f] bg-[#141c2b] text-slate-100"
+    : isWarm
+    ? "border-[#d8c9aa] bg-[#fcf8ee] text-stone-900"
+    : "border-slate-300 bg-white text-slate-900";
+  const headerBar = isDark
+    ? "border-[#263244] bg-[#101622]"
+    : isWarm
+    ? "border-[#e2d6bc] bg-[#f4ecda]"
+    : "border-slate-200 bg-slate-50";
+  const toggleBg = isDark
+    ? "border-slate-700 bg-slate-900"
+    : isWarm
+    ? "border-[#d8c9aa] bg-[#efe5cf]"
+    : "border-slate-200 bg-slate-100";
+  const activeTab = isDark
+    ? "bg-slate-700 text-white font-semibold"
+    : "bg-white text-slate-900 font-semibold shadow-2xs";
+  const idleTab = isDark ? "text-slate-400 hover:text-slate-200" : "text-slate-600 hover:text-slate-900";
+
+  return (
+    <figure
+      className={`my-5 -mx-1 sm:mx-auto w-[calc(100%+0.5rem)] sm:w-full sm:max-w-[580px] md:max-w-[700px] lg:max-w-[840px] overflow-hidden rounded-xl border-2 shadow-xs ${cardSurface}`}
+    >
+      <div className={`flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2 ${headerBar}`}>
+        <div className="min-w-0">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">
+            UNICEF Causal Model
+          </div>
+          <div className="truncate text-xs font-semibold sm:text-sm">
+            Conceptual Framework of Malnutrition
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <div className={`inline-flex rounded-lg border p-0.5 text-[11px] ${toggleBg}`}>
+            <button
+              type="button"
+              onClick={() => setViewMode("responsive")}
+              className={`rounded-md px-2 py-0.5 cursor-pointer ${viewMode === "responsive" ? activeTab : idleTab}`}
+            >
+              Adaptive
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("image")}
+              className={`rounded-md px-2 py-0.5 cursor-pointer ${viewMode === "image" ? activeTab : idleTab}`}
+            >
+              Diagram
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenZoom}
+            aria-label="Zoom conceptual framework diagram"
+            title="Open fullscreen zoom view"
+            className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-[11px] font-medium cursor-pointer ${
+              isDark
+                ? "border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700"
+                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+            }`}
+          >
+            <Maximize2 className="h-3 w-3" />
+            <span className="hidden sm:inline">Zoom</span>
+          </button>
+        </div>
+      </div>
+
+      {viewMode === "image" ? (
+        <div className="bg-white p-2 sm:p-4 text-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={src}
+            alt={alt}
+            onClick={onOpenZoom}
+            className="mx-auto w-full h-auto max-h-[76vh] sm:max-h-[520px] lg:max-h-[620px] rounded-lg object-contain cursor-zoom-in"
+          />
+        </div>
+      ) : (
+        <div className="p-2.5 sm:p-4 md:p-5 space-y-2.5 sm:space-y-3 text-left">
+          {/* Tier 1: Manifestation */}
+          <div
+            className={`rounded-xl border-2 p-3 sm:p-3.5 text-center ${
+              isDark
+                ? "border-rose-500/70 bg-rose-950/45"
+                : "border-rose-600 bg-rose-50"
+            }`}
+          >
+            <span className="inline-block rounded-md bg-rose-700 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
+              Tier 1 · Outcome
+            </span>
+            <h4
+              className={`mt-1.5 text-sm sm:text-base lg:text-lg font-semibold tracking-tight ${
+                isDark ? "text-rose-200" : "text-rose-900"
+              }`}
+            >
+              Malnutrition, Morbidity &amp; Mortality
+            </h4>
+            <p className={`mt-0.5 text-xs sm:text-[13px] ${isDark ? "text-rose-100/90" : "text-slate-800"}`}>
+              Wasting, stunting, underweight &amp; micronutrient deficiencies
+            </p>
+          </div>
+
+          <div className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-rose-600 dark:text-rose-300">
+            <ChevronUp className="h-4 w-4" />
+            <span>Driven directly by immediate causes</span>
+            <ChevronUp className="h-4 w-4" />
+          </div>
+
+          {/* Tier 2: Immediate Causes */}
+          <div className="space-y-1.5">
+            <div className="inline-block rounded-md bg-amber-700 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
+              Tier 2 · Immediate Causes (Individual)
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-stretch gap-2">
+              <div
+                className={`rounded-xl border-2 p-3 ${
+                  isDark ? "border-amber-500/60 bg-amber-950/35" : "border-amber-600 bg-amber-50"
+                }`}
+              >
+                <div className={`text-sm font-semibold ${isDark ? "text-amber-200" : "text-amber-900"}`}>
+                  Inadequate Dietary Intake
+                </div>
+                <p className={`mt-1 text-xs sm:text-[13px] leading-snug ${isDark ? "text-slate-200" : "text-slate-800"}`}>
+                  Insufficient energy, protein, micronutrients &amp; low meal frequency
+                </p>
+              </div>
+
+              <div className="flex items-center justify-center py-0.5 sm:px-1">
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                    isDark
+                      ? "border-amber-500/60 bg-amber-950/60 text-amber-200"
+                      : "border-amber-600 bg-white text-amber-900"
+                  }`}
+                >
+                  ⇄ Synergistic Cycle
+                </span>
+              </div>
+
+              <div
+                className={`rounded-xl border-2 p-3 ${
+                  isDark ? "border-amber-500/60 bg-amber-950/35" : "border-amber-600 bg-amber-50"
+                }`}
+              >
+                <div className={`text-sm font-semibold ${isDark ? "text-amber-200" : "text-amber-900"}`}>
+                  Infectious Disease
+                </div>
+                <p className={`mt-1 text-xs sm:text-[13px] leading-snug ${isDark ? "text-slate-200" : "text-slate-800"}`}>
+                  Diarrhoea, malaria, measles, ARI &amp; intestinal parasites
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-[#092B68] dark:text-blue-300">
+            <ChevronUp className="h-4 w-4" />
+            <span>Shaped by household &amp; community determinants</span>
+            <ChevronUp className="h-4 w-4" />
+          </div>
+
+          {/* Tier 3: Underlying Causes */}
+          <div className="space-y-1.5">
+            <div className="inline-block rounded-md bg-[#092B68] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
+              Tier 3 · Underlying Causes (Household &amp; Community)
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+              <div
+                className={`rounded-xl border-2 p-3 ${
+                  isDark ? "border-blue-500/60 bg-blue-950/35" : "border-[#092B68] bg-blue-50/90"
+                }`}
+              >
+                <div className={`text-[13.5px] font-semibold ${isDark ? "text-blue-200" : "text-[#092B68]"}`}>
+                  Household Food Insecurity
+                </div>
+                <p className={`mt-1 text-xs sm:text-[13px] leading-snug ${isDark ? "text-slate-200" : "text-slate-800"}`}>
+                  Low production, poverty, poor access &amp; food-price shocks
+                </p>
+              </div>
+
+              <div
+                className={`rounded-xl border-2 p-3 ${
+                  isDark ? "border-blue-500/60 bg-blue-950/35" : "border-[#092B68] bg-blue-50/90"
+                }`}
+              >
+                <div className={`text-[13.5px] font-semibold ${isDark ? "text-blue-200" : "text-[#092B68]"}`}>
+                  Inadequate Care &amp; Feeding
+                </div>
+                <p className={`mt-1 text-xs sm:text-[13px] leading-snug ${isDark ? "text-slate-200" : "text-slate-800"}`}>
+                  Suboptimal breastfeeding, weaning, hygiene &amp; caregiver workload
+                </p>
+              </div>
+
+              <div
+                className={`rounded-xl border-2 p-3 ${
+                  isDark ? "border-blue-500/60 bg-blue-950/35" : "border-[#092B68] bg-blue-50/90"
+                }`}
+              >
+                <div className={`text-[13.5px] font-semibold ${isDark ? "text-blue-200" : "text-[#092B68]"}`}>
+                  Poor Health &amp; Environment
+                </div>
+                <p className={`mt-1 text-xs sm:text-[13px] leading-snug ${isDark ? "text-slate-200" : "text-slate-800"}`}>
+                  Unsafe water, poor sanitation (WASH) &amp; weak clinic access
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+            <ChevronUp className="h-4 w-4" />
+            <span>Rooted in societal &amp; structural foundations</span>
+            <ChevronUp className="h-4 w-4" />
+          </div>
+
+          {/* Tier 4: Basic Causes */}
+          <div className="space-y-1.5">
+            <div className="inline-block rounded-md bg-slate-800 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
+              Tier 4 · Basic Causes (Societal &amp; Structural)
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              <div
+                className={`rounded-xl border-2 p-3 ${
+                  isDark ? "border-slate-600 bg-slate-800/70" : "border-slate-500 bg-slate-100"
+                }`}
+              >
+                <div className="text-[13.5px] font-semibold">
+                  Resource Control &amp; Education
+                </div>
+                <p className={`mt-1 text-xs sm:text-[13px] leading-snug ${isDark ? "text-slate-300" : "text-slate-700"}`}>
+                  Human, economic &amp; organizational control, literacy &amp; governance
+                </p>
+              </div>
+              <div
+                className={`rounded-xl border-2 p-3 ${
+                  isDark ? "border-slate-600 bg-slate-800/90" : "border-slate-600 bg-slate-200/80"
+                }`}
+              >
+                <div className="text-[13.5px] font-semibold">
+                  Potential Resources &amp; Context
+                </div>
+                <p className={`mt-1 text-xs sm:text-[13px] leading-snug ${isDark ? "text-slate-300" : "text-slate-700"}`}>
+                  Political, economic, market, cultural norms &amp; climate shocks
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {alt && alt !== "Diagram" && (
+        <figcaption
+          className={`border-t px-3 py-2 text-xs italic ${
+            isDark ? "border-[#263244] text-slate-300" : "border-slate-200 text-slate-600"
+          }`}
+        >
+          {alt}
+        </figcaption>
+      )}
+    </figure>
+  );
+}
+
 function AnswerRevealBlock({
   label,
   spans,
@@ -388,6 +666,8 @@ export function WebStudyReader({
   const [appearanceMenuOpen, setAppearanceMenuOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [sampleEndModalOpen, setSampleEndModalOpen] = useState(false);
+  const [lightboxImage, setLightboxImage] = useState<{ src: string; alt: string } | null>(null);
+  const [lightboxZoom, setLightboxZoom] = useState<1 | 1.5 | 2>(1);
 
   const theme = workspace ? workspace.readerTheme : localTheme;
   const setTheme = useCallback(
@@ -411,6 +691,7 @@ export function WebStudyReader({
 
   const scrollPaneRef = useRef<HTMLDivElement>(null);
   const sampleModalRef = useRef<HTMLDialogElement>(null);
+  const lightboxModalRef = useRef<HTMLDialogElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const topicMenuRef = useRef<HTMLDivElement>(null);
   const searchWrapRef = useRef<HTMLDivElement>(null);
@@ -641,6 +922,21 @@ export function WebStudyReader({
       dialog.close();
     }
   }, [sampleEndModalOpen]);
+
+  useEffect(() => {
+    const dialog = lightboxModalRef.current;
+    if (!dialog) return;
+    if (lightboxImage && !dialog.open) {
+      dialog.showModal();
+    } else if (!lightboxImage && dialog.open) {
+      dialog.close();
+    }
+  }, [lightboxImage]);
+
+  const openImageLightbox = useCallback((src: string, alt: string) => {
+    setLightboxZoom(1);
+    setLightboxImage({ src, alt });
+  }, []);
 
   const jumpToBlock = useCallback(
     (sectionIndex: number, blockKey: string) => {
@@ -2452,22 +2748,84 @@ export function WebStudyReader({
                       }
 
                       if (block.kind === "image") {
+                        const prevBlock = bIdx > 0 ? currentSection.blocks[bIdx - 1] : null;
+                        const nextBlock =
+                          bIdx + 1 < currentSection.blocks.length
+                            ? currentSection.blocks[bIdx + 1]
+                            : null;
+                        const contextText = [
+                          block.alt,
+                          prevBlock && prevBlock.kind === "paragraph"
+                            ? prevBlock.spans.map((s) => s.text).join("")
+                            : "",
+                          prevBlock && prevBlock.kind === "heading" ? prevBlock.text : "",
+                          nextBlock && nextBlock.kind === "paragraph"
+                            ? nextBlock.spans.map((s) => s.text).join("")
+                            : "",
+                        ].join(" ");
+                        const isConceptualFramework =
+                          /unicef\s+conceptual\s+framework|conceptual\s+framework.*malnutrition/i.test(
+                            contextText
+                          );
+
+                        if (isConceptualFramework) {
+                          return (
+                            <div
+                              key={bIdx}
+                              data-block-key={bKey}
+                              className={isHitFocus ? "rounded-xl ring-2 ring-indigo-500/45" : ""}
+                            >
+                              <ConceptualFrameworkCard
+                                src={block.src}
+                                alt={block.alt}
+                                isDark={isDark}
+                                isWarm={isWarm}
+                                onOpenZoom={() => openImageLightbox(block.src, block.alt)}
+                              />
+                            </div>
+                          );
+                        }
+
                         return (
                           <figure
                             key={bIdx}
                             data-block-key={bKey}
-                            className={`my-5 overflow-hidden rounded-xl border p-3 text-center shadow-2xs ${
+                            className={`my-5 -mx-1 sm:mx-auto w-[calc(100%+0.5rem)] sm:w-full sm:max-w-[560px] md:max-w-[680px] lg:max-w-[820px] overflow-hidden rounded-xl border shadow-2xs ${
                               isDark
-                                ? "border-[#263244] bg-white"
+                                ? "border-[#263244] bg-[#141c2b]"
                                 : "border-slate-200 bg-white"
                             } ${isHitFocus ? "ring-2 ring-indigo-500/45" : ""}`}
                           >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={block.src}
-                              alt={block.alt}
-                              className="mx-auto max-h-[420px] w-auto rounded-lg object-contain pointer-events-none"
-                            />
+                            <div className="relative bg-white p-1.5 sm:p-3.5 md:p-4 text-center">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={block.src}
+                                alt={block.alt}
+                                onClick={() => openImageLightbox(block.src, block.alt)}
+                                className="mx-auto w-full h-auto max-h-[74vh] sm:max-h-[460px] md:max-h-[520px] lg:max-h-[580px] rounded-lg object-contain cursor-zoom-in"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => openImageLightbox(block.src, block.alt)}
+                                aria-label="Enlarge diagram"
+                                title="Enlarge diagram"
+                                className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 px-2 py-1 text-[11px] font-medium text-slate-700 shadow-xs hover:bg-slate-50 cursor-pointer"
+                              >
+                                <Maximize2 className="h-3 w-3" />
+                                <span className="hidden sm:inline">Enlarge</span>
+                              </button>
+                            </div>
+                            {block.alt && block.alt !== "Diagram" && (
+                              <figcaption
+                                className={`border-t px-3 py-2 text-xs italic text-left ${
+                                  isDark
+                                    ? "border-[#263244] text-slate-300"
+                                    : "border-slate-200 text-slate-600"
+                                }`}
+                              >
+                                {block.alt}
+                              </figcaption>
+                            )}
                           </figure>
                         );
                       }
@@ -2652,6 +3010,88 @@ export function WebStudyReader({
             />
           )}
         </div>
+      </dialog>
+
+      {/* Responsive Diagram Zoom Lightbox */}
+      <dialog
+        ref={lightboxModalRef}
+        aria-label={lightboxImage?.alt || "Diagram viewer"}
+        onCancel={(e) => {
+          e.preventDefault();
+          setLightboxImage(null);
+        }}
+        onClick={(e) => {
+          if (e.target === lightboxModalRef.current) setLightboxImage(null);
+        }}
+        className={`m-auto w-[96vw] max-w-5xl max-h-[92vh] overflow-hidden rounded-xl border p-0 shadow-2xl ${
+          isDark
+            ? "border-[#263244] bg-[#141a25] text-slate-100"
+            : "border-slate-200 bg-white text-slate-900"
+        }`}
+      >
+        {lightboxImage && (
+          <div className="flex max-h-[92vh] flex-col">
+            <div
+              className={`flex items-center justify-between gap-2 border-b px-3.5 py-2.5 ${chromeBorder}`}
+            >
+              <span className="truncate text-xs sm:text-sm font-semibold">
+                {lightboxImage.alt && lightboxImage.alt !== "Diagram"
+                  ? lightboxImage.alt
+                  : "Study Diagram"}
+              </span>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <div className={`inline-flex rounded-lg border p-0.5 text-[11px] font-mono ${pillGroupBg}`}>
+                  <button
+                    type="button"
+                    onClick={() => setLightboxZoom(1)}
+                    className={`rounded-md px-2 py-0.5 cursor-pointer ${
+                      lightboxZoom === 1 ? activeSeg : idleSeg
+                    }`}
+                  >
+                    1x
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLightboxZoom(1.5)}
+                    className={`inline-flex items-center gap-0.5 rounded-md px-2 py-0.5 cursor-pointer ${
+                      lightboxZoom === 1.5 ? activeSeg : idleSeg
+                    }`}
+                  >
+                    <ZoomIn className="h-3 w-3" />
+                    <span>1.5x</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLightboxZoom(2)}
+                    className={`inline-flex items-center gap-0.5 rounded-md px-2 py-0.5 cursor-pointer ${
+                      lightboxZoom === 2 ? activeSeg : idleSeg
+                    }`}
+                  >
+                    <span>2x</span>
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLightboxImage(null)}
+                  aria-label="Close diagram zoom"
+                  className={`flex h-8 w-8 items-center justify-center rounded-lg cursor-pointer ${controlBtn}`}
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-auto bg-white p-3 sm:p-5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={lightboxImage.src}
+                alt={lightboxImage.alt}
+                style={{ width: `${lightboxZoom * 100}%`, maxWidth: "none" }}
+                className="mx-auto h-auto rounded-lg object-contain"
+              />
+            </div>
+          </div>
+        )}
       </dialog>
     </div>
   );

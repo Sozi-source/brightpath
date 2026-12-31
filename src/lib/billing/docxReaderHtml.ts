@@ -815,7 +815,8 @@ export function parseDocxToStructuredReader(
     current.blocks.push(classifyParagraphBlock(block.spans));
   };
 
-  for (const block of rawBlocks) {
+  for (let bIdx = 0; bIdx < rawBlocks.length; bIdx += 1) {
+    const block = rawBlocks[bIdx];
     if (block.kind === "sectionTitle") {
       if (block.level === splitLevel) {
         if (current.blocks.length > 0) {
@@ -854,7 +855,16 @@ export function parseDocxToStructuredReader(
         lines: block.lines,
       });
     } else if (block.kind === "image") {
-      current.blocks.push({ kind: "image", src: block.src, alt: "Diagram" });
+      let captionAlt = "Diagram";
+      const nextRaw = rawBlocks[bIdx + 1];
+      if (nextRaw && nextRaw.kind === "paragraph") {
+        const nextText = spansPlainText(nextRaw.spans);
+        if (/^Figure\s+\d+(?:\.\d+)?\s*[:.\-–]/i.test(nextText)) {
+          captionAlt = nextText;
+          bIdx += 1;
+        }
+      }
+      current.blocks.push({ kind: "image", src: block.src, alt: captionAlt });
     } else if (block.kind === "paragraph") {
       pushParagraphOrList(block);
     }

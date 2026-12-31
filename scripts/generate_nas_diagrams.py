@@ -160,86 +160,147 @@ def sketch_arrow(draw, x1, y1, x2, y2, color=INK, width=3.0, seed=1):
 
 
 def build_fig1():
-    """Minimalistic sketchy UNICEF Conceptual Framework of Malnutrition."""
-    W, H = 1360, 740
+    """High-contrast, mobile-legible UNICEF Conceptual Framework of Malnutrition."""
+    W, H = 1140, 880
     img, d = canvas(W, H)
-    draw_title(d, W, "UNICEF Conceptual Framework of Malnutrition",
-               "Minimalist causal schematic: basic, underlying, and immediate determinants")
 
-    # Tier 1: Manifestation
-    sketch_box(d, 315, 92, 520, 78,
-               "MALNUTRITION, MORBIDITY & MORTALITY",
-               "Wasting, stunting, underweight & micronutrient deficiencies",
-               fill="#FEF2F2", outline=RED, title_col=RED, title_sz=17, sub_sz=13, seed=1)
+    tf_hdr = fnt(23, True)
+    sf_hdr = fnt(14, False)
+    htitle = "UNICEF Conceptual Framework of Malnutrition"
+    hsub = "Four-tier causal hierarchy: Basic -> Underlying -> Immediate -> Malnutrition"
+    d.text(((W * S - d.textlength(htitle, font=tf_hdr)) / 2, 16 * S), htitle, font=tf_hdr, fill=NAVY)
+    d.text(((W * S - d.textlength(hsub, font=sf_hdr)) / 2, 48 * S), hsub, font=sf_hdr, fill=SLATE)
+    d.line([(36 * S, 74 * S), ((W - 36) * S, 74 * S)], fill=LIGHT, width=2 * S)
 
-    # Tier 2: Immediate Causes (with clear bidirectional cycle arrow)
-    sketch_box(d, 85, 232, 410, 84,
-               "Inadequate Dietary Intake",
-               "Insufficient energy, protein & micronutrients",
-               fill="#FFFBEB", outline=ACCENT, title_col=INK, title_sz=17, sub_sz=13, seed=3)
-    sketch_box(d, 655, 232, 410, 84,
-               "Infectious Disease",
-               "Diarrhoea, malaria, measles & ARI",
-               fill="#FFFBEB", outline=ACCENT, title_col=INK, title_sz=17, sub_sz=13, seed=5)
+    def tier_pill(x: float, y: float, label: str, bg: str) -> None:
+        pf = fnt(12, True)
+        tw = d.textlength(label, font=pf) / S
+        pw = tw + 24
+        d.rounded_rectangle([x * S, y * S, (x + pw) * S, (y + 24) * S], radius=6 * S, fill=bg)
+        d.text(((x + 12) * S, (y + 4) * S), label, font=pf, fill=WHITE)
 
-    # Bidirectional cycle arrows between Immediate Causes
-    sketch_arrow(d, 498, 262, 652, 262, ACCENT, 3.0, seed=7)
-    sketch_arrow(d, 652, 286, 498, 286, ACCENT, 3.0, seed=9)
-    # Upward arrows to Manifestation
-    sketch_arrow(d, 320, 232, 470, 174, RED, 3.2, seed=11)
-    sketch_arrow(d, 830, 232, 680, 174, RED, 3.2, seed=13)
+    def bold_card(
+        x: float,
+        y: float,
+        w: float,
+        h: float,
+        title: str,
+        body: str,
+        fill: str,
+        outline: str,
+        title_col: str,
+        title_sz: int = 19,
+        body_sz: int = 14,
+    ) -> None:
+        d.rounded_rectangle(
+            [x * S, y * S, (x + w) * S, (y + h) * S],
+            radius=12 * S,
+            fill=fill,
+            outline=outline,
+            width=3 * S,
+        )
+        tf = fnt(title_sz, True)
+        bf = fnt(body_sz, False)
+        pad = 16
+        tlines = wrap(draw=d, text=title, font=tf, max_w=(w - 2 * pad) * S)
+        blines = wrap(draw=d, text=body, font=bf, max_w=(w - 2 * pad) * S) if body else []
+        total_h = len(tlines) * (title_sz + 5) + (6 + len(blines) * (body_sz + 5) if blines else 0)
+        cy = y + max(10, (h - total_h) / 2)
+        for ln in tlines:
+            lw = d.textlength(ln, font=tf)
+            d.text((x * S + (w * S - lw) / 2, cy * S), ln, font=tf, fill=title_col)
+            cy += title_sz + 5
+        if blines:
+            cy += 6
+            for ln in blines:
+                lw = d.textlength(ln, font=bf)
+                d.text((x * S + (w * S - lw) / 2, cy * S), ln, font=bf, fill=INK)
+                cy += body_sz + 5
 
-    # Tier 3: Underlying Causes (3 clear household/community pillars)
-    sketch_box(d, 55, 392, 326, 98,
-               "Household Food Insecurity",
-               "Low production, poverty & price shocks",
-               fill="#EFF6FF", outline=NAVY, title_col=NAVY, title_sz=16, sub_sz=13, seed=15)
-    sketch_box(d, 412, 392, 326, 98,
-               "Inadequate Care & Feeding",
-               "Suboptimal IYCF, hygiene & maternal workload",
-               fill="#EFF6FF", outline=NAVY, title_col=NAVY, title_sz=16, sub_sz=13, seed=17)
-    sketch_box(d, 769, 392, 326, 98,
-               "Poor Health Services & Environment",
-               "Unsafe water, sanitation & clinic access",
-               fill="#EFF6FF", outline=NAVY, title_col=NAVY, title_sz=16, sub_sz=13, seed=19)
+    # Tier 1: Outcome / Manifestation
+    tier_pill(48, 86, "TIER 1 · OUTCOME", RED)
+    bold_card(
+        40, 114, 1060, 92,
+        "MALNUTRITION, MORBIDITY & MORTALITY",
+        "Wasting, stunting, underweight & micronutrient deficiencies (Short & long-term consequences)",
+        fill="#FEE2E2", outline=RED, title_col=RED, title_sz=21, body_sz=15,
+    )
 
-    # Clear converging arrows from Underlying -> Immediate
-    sketch_arrow(d, 218, 392, 260, 320, NAVY, 3.0, seed=21)
-    sketch_arrow(d, 520, 392, 390, 320, NAVY, 3.0, seed=23)
-    sketch_arrow(d, 630, 392, 760, 320, NAVY, 3.0, seed=25)
-    sketch_arrow(d, 932, 392, 890, 320, NAVY, 3.0, seed=27)
+    # Upward arrows Immediate -> Outcome (placed right of Tier 2 pill)
+    arrow(d, 405, 272, 465, 210, RED, 4.0)
+    arrow(d, 866, 272, 740, 210, RED, 4.0)
 
-    # Tier 4: Basic Causes (2 clean stacked structural boxes)
-    sketch_box(d, 130, 552, 890, 62,
-               "Resource Control & Education (Human, Economic & Organizational)",
-               fill=TINT, outline=SLATE, title_col=INK, title_sz=16, seed=29)
-    sketch_box(d, 130, 646, 890, 66,
-               "Potential Resources | Political, Economic, Cultural & Climate Context",
-               fill=TINT, outline=SLATE, title_col=INK, title_sz=16, seed=31)
+    # Tier 2: Immediate Causes (Individual)
+    tier_pill(48, 244, "TIER 2 · IMMEDIATE CAUSES (INDIVIDUAL LEVEL)", ACCENT)
+    bold_card(
+        40, 272, 468, 112,
+        "Inadequate Dietary Intake",
+        "Insufficient energy, protein, micronutrients & meal frequency",
+        fill="#FEF3C7", outline=ACCENT, title_col="#92400E", title_sz=19, body_sz=14,
+    )
+    bold_card(
+        632, 272, 468, 112,
+        "Infectious Disease",
+        "Diarrhoea, malaria, measles, ARI & intestinal parasites",
+        fill="#FEF3C7", outline=ACCENT, title_col="#92400E", title_sz=19, body_sz=14,
+    )
 
-    # Arrows inside Basic -> Underlying
-    sketch_arrow(d, 575, 646, 575, 618, SLATE, 3.0, seed=33)
-    sketch_arrow(d, 218, 552, 218, 494, SLATE, 3.0, seed=35)
-    sketch_arrow(d, 575, 552, 575, 494, SLATE, 3.0, seed=37)
-    sketch_arrow(d, 932, 552, 932, 494, SLATE, 3.0, seed=39)
+    # Bidirectional Synergistic Cycle arrows + badge
+    arrow(d, 512, 312, 628, 312, ACCENT, 3.5)
+    arrow(d, 628, 348, 512, 348, ACCENT, 3.5)
+    cf = fnt(11, True)
+    clbl = "CYCLE"
+    cw = d.textlength(clbl, font=cf)
+    d.rounded_rectangle([540 * S, 318 * S, 600 * S, 341 * S], radius=5 * S, fill=WHITE, outline=ACCENT, width=2 * S)
+    d.text((570 * S - cw / 2, 322 * S), clbl, font=cf, fill="#92400E")
 
-    # Right-side bracket labels for causal tiers
-    bf_lbl = fnt(14, True)
-    bf_sub = fnt(12, False)
-    tiers = [
-        (92, 170, "MANIFESTATION", "Outcome", RED),
-        (232, 316, "IMMEDIATE CAUSES", "Individual level", ACCENT),
-        (392, 490, "UNDERLYING CAUSES", "Household & community", NAVY),
-        (552, 712, "BASIC CAUSES", "Societal & structural", SLATE),
-    ]
-    bx = 1130
-    for y0, y1, lbl, sub, col in tiers:
-        _sketch_line(d, bx, y0 + 4, bx + 12, y0 + 4, col, 2.2, seed=41)
-        _sketch_line(d, bx + 12, y0 + 4, bx + 12, y1 - 4, col, 2.2, seed=43)
-        _sketch_line(d, bx, y1 - 4, bx + 12, y1 - 4, col, 2.2, seed=45)
-        ym = (y0 + y1) / 2 - 16
-        d.text(((bx + 24) * S, ym * S), lbl, font=bf_lbl, fill=col)
-        d.text(((bx + 24) * S, (ym + 20) * S), sub, font=bf_sub, fill=SLATE)
+    # Upward arrows Underlying -> Immediate (routed cleanly inside box edges, right of Tier 3 pill)
+    arrow(d, 358, 468, 358, 388, NAVY, 3.6)
+    arrow(d, 495, 468, 435, 388, NAVY, 3.6)
+    arrow(d, 645, 468, 725, 388, NAVY, 3.6)
+    arrow(d, 932, 468, 895, 388, NAVY, 3.6)
+
+    # Tier 3: Underlying Causes (Household & Community)
+    tier_pill(48, 440, "TIER 3 · UNDERLYING CAUSES (HOUSEHOLD)", NAVY)
+    bold_card(
+        40, 468, 336, 134,
+        "Household Food Insecurity",
+        "Low production, poverty, poor access & food-price shocks",
+        fill="#DBEAFE", outline=NAVY, title_col=NAVY, title_sz=18, body_sz=14,
+    )
+    bold_card(
+        402, 468, 336, 134,
+        "Inadequate Care & Feeding",
+        "Suboptimal breastfeeding, weaning, hygiene & caregiver workload",
+        fill="#DBEAFE", outline=NAVY, title_col=NAVY, title_sz=18, body_sz=14,
+    )
+    bold_card(
+        764, 468, 336, 134,
+        "Poor Health & Environment",
+        "Unsafe water, poor sanitation (WASH) & weak clinic access",
+        fill="#DBEAFE", outline=NAVY, title_col=NAVY, title_sz=18, body_sz=14,
+    )
+
+    # Upward arrows Basic -> Underlying (routed cleanly right of Tier 4 pill)
+    arrow(d, 354, 678, 354, 606, SLATE, 3.6)
+    arrow(d, 570, 678, 570, 606, SLATE, 3.6)
+    arrow(d, 932, 678, 932, 606, SLATE, 3.6)
+
+    # Tier 4: Basic Causes (Societal & Structural)
+    tier_pill(48, 650, "TIER 4 · BASIC CAUSES (SOCIETAL & STRUCTURAL)", "#1E293B")
+    bold_card(
+        40, 678, 1060, 82,
+        "Resource Control & Education (Human, Economic & Organizational)",
+        "Intra-household income authority, literacy, extension & nutrition governance",
+        fill="#E2E8F0", outline=SLATE, title_col=INK, title_sz=18, body_sz=14,
+    )
+    arrow(d, 570, 774, 570, 762, SLATE, 3.2)
+    bold_card(
+        40, 774, 1060, 82,
+        "Potential Resources | Political, Economic, Cultural & Climate Context",
+        "National policies, agricultural markets, climate droughts/floods & cultural norms",
+        fill="#CBD5E1", outline=SLATE, title_col=INK, title_sz=18, body_sz=14,
+    )
 
     save_img(img, "fig1_1_unicef_malnutrition.png", W, H)
 
