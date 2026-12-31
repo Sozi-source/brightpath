@@ -44,11 +44,11 @@ export async function generateMetadata({
   const typeLabel = getMaterialTypeLabel(product.material_type);
   const isNotes = product.material_type === "lecture_notes";
   const seoTitle = isNotes
-    ? `${briefTitle} Notes — KMTC & TVET Diploma Study Notes`
+    ? `${briefTitle} Notes — KNEC & TVET Diploma Study Notes`
     : `${briefTitle} — ${typeLabel}`;
   const description = truncateSeoText(
     isNotes
-      ? `${briefTitle} study notes for Kenya KMTC & TVET Diploma and Certificate students. ${product.description || "Instant download from TVET Hub."}`
+      ? `${briefTitle} study notes for Kenya TVET Diploma and Certificate students. ${product.description || "Instant download from TVET Hub."}`
       : product.description ||
           `${briefTitle} — Verified Kenya TVET ${typeLabel} available for instant download on TVET Hub.`,
     158
@@ -66,7 +66,6 @@ export async function generateMetadata({
       product.category || "TVET",
       "Kenya TVET",
       "KNEC",
-      "KMTC",
       "TVET Hub",
     ],
     alternates: { canonical: `/projects/${product.id}` },
@@ -430,7 +429,7 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
           <section id="overview" className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
             <h2 className="text-sm font-semibold tracking-tight text-slate-900">{briefTitle}: Overview</h2>
             <p className="mt-2 text-xs leading-5 text-slate-700">
-              {briefTitle} is a {getMaterialTypeLabel(product.material_type).toLowerCase()} resource for Kenya TVET and KMTC learners{product.category ? `, filed under ${product.category}` : ""}. It suits {levelLabel.toLowerCase()} students preparing for coursework, continuous assessment tests and KNEC or KMTC examinations.
+              {briefTitle} is a {getMaterialTypeLabel(product.material_type).toLowerCase()} resource for Kenya TVET learners{product.category ? `, filed under ${product.category}` : ""}. It suits {levelLabel.toLowerCase()} students preparing for coursework, continuous assessment tests and KNEC examinations.
             </p>
             <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs sm:grid-cols-4">
               <div><dt className="text-slate-500">Subject</dt><dd className="font-medium text-slate-900">{product.category || "General"}</dd></div>
@@ -445,7 +444,7 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
               </details>
               <details className="group text-xs">
                 <summary className="cursor-pointer font-semibold text-slate-900">Who is it for?</summary>
-                <p className="mt-1 leading-5 text-slate-700">Students at KMTC, TVET institutions and technical colleges in Kenya studying {product.category || "this subject"}.</p>
+                <p className="mt-1 leading-5 text-slate-700">Students at TVET institutions and technical colleges in Kenya studying {product.category || "this subject"}.</p>
               </details>
               <details className="group text-xs">
                 <summary className="cursor-pointer font-semibold text-slate-900">Which file format is provided?</summary>

@@ -27,18 +27,18 @@ export async function generateMetadata({ searchParams }: ProjectsPageProps): Pro
   const title = q
     ? `Search "${q}" — Learning Catalog`
     : typeLabel
-    ? `${typeLabel} — Kenya TVET & KMTC Resources`
+    ? `${typeLabel} — Kenya TVET & KNEC Resources`
     : category
     ? `${category} — Learning Catalog`
     : "Learning Catalog — TVET Business Plans, Notes & Past Papers";
 
   const descriptionByType: Record<string, string> = {
     lecture_notes:
-      "Download verified Kenya TVET & KMTC study notes covering Diet Therapy, Primary Health Care, Nutrition in the Lifespan, Biochemistry, and Epidemiology.",
+      "Download verified Kenya TVET study notes covering Diet Therapy, Primary Health Care, Nutrition in the Lifespan, Biochemistry, and Epidemiology.",
     business_plan:
       "Browse complete 5-chapter KNEC & TVET Diploma and Craft Certificate business plans with financial projections and instant Word & PDF downloads.",
     research_project:
-      "Explore complete 5-chapter Kenya TVET & KMTC research projects with data analysis, APA 7th references, and editable Word exports.",
+      "Explore complete 5-chapter Kenya TVET research projects with data analysis, APA 7th references, and editable Word exports.",
     past_paper:
       "Access KNEC and TVET past examination papers and revision sets for Diploma and Certificate courses.",
     technical_project:
@@ -200,7 +200,7 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
       />
       <nav aria-label="Browse resources" className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
         <h2 className="text-sm font-semibold tracking-tight text-slate-900">
-          {selectedType ? `${getMaterialTypeLabel(selectedType)} for Kenya TVET & KMTC` : "All Kenya TVET & KMTC resources"}
+          {selectedType ? `${getMaterialTypeLabel(selectedType)} for Kenya TVET` : "All Kenya TVET resources"}
         </h2>
         <ul className="mt-3 grid gap-x-6 gap-y-1.5 text-xs sm:grid-cols-2">
           {projects

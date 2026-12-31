@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
+  Check,
+  Copy,
   Headphones,
   Mail,
   MessageSquare,
@@ -31,6 +33,23 @@ export function ContactSupportButton({
 }: ContactSupportButtonProps) {
   const headingId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const [copiedKey, setCopiedKey] = useState<"phone" | "email" | null>(null);
+
+  const copyContact = async (value: string, key: "phone" | "email") => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey(null), 1800);
+    } catch {
+      // Clipboard blocked
+    }
+  };
+
+  const closeAfterNavigate = () => {
+    window.setTimeout(() => {
+      dialogRef.current?.close();
+    }, 200);
+  };
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -127,7 +146,7 @@ export function ContactSupportButton({
             href={SUPPORT_WHATSAPP_URL}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={() => dialogRef.current?.close()}
+            onClick={closeAfterNavigate}
             className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3 transition-colors hover:border-indigo-300 hover:bg-slate-50/80"
           >
             <div className="flex min-w-0 items-center gap-3">
@@ -142,39 +161,69 @@ export function ContactSupportButton({
             <ArrowUpRight className="h-4 w-4 shrink-0 text-slate-400 transition-colors group-hover:text-indigo-700" strokeWidth={1.5} aria-hidden="true" />
           </a>
 
-          <a
-            href={SUPPORT_TEL_URL}
-            onClick={() => dialogRef.current?.close()}
-            className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3 transition-colors hover:border-indigo-300 hover:bg-slate-50/80"
-          >
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50 text-slate-700 group-hover:border-indigo-200 group-hover:bg-indigo-50/70 group-hover:text-indigo-700 transition-colors">
-                <Phone className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-900">Direct Call</p>
-                <p className="font-mono text-[11px] text-slate-500">{SUPPORT_PHONE_DISPLAY}</p>
+          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white pr-2 transition-colors hover:border-indigo-300 hover:bg-slate-50/80">
+            <a
+              href={SUPPORT_TEL_URL}
+              onClick={closeAfterNavigate}
+              className="group flex min-w-0 flex-1 items-center justify-between gap-3 px-3.5 py-3"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50 text-slate-700 group-hover:border-indigo-200 group-hover:bg-indigo-50/70 group-hover:text-indigo-700 transition-colors">
+                  <Phone className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-slate-900">Direct Call</p>
+                  <p className="font-mono text-[11px] text-slate-500">{SUPPORT_PHONE_DISPLAY}</p>
+                </div>
               </div>
-            </div>
-            <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition-colors group-hover:text-indigo-700" strokeWidth={1.5} aria-hidden="true" />
-          </a>
+              <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition-colors group-hover:text-indigo-700" strokeWidth={1.5} aria-hidden="true" />
+            </a>
+            <button
+              type="button"
+              onClick={() => copyContact(SUPPORT_PHONE_DISPLAY, "phone")}
+              aria-label="Copy phone number"
+              title="Copy number"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+            >
+              {copiedKey === "phone" ? (
+                <Check className="h-3.5 w-3.5 text-emerald-600" strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              )}
+            </button>
+          </div>
 
-          <a
-            href={SUPPORT_MAILTO_URL}
-            onClick={() => dialogRef.current?.close()}
-            className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3 transition-colors hover:border-indigo-300 hover:bg-slate-50/80"
-          >
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50 text-slate-700 group-hover:border-indigo-200 group-hover:bg-indigo-50/70 group-hover:text-indigo-700 transition-colors">
-                <Mail className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-900">Email Support</p>
-                <p className="truncate font-mono text-[11px] text-slate-500">{SUPPORT_EMAIL}</p>
+          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white pr-2 transition-colors hover:border-indigo-300 hover:bg-slate-50/80">
+            <a
+              href={SUPPORT_MAILTO_URL}
+              onClick={closeAfterNavigate}
+              className="group flex min-w-0 flex-1 items-center justify-between gap-3 px-3.5 py-3"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50 text-slate-700 group-hover:border-indigo-200 group-hover:bg-indigo-50/70 group-hover:text-indigo-700 transition-colors">
+                  <Mail className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-slate-900">Email Support</p>
+                  <p className="truncate font-mono text-[11px] text-slate-500">{SUPPORT_EMAIL}</p>
+                </div>
               </div>
-            </div>
-            <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition-colors group-hover:text-indigo-700" strokeWidth={1.5} aria-hidden="true" />
-          </a>
+              <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition-colors group-hover:text-indigo-700" strokeWidth={1.5} aria-hidden="true" />
+            </a>
+            <button
+              type="button"
+              onClick={() => copyContact(SUPPORT_EMAIL, "email")}
+              aria-label="Copy support email"
+              title="Copy email"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+            >
+              {copiedKey === "email" ? (
+                <Check className="h-3.5 w-3.5 text-emerald-600" strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              )}
+            </button>
+          </div>
         </div>
       </dialog>
     </>

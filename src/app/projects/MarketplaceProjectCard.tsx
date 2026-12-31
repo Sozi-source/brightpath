@@ -13,7 +13,7 @@ const TYPE_DESCRIPTORS: Record<string, string> = {
   business_plan: "5-Chapter KNEC · Financials",
   research_project: "5-Chapter KNEC · Data Analysis",
   past_paper: "KNEC Examination & Revision",
-  lecture_notes: "TVET & KMTC Unit Notes",
+  lecture_notes: "TVET & KNEC Unit Notes",
   technical_project: "Guided Trade Documentation",
   study_guide: "Exam Revision Guide",
 };

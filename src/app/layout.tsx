@@ -38,7 +38,7 @@ export const metadata: Metadata = {
     "TVET craft certificate business plan",
     "KNEC diploma business plan",
     "Nutrition and Dietetics study notes",
-    "KMTC study notes Kenya",
+    "TVET study notes Kenya",
     "TVET past papers Kenya",
     "TVET research project Kenya",
     "TVET study notes",

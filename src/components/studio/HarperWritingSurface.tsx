@@ -9,7 +9,6 @@ const SUGGESTION_KIND_INSERT_AFTER = 2;
 
 const KENYAN_ACADEMIC_TERMS = [
   "KNEC",
-  "KMTC",
   "TVET",
   "KEBS",
   "NEMA",
