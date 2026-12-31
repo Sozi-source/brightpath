@@ -738,6 +738,50 @@ function estimateSectionReadingMinutes(blocks: ReaderBlock[]): number {
   return Math.max(1, Math.round(words / 180));
 }
 
+const OUTLINE_HEADING_RE =
+  /^(?:content\s+outline|topic\s+allocation(?:\s+table)?|syllabus\s+outline|course\s+outline|table\s+of\s+contents)$/i;
+
+function isInlineOutlineTable(block: ReaderBlock): boolean {
+  if (block.kind !== "table" || block.headers.length < 2 || block.headers.length > 4) {
+    return false;
+  }
+  const h0 = block.headers[0].replace(/\s+/g, " ").trim().toLowerCase();
+  const h1 = block.headers[1].replace(/\s+/g, " ").trim().toLowerCase();
+  const isSerialCol = /^(?:s\/?no\.?|no\.?|code|#)$/.test(h0);
+  const isTopicCol = /(?:syllabus\s+topic|topic|unit|module|chapter|section)/.test(h1);
+  return isSerialCol && isTopicCol;
+}
+
+function stripInlineCourseOutlines(inputSections: ReaderSection[]): ReaderSection[] {
+  const cleaned: ReaderSection[] = [];
+  for (const sec of inputSections) {
+    if (OUTLINE_HEADING_RE.test(sec.title.trim())) {
+      continue;
+    }
+
+    const nextBlocks: ReaderBlock[] = [];
+    for (let i = 0; i < sec.blocks.length; i += 1) {
+      const blk = sec.blocks[i];
+      if (blk.kind === "heading" && OUTLINE_HEADING_RE.test(blk.text.trim())) {
+        const following = sec.blocks[i + 1];
+        if (following && (following.kind === "table" || following.kind === "list")) {
+          i += 1;
+        }
+        continue;
+      }
+      if (isInlineOutlineTable(blk)) {
+        continue;
+      }
+      nextBlocks.push(blk);
+    }
+
+    if (nextBlocks.length > 0) {
+      cleaned.push({ ...sec, blocks: nextBlocks });
+    }
+  }
+  return cleaned;
+}
+
 export function parseDocxToStructuredReader(
   buffer: Buffer,
   title: string
@@ -746,7 +790,7 @@ export function parseDocxToStructuredReader(
   const hasH1 = rawBlocks.some((b) => b.kind === "sectionTitle" && b.level === 1);
   const splitLevel: 1 | 2 = hasH1 ? 1 : 2;
 
-  const sections: ReaderSection[] = [];
+  const rawSections: ReaderSection[] = [];
   let current: ReaderSection = {
     id: "section-0",
     index: 0,
@@ -775,9 +819,9 @@ export function parseDocxToStructuredReader(
     if (block.kind === "sectionTitle") {
       if (block.level === splitLevel) {
         if (current.blocks.length > 0) {
-          sections.push(current);
+          rawSections.push(current);
         }
-        const nextIndex = sections.length;
+        const nextIndex = rawSections.length;
         current = {
           id: `section-${nextIndex}`,
           index: nextIndex,
@@ -817,8 +861,10 @@ export function parseDocxToStructuredReader(
   }
 
   if (current.blocks.length > 0) {
-    sections.push(current);
+    rawSections.push(current);
   }
+
+  const sections = stripInlineCourseOutlines(rawSections);
 
   if (sections.length === 0) {
     sections.push({

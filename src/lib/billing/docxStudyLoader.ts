@@ -43,7 +43,7 @@ export async function loadCachedDocxStudyDocument(params: {
   sampleTopicLimit?: number;
 }): Promise<StructuredStudyDocument | null> {
   const modeKey = params.sampleTopicLimit ? `sample:${params.sampleTopicLimit}` : "full";
-  const cacheKey = `${params.filePath}::${params.title}::${modeKey}`;
+  const cacheKey = `${params.filePath}::${params.title}::${modeKey}::v2`;
   const now = Date.now();
   const cache = getCache();
 
