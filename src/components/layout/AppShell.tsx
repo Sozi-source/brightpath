@@ -266,19 +266,21 @@ export function AppShell({
           <Link href="/" className="flex min-w-0 items-center">
             <BrandLogo size="sm" compactMobile />
           </Link>
+        </div>
 
+        {pathname !== "/projects" && (
           <Link
             href="/projects"
             aria-label="Search study materials and projects"
-            className="ml-2 hidden min-w-0 max-w-md flex-1 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500 transition-colors hover:border-indigo-200 hover:bg-white hover:text-indigo-700 lg:flex"
+            className="hidden min-w-0 max-w-md flex-1 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500 transition-colors hover:border-indigo-200 hover:bg-white hover:text-indigo-700 lg:flex"
           >
             <Search className="h-4 w-4 shrink-0 text-indigo-700" />
             <span className="truncate">Search the catalogue...</span>
           </Link>
-        </div>
+        )}
 
         {/* Top Right User & Cart */}
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+        <div className="flex flex-1 shrink-0 items-center justify-end gap-1.5 sm:gap-2.5">
           <CartNavButton />
 
           {user ? (

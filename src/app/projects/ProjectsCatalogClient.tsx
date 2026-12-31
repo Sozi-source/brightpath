@@ -270,9 +270,9 @@ export function ProjectsCatalogClient({
         </div>
       </div>
 
-      {/* Unified Compact Header + Search + Filter/Sort Bar */}
-      <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-        <h1 className="text-base sm:text-xl font-semibold tracking-tight text-slate-900 shrink-0">
+      {/* Unified Symmetrical Header + Search + Filter/Sort Bar across Mobile, SM, MD, LG */}
+      <div className="mb-2.5 flex flex-col gap-2 md:flex-row md:items-center md:gap-4">
+        <h1 className="text-base sm:text-lg lg:text-xl font-semibold tracking-tight text-slate-900 shrink-0">
           Resource Store
         </h1>
 
@@ -281,7 +281,7 @@ export function ProjectsCatalogClient({
             event.preventDefault();
             applyFilters({ q: queryInput, page: 1 });
           }}
-          className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-xl sm:justify-end"
+          className="flex min-w-0 flex-1 items-center gap-2"
         >
           <label htmlFor="marketplace-search" className="sr-only">
             Search learning materials
@@ -329,7 +329,7 @@ export function ProjectsCatalogClient({
             )}
           </button>
 
-          {/* Desktop Inline Sort Select */}
+          {/* Desktop/Tablet Inline Sort Select */}
           <label htmlFor="marketplace-sort" className="sr-only">
             Sort materials
           </label>
@@ -338,7 +338,7 @@ export function ProjectsCatalogClient({
             name="sort"
             value={sort}
             onChange={(event) => applyFilters({ sort: event.target.value, page: 1 })}
-            className="hidden h-9 shrink-0 rounded-lg border border-slate-200/90 bg-white px-2.5 text-xs font-medium text-slate-800 shadow-xs focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15 sm:block sm:w-40"
+            className="hidden h-9 shrink-0 rounded-lg border border-slate-200/90 bg-white px-2.5 text-xs font-medium text-slate-800 shadow-xs focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15 sm:block sm:w-36 lg:w-44"
           >
             {SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
