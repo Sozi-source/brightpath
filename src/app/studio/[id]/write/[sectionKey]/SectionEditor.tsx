@@ -21,7 +21,7 @@ import type { NotebookLmPromptItem } from "@/lib/studio/notebookLmHelper";
 import type { LibraryEvidenceItem } from "@/lib/studio/researchLibraryRetrieval";
 import { UnlockExportModal } from "../../UnlockExportModal";
 import { SectionCompanionRail } from "./SectionCompanionRail";
-import { HarperGrammarBar } from "@/components/studio/HarperGrammarBar";
+import { HarperWritingSurface } from "@/components/studio/HarperWritingSurface";
 import type { SectionReviewThread, UserRole } from "@/types/database";
 
 export interface StepItem {
@@ -535,34 +535,22 @@ export function SectionEditor({
                   </div>
                 </div>
               ) : (
-                <div className={`${isExportUnlocked === false ? "select-none " : ""}space-y-2.5`}>
-                  <label htmlFor="editorTextarea" className="sr-only">
-                    {sectionTitle} draft
-                  </label>
-                  <textarea
-                    id="editorTextarea"
-                    rows={15}
-                    value={text}
-                    onChange={(e) => {
-                      setText(e.target.value);
-                      setSaveStatus("idle");
-                    }}
-                    placeholder={
-                      questionGuide?.placeholderExample ||
-                      "Write your section draft here in clear, academic language..."
-                    }
-                    className="w-full min-h-[340px] rounded-lg border border-slate-200 bg-white p-4 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
-                  />
-                  <HarperGrammarBar
-                    text={text}
-                    workspaceTitle={workspaceTitle}
-                    enabled={isEditable}
-                    onApplyText={(nextText) => {
-                      setText(nextText);
-                      setSaveStatus("idle");
-                    }}
-                  />
-                </div>
+                <HarperWritingSurface
+                  id="editorTextarea"
+                  text={text}
+                  workspaceTitle={workspaceTitle}
+                  ariaLabel={`${sectionTitle} draft`}
+                  placeholder={
+                    questionGuide?.placeholderExample ||
+                    "Write your section draft here in clear, academic language..."
+                  }
+                  enabled={isEditable}
+                  noSelect={isExportUnlocked === false}
+                  onChangeText={(nextText) => {
+                    setText(nextText);
+                    setSaveStatus("idle");
+                  }}
+                />
               )}
 
               {/* Footer: Previous & Save + Next */}
