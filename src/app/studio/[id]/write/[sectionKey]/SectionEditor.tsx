@@ -17,8 +17,6 @@ import {
 } from "lucide-react";
 import type { SectionPolishResult, SectionQuestionGuide } from "@/lib/studio/aiEngine";
 import type { PolishQuotaStatus } from "@/lib/studio/polishQuota";
-import type { NotebookLmPromptItem } from "@/lib/studio/notebookLmHelper";
-import type { LibraryEvidenceItem } from "@/lib/studio/researchLibraryRetrieval";
 import { UnlockExportModal } from "../../UnlockExportModal";
 import { UpgradeAccessModal } from "@/components/studio/UpgradeAccessModal";
 import { SectionCompanionRail } from "./SectionCompanionRail";
@@ -63,10 +61,6 @@ interface SectionEditorProps {
   canReview: boolean;
   canReply: boolean;
   questionGuide?: SectionQuestionGuide;
-  notebookUrl: string;
-  notebookTrackName: string;
-  notebookPrompts: NotebookLmPromptItem[];
-  libraryEvidence?: LibraryEvidenceItem[];
   steps: StepItem[];
   currentStepIndex: number;
   prevStep: { key: string; title: string } | null;
@@ -98,10 +92,6 @@ export function SectionEditor({
   canReview,
   canReply,
   questionGuide,
-  notebookUrl,
-  notebookTrackName,
-  notebookPrompts,
-  libraryEvidence = [],
   steps,
   currentStepIndex,
   prevStep,
@@ -620,10 +610,6 @@ export function SectionEditor({
             sectionTitle={sectionTitle}
             guidance={guidance}
             questionGuide={questionGuide}
-            notebookUrl={notebookUrl}
-            notebookTrackName={notebookTrackName}
-            notebookPrompts={notebookPrompts}
-            libraryEvidence={libraryEvidence}
             reviewThreads={reviewThreads}
             currentSectionUpdatedAt={currentSectionUpdatedAt}
             viewerRole={viewerRole}

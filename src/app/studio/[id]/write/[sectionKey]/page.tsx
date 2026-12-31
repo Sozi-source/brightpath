@@ -10,15 +10,6 @@ import {
   saveSectionText,
 } from "@/app/studio/actions";
 import { getSectionQuestionGuide, type WorkspaceContext } from "@/lib/studio/aiEngine";
-import {
-  retrieveWorkspaceLibraryEvidence,
-  shouldAttachLibraryEvidence,
-  type LibraryEvidenceItem,
-} from "@/lib/studio/researchLibraryRetrieval";
-import {
-  resolveNotebookLmUrl,
-  getNotebookLmPromptsForSection,
-} from "@/lib/studio/notebookLmHelper";
 import { SectionEditor, type StepItem } from "./SectionEditor";
 import { AppShell } from "@/components/layout/AppShell";
 import { hasStudioAccess } from "@/lib/studio/access";
@@ -158,27 +149,6 @@ export default async function WriteSectionPage({ params }: WriteSectionPageProps
   };
   const questionGuide = getSectionQuestionGuide(sectionDef.key, wsContext);
 
-  const { data: settingsData } = await db
-    .from("platform_settings")
-    .select("notebook_research_url, notebook_fabrication_url, notebook_business_url")
-    .eq("id", 1)
-    .maybeSingle();
-
-  const { url: notebookUrl, trackName: notebookTrackName } = resolveNotebookLmUrl(
-    workspace.workspace_type,
-    settingsData
-  );
-
-  const notebookPrompts = getNotebookLmPromptsForSection({
-    sectionKey: sectionDef.key,
-    sectionTitle: sectionDef.title,
-    workspaceTitle: workspace.title,
-    problemArea: workspace.problem_area,
-    course: workspace.course,
-    level: workspace.level,
-    workspaceType: workspace.workspace_type,
-  });
-
   const activeStudentPass = await getActiveStudentPass(user.id);
   const isExportUnlocked = Boolean(
     profile?.role === "admin" ||
@@ -244,27 +214,6 @@ export default async function WriteSectionPage({ params }: WriteSectionPageProps
       : WORKSPACE_EXPORT_FEE_KES;
   const passPlans = getProductionPassPlans(pricingSettings);
 
-  let libraryEvidence: LibraryEvidenceItem[] = [];
-  if (shouldAttachLibraryEvidence(sectionDef.key, workspace.workspace_type)) {
-    const query = [
-      sectionDef.title,
-      workspace.title,
-      workspace.problem_area,
-      !isSectionRedacted ? rawSectionText.slice(0, 300) : "",
-    ]
-      .filter(Boolean)
-      .join(" ");
-    const retrieved = await retrieveWorkspaceLibraryEvidence({
-      admin: db,
-      workspaceId: workspace.id,
-      query,
-      limit: 5,
-      charBudget: 4_500,
-      includePendingWorkspace: false,
-    });
-    libraryEvidence = retrieved.items;
-  }
-
   return (
     <AppShell
       user={user}
@@ -296,10 +245,6 @@ export default async function WriteSectionPage({ params }: WriteSectionPageProps
         canReview={(profile?.role === "admin" || (profile?.role === "supervisor" && workspace.supervisor_id === user.id)) && workspace.status !== "closed" && workspace.final_project_status !== "approved"}
         canReply={workspace.status !== "closed" && workspace.final_project_status !== "approved"}
         questionGuide={questionGuide}
-        notebookUrl={notebookUrl}
-        notebookTrackName={notebookTrackName}
-        notebookPrompts={notebookPrompts}
-        libraryEvidence={libraryEvidence}
         steps={steps}
         currentStepIndex={currentChapterIndex}
         prevStep={prevStepDef ? { key: prevStepDef.key, title: prevStepDef.title } : null}
