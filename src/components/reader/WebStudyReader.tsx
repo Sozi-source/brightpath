@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   BookMarked,
@@ -307,6 +307,7 @@ function ConceptualFrameworkCard({
   onOpenZoom: () => void;
 }) {
   const [viewMode, setViewMode] = useState<"responsive" | "image">("responsive");
+  const svgSeed = useId().replace(/:/g, "");
 
   const cardSurface = isDark
     ? "border-[#2a384f] bg-[#141c2b] text-slate-100"
@@ -411,10 +412,35 @@ function ConceptualFrameworkCard({
             </p>
           </div>
 
-          <div className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-rose-600 dark:text-rose-300">
-            <ChevronUp className="h-4 w-4" />
-            <span>Driven directly by immediate causes</span>
-            <ChevronUp className="h-4 w-4" />
+          {/* Connector: Immediate Causes -> Manifestation (+ Care <-> Malnutrition cycle) */}
+          <div className="my-0.5">
+            <svg
+              viewBox="0 0 600 44"
+              className="hidden sm:block h-11 w-full"
+              aria-hidden="true"
+            >
+              <defs>
+                <marker id={`${svgSeed}-up-rose`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                  <path d="M 1 1 L 9 5 L 1 9 z" fill={isDark ? "#fda4af" : "#be123c"} />
+                </marker>
+                <marker id={`${svgSeed}-down-rose`} viewBox="0 0 10 10" refX="2" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                  <path d="M 9 1 L 1 5 L 9 9 z" fill={isDark ? "#fda4af" : "#be123c"} />
+                </marker>
+              </defs>
+              {/* Dietary Intake -> Malnutrition */}
+              <line x1="135" y1="40" x2="255" y2="6" stroke={isDark ? "#fda4af" : "#be123c"} strokeWidth="2.4" strokeLinecap="round" markerEnd={`url(#${svgSeed}-up-rose)`} />
+              {/* Malnutrition <-> Care (central vertical bidirectional link) */}
+              <line x1="300" y1="40" x2="300" y2="6" stroke={isDark ? "#fda4af" : "#be123c"} strokeWidth="2.4" strokeLinecap="round" markerStart={`url(#${svgSeed}-down-rose)`} markerEnd={`url(#${svgSeed}-up-rose)`} />
+              {/* Infectious Disease -> Malnutrition */}
+              <line x1="465" y1="40" x2="345" y2="6" stroke={isDark ? "#fda4af" : "#be123c"} strokeWidth="2.4" strokeLinecap="round" markerEnd={`url(#${svgSeed}-up-rose)`} />
+            </svg>
+            <div className="flex sm:hidden items-center justify-center gap-2 py-0.5 text-[11px] font-semibold text-rose-600 dark:text-rose-300">
+              <span>↗ Intake</span>
+              <span>·</span>
+              <span>↕ Care</span>
+              <span>·</span>
+              <span>↖ Disease</span>
+            </div>
           </div>
 
           {/* Tier 2: Immediate Causes */}
@@ -436,15 +462,28 @@ function ConceptualFrameworkCard({
                 </p>
               </div>
 
-              <div className="flex items-center justify-center py-0.5 sm:px-1">
+              <div className="flex flex-col items-center justify-center gap-1 py-0.5 sm:px-2">
+                <svg viewBox="0 0 88 26" className="hidden sm:block h-6 w-20" aria-hidden="true">
+                  <defs>
+                    <marker id={`${svgSeed}-cycle`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
+                      <path d="M 1 1 L 9 5 L 1 9 z" fill={isDark ? "#fcd34d" : "#b45309"} />
+                    </marker>
+                  </defs>
+                  {/* Vertical pass-through indicator between Care & Malnutrition */}
+                  <line x1="44" y1="25" x2="44" y2="1" stroke={isDark ? "#475569" : "#cbd5e1"} strokeWidth="2" strokeDasharray="3 2" />
+                  {/* Top: Disease -> Intake (left-pointing) */}
+                  <line x1="80" y1="8" x2="8" y2="8" stroke={isDark ? "#fcd34d" : "#b45309"} strokeWidth="2.2" strokeLinecap="round" markerEnd={`url(#${svgSeed}-cycle)`} />
+                  {/* Bottom: Intake -> Disease (right-pointing) */}
+                  <line x1="8" y1="18" x2="80" y2="18" stroke={isDark ? "#fcd34d" : "#b45309"} strokeWidth="2.2" strokeLinecap="round" markerEnd={`url(#${svgSeed}-cycle)`} />
+                </svg>
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
                     isDark
                       ? "border-amber-500/60 bg-amber-950/60 text-amber-200"
                       : "border-amber-600 bg-white text-amber-900"
                   }`}
                 >
-                  ⇄ Synergistic Cycle
+                  <span className="sm:hidden">↕</span> Synergistic Cycle
                 </span>
               </div>
 
@@ -463,10 +502,42 @@ function ConceptualFrameworkCard({
             </div>
           </div>
 
-          <div className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-[#092B68] dark:text-blue-300">
-            <ChevronUp className="h-4 w-4" />
-            <span>Shaped by household &amp; community determinants</span>
-            <ChevronUp className="h-4 w-4" />
+          {/* Connector: Underlying Causes -> Immediate Causes */}
+          <div className="my-0.5">
+            <svg
+              viewBox="0 0 600 46"
+              className="hidden sm:block h-11 w-full"
+              aria-hidden="true"
+            >
+              <defs>
+                <marker id={`${svgSeed}-up-blue`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                  <path d="M 1 1 L 9 5 L 1 9 z" fill={isDark ? "#93c5fd" : "#092B68"} />
+                </marker>
+                <marker id={`${svgSeed}-up-care`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                  <path d="M 1 1 L 9 5 L 1 9 z" fill={isDark ? "#fda4af" : "#be123c"} />
+                </marker>
+                <marker id={`${svgSeed}-down-care`} viewBox="0 0 10 10" refX="2" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                  <path d="M 9 1 L 1 5 L 9 9 z" fill={isDark ? "#fda4af" : "#be123c"} />
+                </marker>
+              </defs>
+              {/* Food Security -> Inadequate Dietary Intake */}
+              <line x1="100" y1="42" x2="120" y2="6" stroke={isDark ? "#93c5fd" : "#092B68"} strokeWidth="2.3" strokeLinecap="round" markerEnd={`url(#${svgSeed}-up-blue)`} />
+              {/* Inadequate Care -> Inadequate Dietary Intake */}
+              <line x1="278" y1="42" x2="155" y2="6" stroke={isDark ? "#93c5fd" : "#092B68"} strokeWidth="2.3" strokeLinecap="round" markerEnd={`url(#${svgSeed}-up-blue)`} />
+              {/* Inadequate Care <-> Malnutrition direct vertical continuation */}
+              <line x1="300" y1="41" x2="300" y2="5" stroke={isDark ? "#fda4af" : "#be123c"} strokeWidth="2.2" strokeLinecap="round" markerStart={`url(#${svgSeed}-down-care)`} markerEnd={`url(#${svgSeed}-up-care)`} />
+              {/* Inadequate Care -> Infectious Disease */}
+              <line x1="322" y1="42" x2="445" y2="6" stroke={isDark ? "#93c5fd" : "#092B68"} strokeWidth="2.3" strokeLinecap="round" markerEnd={`url(#${svgSeed}-up-blue)`} />
+              {/* Health & Environment -> Infectious Disease */}
+              <line x1="500" y1="42" x2="480" y2="6" stroke={isDark ? "#93c5fd" : "#092B68"} strokeWidth="2.3" strokeLinecap="round" markerEnd={`url(#${svgSeed}-up-blue)`} />
+            </svg>
+            <div className="flex sm:hidden flex-wrap items-center justify-center gap-x-2 gap-y-0.5 py-0.5 text-[10.5px] font-semibold text-[#092B68] dark:text-blue-300">
+              <span>Food ↑ Intake</span>
+              <span>·</span>
+              <span>Care ↗ Intake &amp; Disease</span>
+              <span>·</span>
+              <span>WASH ↑ Disease</span>
+            </div>
           </div>
 
           {/* Tier 3: Underlying Causes */}
@@ -516,10 +587,52 @@ function ConceptualFrameworkCard({
             </div>
           </div>
 
-          <div className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-            <ChevronUp className="h-4 w-4" />
-            <span>Rooted in societal &amp; structural foundations</span>
-            <ChevronUp className="h-4 w-4" />
+          {/* Connector: Basic Causes -> Underlying Causes */}
+          <div className="my-0.5">
+            <svg
+              viewBox="0 0 600 48"
+              className="hidden sm:block h-12 w-full"
+              aria-hidden="true"
+            >
+              <defs>
+                <marker id={`${svgSeed}-up-slate`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                  <path d="M 1 1 L 9 5 L 1 9 z" fill={isDark ? "#cbd5e1" : "#475569"} />
+                </marker>
+              </defs>
+              {/* Basic Causes -> Household Food Security */}
+              <line x1="175" y1="44" x2="105" y2="6" stroke={isDark ? "#cbd5e1" : "#475569"} strokeWidth="2.3" strokeLinecap="round" markerEnd={`url(#${svgSeed}-up-slate)`} />
+              {/* Basic Causes -> Inadequate Care & Feeding (via Inadequate Education) */}
+              <line x1="300" y1="44" x2="300" y2="6" stroke={isDark ? "#cbd5e1" : "#475569"} strokeWidth="2.3" strokeLinecap="round" markerEnd={`url(#${svgSeed}-up-slate)`} />
+              <rect
+                x="232"
+                y="17"
+                width="136"
+                height="16"
+                rx="5"
+                fill={isDark ? "#1e293b" : isWarm ? "#f4ecda" : "#f8fafc"}
+                stroke={isDark ? "#475569" : "#cbd5e1"}
+                strokeWidth="1"
+              />
+              <text
+                x="300"
+                y="28"
+                textAnchor="middle"
+                fontSize="9.5"
+                fontWeight="600"
+                fill={isDark ? "#e2e8f0" : "#334155"}
+              >
+                Inadequate Education
+              </text>
+              {/* Basic Causes -> Poor Health & Environment */}
+              <line x1="425" y1="44" x2="495" y2="6" stroke={isDark ? "#cbd5e1" : "#475569"} strokeWidth="2.3" strokeLinecap="round" markerEnd={`url(#${svgSeed}-up-slate)`} />
+            </svg>
+            <div className="flex sm:hidden items-center justify-center gap-1.5 py-0.5 text-[10.5px] font-semibold text-slate-600 dark:text-slate-300">
+              <span>↖ Food</span>
+              <span>·</span>
+              <span>↑ Care (Education)</span>
+              <span>·</span>
+              <span>↗ Health</span>
+            </div>
           </div>
 
           {/* Tier 4: Basic Causes */}

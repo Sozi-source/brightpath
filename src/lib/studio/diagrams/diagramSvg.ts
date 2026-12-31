@@ -257,8 +257,8 @@ function renderArrowDefs(idPrefix: string): string {
   return `<defs>${colors
     .map(
       (c) =>
-        `<marker id="${idPrefix}-end-${c.key}" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M 1 1.5 L 11 6 L 1 10.5 z" fill="${c.hex}"/></marker>` +
-        `<marker id="${idPrefix}-start-${c.key}" viewBox="0 0 12 12" refX="2" refY="6" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M 11 1.5 L 1 6 L 11 10.5 z" fill="${c.hex}"/></marker>`
+        `<marker id="${idPrefix}-end-${c.key}" viewBox="0 0 12 12" refX="10.5" refY="6" markerWidth="4.6" markerHeight="4.6" orient="auto"><path d="M 1 1.5 L 11 6 L 1 10.5 z" fill="${c.hex}"/></marker>` +
+        `<marker id="${idPrefix}-start-${c.key}" viewBox="0 0 12 12" refX="1.5" refY="6" markerWidth="4.6" markerHeight="4.6" orient="auto"><path d="M 11 1.5 L 1 6 L 11 10.5 z" fill="${c.hex}"/></marker>`
     )
     .join("")}</defs>`;
 }
@@ -428,7 +428,7 @@ export function renderFrameworkSvg(spec: FrameworkDiagramSpec): RenderedDiagram 
       fromNode.shape,
       toNode.cx + perpX,
       toNode.cy + perpY,
-      edge.dir === "both" ? 7 : 3
+      edge.dir === "both" ? 2.5 : 1
     );
     const endPt = intersectNodePerimeter(
       toNode.cx + perpX,
@@ -438,7 +438,7 @@ export function renderFrameworkSvg(spec: FrameworkDiagramSpec): RenderedDiagram 
       toNode.shape,
       fromNode.cx + perpX,
       fromNode.cy + perpY,
-      7
+      2.5
     );
 
     const strokeKey = edge.tone === "teal" ? "teal" : edge.tone === "accent" ? "blue" : "muted";
@@ -453,29 +453,29 @@ export function renderFrameworkSvg(spec: FrameworkDiagramSpec): RenderedDiagram 
         1
       )}" x2="${endPt.x.toFixed(1)}" y2="${endPt.y.toFixed(
         1
-      )}" stroke="${strokeHex}" stroke-width="3.6" stroke-linecap="round"${markerStart}${markerEnd}/>`
+      )}" stroke="${strokeHex}" stroke-width="2.8" stroke-linecap="round"${markerStart}${markerEnd}/>`
     );
 
     if (edge.label) {
       const mx = (startPt.x + endPt.x) / 2;
       const my = (startPt.y + endPt.y) / 2;
       const labelLines = wrapText(edge.label, 24);
-      const pillW = Math.max(...labelLines.map((l) => l.length)) * 7.2 + 18;
-      const pillH = labelLines.length * 15 + 8;
+      const pillW = Math.max(...labelLines.map((l) => l.length)) * 6.8 + 16;
+      const pillH = labelLines.length * 14 + 4;
       parts.push(
         `<rect x="${(mx - pillW / 2).toFixed(1)}" y="${(my - pillH / 2).toFixed(
           1
         )}" width="${pillW.toFixed(1)}" height="${pillH.toFixed(
           1
-        )}" rx="6" fill="#F5F7FA" fill-opacity="0.94"/>`
+        )}" rx="4" fill="#F8FAFC" fill-opacity="0.95"/>`
       );
       parts.push(
         renderMultilineText({
           lines: labelLines,
           cx: mx,
           cy: my,
-          fontSize: 11.5,
-          lineHeight: 15,
+          fontSize: 10.5,
+          lineHeight: 14,
           fill: "#0F172A",
           fontWeight: 600,
         })
