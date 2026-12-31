@@ -8,6 +8,7 @@ import {
   verifyDarajaCallbackToken,
 } from "@/lib/billing/mpesaTill";
 import { activateWorkspaceProductionPass, getWorkspaceExportFeeKes, unlockWorkspaceExport } from "@/lib/billing/paystack";
+import { activateReadingPassByReference } from "@/lib/billing/readingPasses";
 import { redeemCheckoutWalletAndRewards } from "@/lib/billing/referrals";
 
 interface CallbackMetadataItem {
@@ -65,6 +66,12 @@ export async function POST(request: NextRequest) {
 
     await adminClient
       .from("workspace_access_orders")
+      .update({ status: "failed" })
+      .eq("payment_reference", stkRefPrefix)
+      .eq("status", "pending");
+
+    await adminClient
+      .from("reading_passes")
       .update({ status: "failed" })
       .eq("payment_reference", stkRefPrefix)
       .eq("status", "pending");
@@ -154,6 +161,15 @@ export async function POST(request: NextRequest) {
         });
       }
     }
+    return NextResponse.json({ ResultCode: 0, ResultDesc: "Accepted" });
+  }
+
+  const readingActivated = await activateReadingPassByReference({
+    paymentReference: stkRefPrefix,
+    finalReference: receiptCode ? formatTillOrderReference(receiptCode) : stkRefPrefix,
+    paidAmountKes: paidAmount,
+  });
+  if (readingActivated.success) {
     return NextResponse.json({ ResultCode: 0, ResultDesc: "Accepted" });
   }
 

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Sparkles, X, Loader2, CheckCircle2, AlertCircle, ExternalLink } from "lucide-react";
 import { rebuildUploadedWorkspaceAction } from "@/app/studio/actions";
+import { NoticeModal } from "@/components/ui/NoticeModal";
 
 interface RebuildUploadedDraftButtonProps {
   workspaceId: string;
@@ -21,6 +22,7 @@ export function RebuildUploadedDraftButton({
 }: RebuildUploadedDraftButtonProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [title, setTitle] = useState(currentTitle || "");
   const [aiProvider, setAiProvider] = useState<"groq" | "gemini">(
     hasGroq ? "groq" : hasGemini ? "gemini" : "groq"
@@ -36,14 +38,11 @@ export function RebuildUploadedDraftButton({
 
   const handleRebuild = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (
-      !window.confirm(
-        "Rebuild sections to KNEC standard and publish the final product to the marketplace?"
-      )
-    ) {
-      return;
-    }
+    setConfirmOpen(true);
+  };
 
+  const runRebuild = () => {
+    setConfirmOpen(false);
     setError(null);
     setResult(null);
 
@@ -192,6 +191,19 @@ export function RebuildUploadedDraftButton({
           </div>
         </div>
       )}
+
+      <NoticeModal
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        mode="confirm"
+        tone="warning"
+        title="Rebuild and publish?"
+        message="This rebuilds sections to KNEC standard and publishes the final product to the marketplace."
+        confirmLabel="Rebuild & Publish"
+        cancelLabel="Cancel"
+        busy={isPending}
+        onConfirm={runRebuild}
+      />
     </>
   );
 }

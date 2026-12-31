@@ -1,0 +1,9 @@
+export const SUPPORT_EMAIL = "codepro.source@gmail.com";
+export const SUPPORT_PHONE_DISPLAY = "+254 780 574 583";
+export const SUPPORT_PHONE_E164 = "+254780574583";
+export const SUPPORT_WHATSAPP_NUMBER = "254780574583";
+export const SUPPORT_WHATSAPP_URL =
+  "https://wa.me/254780574583?text=Hello%20TVET%20Hub%20Support%2C%20I%20need%20help%20with";
+export const SUPPORT_TEL_URL = "tel:+254780574583";
+export const SUPPORT_MAILTO_URL =
+  "mailto:codepro.source@gmail.com?subject=TVET%20Hub%20Support";

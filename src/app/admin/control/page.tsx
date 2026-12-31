@@ -16,6 +16,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { ContentCard } from "@/components/layout/ContentCard";
 import { WORKSPACE_EXPORT_FEE_KES, getPlatformPricingSettings } from "@/lib/billing/paystack";
 import { getProductionPassPlans } from "@/lib/billing/productionPassPlans";
+import { getReadingPassPricing } from "@/lib/billing/readingPasses";
 import { updateClassStudioCode, updatePlatformAccessSettings } from "../actions";
 
 export default async function AdminControlPage() {
@@ -24,10 +25,11 @@ export default async function AdminControlPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?portal=faculty&redirect=/admin/control");
 
-  const [{ data: profile }, { data: settings }, pricingSettings, { data: institution }] = await Promise.all([
+  const [{ data: profile }, { data: settings }, pricingSettings, readingPricing, { data: institution }] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).single(),
     supabase.from("platform_settings").select("commission_percent, production_export_kes").eq("id", 1).maybeSingle(),
     getPlatformPricingSettings(),
+    getReadingPassPricing(),
     supabase.from("institutions").select("code").order("created_at", { ascending: true }).limit(1).maybeSingle(),
   ]);
 
@@ -75,6 +77,17 @@ export default async function AdminControlPage() {
                 </label>
                 <label className="text-xs font-semibold text-slate-700">90-day pass (KES)
                   <input name="productionPass90dFee" type="number" min="1" step="1" defaultValue={pass90d} className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-xs font-mono font-normal text-slate-900" />
+                </label>
+              </div>
+              <div className="grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-3">
+                <label className="text-xs font-semibold text-slate-700">Single-note read (KES)
+                  <input name="singleNoteReadFee" type="number" min="1" step="1" defaultValue={readingPricing.singleNoteKes} className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-xs font-mono font-normal text-slate-900" />
+                </label>
+                <label className="text-xs font-semibold text-slate-700">Full notes read (KES)
+                  <input name="fullNotesReadFee" type="number" min="1" step="1" defaultValue={readingPricing.fullNotesKes} className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-xs font-mono font-normal text-slate-900" />
+                </label>
+                <label className="text-xs font-semibold text-slate-700">Read duration (hours)
+                  <input name="readPassHours" type="number" min="1" max="720" step="1" defaultValue={readingPricing.durationHours} className="mt-1 h-9 w-full rounded-lg border border-slate-300 px-3 text-xs font-mono font-normal text-slate-900" />
                 </label>
               </div>
               <button type="submit" className="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700">Save access settings</button>

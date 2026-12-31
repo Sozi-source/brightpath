@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { queryDarajaStkPushStatus } from "@/lib/billing/mpesaTill";
 import { activateWorkspaceProductionPass, getWorkspaceExportFeeKes, normalizeCheckoutEmail, unlockWorkspaceExport } from "@/lib/billing/paystack";
+import { activateReadingPassByReference } from "@/lib/billing/readingPasses";
 import { redeemCheckoutWalletAndRewards } from "@/lib/billing/referrals";
 
 export async function GET(request: NextRequest) {
@@ -14,6 +15,7 @@ export async function GET(request: NextRequest) {
   const checkoutRequestId = request.nextUrl.searchParams.get("checkoutRequestId")?.trim();
   const workspaceId = request.nextUrl.searchParams.get("workspaceId")?.trim();
   const workspaceAccess = request.nextUrl.searchParams.get("workspaceAccess")?.trim();
+  const readScope = request.nextUrl.searchParams.get("readScope")?.trim();
   const guestEmail = normalizeCheckoutEmail(request.nextUrl.searchParams.get("email"));
   const rawOrderIds = request.nextUrl.searchParams.get("orderIds")?.trim();
   const orderIds = rawOrderIds
@@ -28,6 +30,55 @@ export async function GET(request: NextRequest) {
   }
 
   const adminClient = createAdminClient();
+
+  if (readScope && checkoutRequestId) {
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const paymentRef = `MPESA_STK_${checkoutRequestId}`;
+    const { data: passRow } = await adminClient
+      .from("reading_passes")
+      .select("id, status, amount_kes")
+      .eq("student_id", user.id)
+      .eq("payment_reference", paymentRef)
+      .maybeSingle();
+
+    if (!passRow) {
+      // May have been finalized with TILL receipt reference by callback
+      const { data: activeLatest } = await adminClient
+        .from("reading_passes")
+        .select("status")
+        .eq("student_id", user.id)
+        .eq("scope", readScope)
+        .eq("status", "paid")
+        .gt("expires_at", new Date().toISOString())
+        .limit(1)
+        .maybeSingle();
+      return NextResponse.json({ status: activeLatest ? "paid" : "pending" });
+    }
+
+    if (passRow.status === "paid") return NextResponse.json({ status: "paid" });
+    if (passRow.status === "failed") return NextResponse.json({ status: "failed" });
+
+    const query = await queryDarajaStkPushStatus(checkoutRequestId);
+    if (query.settled) {
+      if (query.success) {
+        const activated = await activateReadingPassByReference({
+          paymentReference: paymentRef,
+          paidAmountKes: Number(passRow.amount_kes || 0),
+        });
+        if (activated.success) return NextResponse.json({ status: "paid" });
+      } else {
+        await adminClient
+          .from("reading_passes")
+          .update({ status: "failed" })
+          .eq("id", passRow.id)
+          .eq("status", "pending");
+        return NextResponse.json({ status: "failed" });
+      }
+    }
+    return NextResponse.json({ status: "pending" });
+  }
 
   if (workspaceId) {
     if (!user) {

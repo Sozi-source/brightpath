@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { ContactSupportButton } from "@/components/support/ContactSupportDialog";
 import { ArrowLeft } from "lucide-react";
 
 export const LEGAL_LAST_UPDATED = "December 19, 2026";
@@ -147,6 +148,7 @@ export function LegalPageShell({
             <Link href="/terms" className="hover:text-indigo-700">
               Terms of Service
             </Link>
+            <ContactSupportButton label="Support" variant="footer" />
             <a href="mailto:codepro.source@gmail.com" className="hover:text-indigo-700">
               codepro.source@gmail.com
             </a>

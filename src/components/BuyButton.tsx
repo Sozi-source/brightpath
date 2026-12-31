@@ -5,6 +5,7 @@ import { ShoppingBag, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { CheckoutPaymentModal } from "@/components/payments/CheckoutPaymentModal";
 import { useCart } from "@/components/cart/CartProvider";
+import { NoticeModal } from "@/components/ui/NoticeModal";
 
 interface BuyButtonProps {
   projectId: string;
@@ -27,6 +28,7 @@ export function BuyButton({
 }: BuyButtonProps) {
   const [loading, setLoading] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
   const router = useRouter();
   const { hasAccount: cartHasAccount, authResolved } = useCart();
   const effectiveHasAccount = typeof hasAccountProp === "boolean" ? hasAccountProp : cartHasAccount;
@@ -56,10 +58,10 @@ export function BuyButton({
       if (res.ok && data.authorization_url) {
         window.location.href = data.authorization_url;
       } else {
-        alert(data.error || data.message || "Could not complete free item request.");
+        setNoticeMessage(data.error || data.message || "Could not complete free item request.");
       }
     } catch {
-      alert("Network error. Please try again.");
+      setNoticeMessage("Network error. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -97,6 +99,14 @@ export function BuyButton({
         amountKes={priceKes}
         projectId={projectId}
         hasAccount={resolvedHasAccount}
+      />
+      <NoticeModal
+        open={Boolean(noticeMessage)}
+        onClose={() => setNoticeMessage(null)}
+        mode="alert"
+        tone="warning"
+        title="Request notice"
+        message={noticeMessage || ""}
       />
     </>
   );

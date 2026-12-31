@@ -22,7 +22,7 @@ Quick directory guide for manual code review and function search.
 
 | Folder | Purpose & Modules |
 | --- | --- |
-| `src/lib/billing/` | Payments, passes & referrals (`paystack.ts`, `mpesaTill.ts`, `productionPassPlans.ts`, `studentPass.ts`, `referrals.ts`) |
+| `src/lib/billing/` | Payments, passes & referrals (`paystack.ts`, `mpesaTill.ts`, `productionPassPlans.ts`, `studentPass.ts`, `readingPasses.ts`, `referrals.ts`) |
 | `src/lib/supabase/` | Supabase clients (`admin.ts`, `client.ts`, `server.ts`) |
 | `src/lib/studio/business-plan/` | KNEC business plan engine (`businessPlanTypes.ts`, `businessPlanProfiles.ts`, `businessPlanMath.ts`, `businessPlanBuilder.ts`, `businessPlanGeneration.ts`, `businessPlanPreliminaries.ts`, `businessPlanDiagrams.ts`, `businessPlanGlossary.ts`, `businessPlanHtml.ts`, `businessPlanDocx.ts`, `businessPlanBrand.ts`) |
 | `src/lib/studio/research/` | Research builder & source retrieval (`researchTypes.ts`, `researchData.ts`, `researchDataSnapshot.json`, `researchTopics.ts`, `secondaryTopics.ts`, `researchBuilder.ts`, `researchReferences.ts`, `researchSimilarity.ts`, `researchLibraryRetrieval.ts`, `researchSources.ts`, `researchPdfClient.ts`) |
@@ -30,7 +30,7 @@ Quick directory guide for manual code review and function search.
 | `src/lib/studio/drafts/` | AI writing helpers, draft upload & guides (`aiEngine.ts`, `draftParser.ts`, `draftRefiner.ts`, `questionGuides.ts`, `topicPolisher.ts`, `rubrics.ts`, `pageBudget.ts`, `sectionOrigin.ts`, `sectionReviewData.ts`, `projectUniqueness.ts`, `projectUniquenessServer.ts`, `sources.ts`, `notebookLmHelper.ts`, `marketplaceListing.ts`) |
 | `src/lib/studio/templates/` | Section definitions (`index.ts`, `business.ts`, `research.ts`, `trade.ts`) |
 | `src/lib/studio/catalog/` | Presets & catalog (`nutritionVentures.ts`) |
-| `src/lib/` (root) | Shared app helpers (`canvasTheme.ts`, `marketplace.ts`, `seo.ts`) |
+| `src/lib/` (root) | Shared app helpers (`canvasTheme.ts`, `marketplace.ts`, `seo.ts`, `support.ts`) |
 
 ## 3. UI Components (`src/components/`)
 
@@ -38,11 +38,12 @@ Quick directory guide for manual code review and function search.
 | --- | --- |
 | `auth/` | Auth buttons (`GoogleSignInButton.tsx`, etc.) |
 | `business-plan/` | Plan correction chat & business-plan widgets |
-| `cart/` & `payments/` | Shopping cart & M-Pesa/Paystack checkout modals |
-| `layout/` & `ui/` | Institutional `AppShell`, navigation, stat/cover cards |
+| `cart/` & `payments/` | Shopping cart & M-Pesa/Paystack checkout modals (`CheckoutPaymentModal.tsx`, `ReadPassButtons.tsx`) |
+| `layout/` & `ui/` | Institutional `AppShell`, navigation, stat/cover cards, `NoticeModal.tsx` |
 | `legal/` | Legal page shell (`LegalPageShell`) |
 | `referrals/` | Invite & wallet card (`ReferralInviteCard.tsx`) |
 | `reviews/` | Interactive 5-star review form (`ProductReviewForm.tsx`) |
 | `research/` | Research workbench (`ResearchDesk.tsx`) |
 | `studio/` | `StudioWalkthrough`, `UpgradeAccessModal`, grammar/editor widgets |
+| `support/` | Multi-channel support modal (`ContactSupportDialog.tsx`) |
 | `admin/` | Admin management dialogs & tools |

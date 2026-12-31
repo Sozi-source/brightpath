@@ -12,6 +12,7 @@ import { PersonalizeDocumentModal } from "./PersonalizeDocumentModal";
 import { StructuredDescription } from "@/components/ui/StructuredDescription";
 import { formatBriefTitle, getMaterialTypeLabel } from "@/lib/marketplace";
 import { hasActiveStudentPass, PASS_INCLUDED_MATERIAL_TYPES } from "@/lib/billing/studentPass";
+import { getActiveReadingPass } from "@/lib/billing/readingPasses";
 
 interface PurchasedProjectOrder extends Order {
   projects?: Project | null;
@@ -102,7 +103,11 @@ export default async function LibraryPage({
     projects?: { title?: string } | { title?: string }[] | null;
   }>;
 
-  const hasPass = await hasActiveStudentPass(user.id);
+  const [hasProductionPass, activeAllNotesReadPass] = await Promise.all([
+    hasActiveStudentPass(user.id),
+    getActiveReadingPass(user.id),
+  ]);
+  const hasPass = hasProductionPass || activeAllNotesReadPass.active;
   const { data: includedData } = hasPass
     ? await supabase
         .from("projects")
@@ -146,7 +151,11 @@ export default async function LibraryPage({
         <div className="mb-6 rounded-xl border border-slate-200 bg-white p-5 space-y-3 shadow-xs">
           <div className="flex items-center gap-2 text-sm font-semibold tracking-tight text-slate-900">
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><ShieldCheck className="h-4 w-4 shrink-0" /></span>
-            <span>Read online with Production pass ({includedMaterials.length})</span>
+            <span>
+              {hasProductionPass
+                ? `Read online with Production pass (${includedMaterials.length})`
+                : `Read online with 24h Full Notes pass (${includedMaterials.length})`}
+            </span>
           </div>
           <div className="grid gap-1 sm:grid-cols-2">
             {includedMaterials.map((item) => (

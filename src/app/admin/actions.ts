@@ -59,6 +59,9 @@ export async function updatePlatformAccessSettings(formData: FormData) {
   const productionPass7dFee = Number(formData.get("productionPass7dFee"));
   const productionPass30dFee = Number(formData.get("productionPass30dFee"));
   const productionPass90dFee = Number(formData.get("productionPass90dFee"));
+  const singleNoteReadFee = Number(formData.get("singleNoteReadFee"));
+  const fullNotesReadFee = Number(formData.get("fullNotesReadFee"));
+  const readPassHours = Number(formData.get("readPassHours"));
 
   if (![commissionPercent, productionExportFee].every(Number.isFinite)) {
     throw new Error("Enter valid numeric settings.");
@@ -83,11 +86,22 @@ export async function updatePlatformAccessSettings(formData: FormData) {
   if (Number.isFinite(productionPass90dFee) && productionPass90dFee > 0) {
     updatePayload.production_pass_90d_kes = Math.round(productionPass90dFee);
   }
+  if (Number.isFinite(singleNoteReadFee) && singleNoteReadFee > 0) {
+    updatePayload.single_note_read_kes = Math.round(singleNoteReadFee);
+  }
+  if (Number.isFinite(fullNotesReadFee) && fullNotesReadFee > 0) {
+    updatePayload.full_notes_read_kes = Math.round(fullNotesReadFee);
+  }
+  if (Number.isFinite(readPassHours) && readPassHours > 0 && readPassHours <= 720) {
+    updatePayload.read_pass_hours = Math.round(readPassHours);
+  }
 
   const { error } = await supabase.from("platform_settings").update(updatePayload).eq("id", 1);
   if (error) throw error;
   revalidatePath("/admin/control");
   revalidatePath("/studio");
+  revalidatePath("/projects");
+  revalidatePath("/projects/[id]", "page");
 }
 
 export async function approveTrainer(formData: FormData) {

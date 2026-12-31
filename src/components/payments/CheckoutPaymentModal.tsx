@@ -29,6 +29,7 @@ export interface CheckoutPaymentModalProps {
   workspaceId?: string;
   workspaceAccess?: "production_pass";
   workspacePassDays?: number;
+  readScope?: "single" | "all_notes";
   hasAccount?: boolean;
   onPaystackSuccess?: (reference?: string) => void;
 }
@@ -96,7 +97,7 @@ function GuestEmailField({
 export function CheckoutPaymentModal(props: CheckoutPaymentModalProps) {
   if (!props.isOpen || typeof document === "undefined") return null;
   return createPortal(
-    <CheckoutPaymentModalBody key={`${props.projectId || props.workspaceId || "cart"}`} {...props} />,
+    <CheckoutPaymentModalBody key={`${props.readScope || ""}-${props.projectId || props.workspaceId || "cart"}`} {...props} />,
     document.body,
   );
 }
@@ -110,6 +111,7 @@ function CheckoutPaymentModalBody({
   workspaceId,
   workspaceAccess,
   workspacePassDays,
+  readScope,
   hasAccount: hasAccountProp,
   onPaystackSuccess,
 }: CheckoutPaymentModalProps) {
@@ -243,6 +245,8 @@ function CheckoutPaymentModalBody({
     try {
       const qs = workspaceId
         ? `workspaceId=${encodeURIComponent(workspaceId)}${workspaceAccess ? `&workspaceAccess=${encodeURIComponent(workspaceAccess)}${workspacePassDays ? `&workspacePassDays=${workspacePassDays}` : ""}` : ""}`
+        : readScope
+        ? `checkoutRequestId=${encodeURIComponent(active.checkoutId)}&readScope=${encodeURIComponent(readScope)}`
         : `checkoutRequestId=${encodeURIComponent(active.checkoutId)}${
             active.orderIds.length ? `&orderIds=${encodeURIComponent(active.orderIds.join(","))}` : ""
           }${needsGuestEmail ? `&email=${encodeURIComponent(active.guestEmail)}` : ""}`;
@@ -256,6 +260,9 @@ function CheckoutPaymentModalBody({
         onClose();
         if (workspaceId) {
           router.push(`/studio/${workspaceId}?${workspaceAccess === "production_pass" ? "production=true" : "unlocked=true"}`);
+        } else if (readScope) {
+          if (onPaystackSuccess) onPaystackSuccess(`MPESA_STK_${active.checkoutId}`);
+          if (projectId) router.push(`/projects/${projectId}#reader`);
         } else if (onPaystackSuccess) {
           onPaystackSuccess(`MPESA_STK_${active.checkoutId}`);
         } else {
@@ -282,7 +289,7 @@ function CheckoutPaymentModalBody({
     } finally {
       if (isManual) setIsCheckingStatus(false);
     }
-  }, [needsGuestEmail, onClose, onPaystackSuccess, router, stopPolling, workspaceAccess, workspaceId, workspacePassDays]);
+  }, [needsGuestEmail, onClose, onPaystackSuccess, projectId, readScope, router, stopPolling, workspaceAccess, workspaceId, workspacePassDays]);
 
   async function handleFreeResourceClaim() {
     setError(null);
@@ -295,6 +302,8 @@ function CheckoutPaymentModalBody({
     try {
       const targetPayload = workspaceId
         ? { workspaceId, applyWallet, ...(workspaceAccess ? { workspaceAccess, workspacePassDays } : {}) }
+        : readScope
+        ? { readScope, projectId, applyWallet }
         : projectIds && projectIds.length > 0
         ? { projectIds, applyWallet }
         : { projectId, applyWallet };
@@ -344,6 +353,8 @@ function CheckoutPaymentModalBody({
     try {
       const targetPayload = workspaceId
         ? { workspaceId, applyWallet, ...(workspaceAccess ? { workspaceAccess, workspacePassDays } : {}) }
+        : readScope
+        ? { readScope, projectId, applyWallet }
         : projectIds?.length
         ? { projectIds, applyWallet }
         : { projectId, applyWallet };

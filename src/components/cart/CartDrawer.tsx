@@ -6,11 +6,13 @@ import { ShoppingCart, X, Trash2, Loader2, ArrowRight } from "lucide-react";
 import { useCart } from "./CartProvider";
 import { formatBriefTitle, getMaterialTypeLabel } from "@/lib/marketplace";
 import { CheckoutPaymentModal } from "@/components/payments/CheckoutPaymentModal";
+import { NoticeModal } from "@/components/ui/NoticeModal";
 
 export function CartDrawer() {
   const { items, isOpen, setIsOpen, removeItem, clearCart, totalKes, hasAccount, authResolved } = useCart();
   const [loading, setLoading] = useState(false);
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
   const router = useRouter();
 
   async function handleCheckout() {
@@ -42,10 +44,10 @@ export function CartDrawer() {
         setIsOpen(false);
         window.location.href = data.authorization_url;
       } else {
-        alert(data.error || data.message || "Failed to initialize checkout.");
+        setNoticeMessage(data.error || data.message || "Failed to initialize checkout.");
       }
     } catch {
-      alert("Network error. Please try again.");
+      setNoticeMessage("Network error. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -180,6 +182,14 @@ export function CartDrawer() {
           router.push(ref ? `/checkout/success?reference=${encodeURIComponent(ref)}` : "/checkout/success");
           router.refresh();
         }}
+      />
+      <NoticeModal
+        open={Boolean(noticeMessage)}
+        onClose={() => setNoticeMessage(null)}
+        mode="alert"
+        tone="warning"
+        title="Checkout notice"
+        message={noticeMessage || ""}
       />
     </>
   );

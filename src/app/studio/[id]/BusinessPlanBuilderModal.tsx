@@ -28,6 +28,7 @@ import {
 } from "@/lib/studio/business-plan/businessPlanProfiles";
 import { computeBusinessPlanFinancials } from "@/lib/studio/business-plan/businessPlanMath";
 import { BusinessPlanCorrectionChat } from "@/components/business-plan/BusinessPlanCorrectionChat";
+import { NoticeModal } from "@/components/ui/NoticeModal";
 import {
   buildCompleteBusinessPlanAction,
   correctBusinessPlanLocationClaimsAction,
@@ -358,11 +359,9 @@ export function BusinessPlanBuilderModal({
     competitors: [...prev.competitors, { name: "", location: "", priceLevel: "", strengths: "", weaknesses: "" }],
   }));
 
+  const [rebuildConfirmOpen, setRebuildConfirmOpen] = useState(false);
+
   const handleSaveDetails = async (replaceExisting = false) => {
-    if (
-      replaceExisting &&
-      !window.confirm("Rebuild every business-plan section? This replaces saved section text, including manual edits, with the refreshed script draft.")
-    ) return;
     setGenerationError(null);
     setGenerationSuccess(null);
     setDocumentReview(null);
@@ -1773,7 +1772,7 @@ export function BusinessPlanBuilderModal({
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleSaveDetails(true)}
+                  onClick={() => setRebuildConfirmOpen(true)}
                   disabled={isGenerating}
                   title="Replaces saved section text, including manual edits"
                   className="min-h-11 rounded-lg border border-slate-300 bg-white px-2 py-2 text-center text-xs font-semibold leading-tight text-amber-800 transition-colors hover:border-[#b45309] hover:bg-[#b45309] hover:text-white cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed sm:min-h-0 sm:px-3.5"
@@ -1803,6 +1802,22 @@ export function BusinessPlanBuilderModal({
           </div>
         </div>
       )}
+
+      <NoticeModal
+        open={rebuildConfirmOpen}
+        onClose={() => setRebuildConfirmOpen(false)}
+        mode="confirm"
+        tone="warning"
+        title="Rebuild every section?"
+        message="This replaces saved section text, including manual edits, with the refreshed business-plan draft."
+        confirmLabel="Rebuild Draft"
+        cancelLabel="Cancel"
+        busy={isGenerating}
+        onConfirm={() => {
+          setRebuildConfirmOpen(false);
+          void handleSaveDetails(true);
+        }}
+      />
     </>
   );
 }

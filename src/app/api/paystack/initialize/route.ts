@@ -14,17 +14,24 @@ import {
   getCheckoutDiscountPreview,
   redeemCheckoutWalletAndRewards,
 } from "@/lib/billing/referrals";
+import {
+  getActiveReadingPass,
+  getReadingPassPricing,
+  grantReadingPassWithCredits,
+  type ReadPassScope,
+} from "@/lib/billing/readingPasses";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
-  const { projectId, projectIds, workspaceId, email: rawEmail, workspaceAccess, workspacePassDays, applyWallet = true } = body as {
+  const { projectId, projectIds, workspaceId, email: rawEmail, workspaceAccess, workspacePassDays, readScope, applyWallet = true } = body as {
     projectId?: string;
     projectIds?: string[];
     workspaceId?: string;
     email?: string;
     workspaceAccess?: "production_pass";
     workspacePassDays?: number;
+    readScope?: ReadPassScope;
     applyWallet?: boolean;
   };
 
@@ -33,7 +40,7 @@ export async function POST(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user && workspaceId) {
+  if (!user && (workspaceId || readScope)) {
     return NextResponse.json({ error: "Authentication required to purchase." }, { status: 401 });
   }
 
@@ -62,6 +69,47 @@ export async function POST(request: NextRequest) {
   const siteUrl = rawSiteUrl.replace(/\/+$/, "");
   const email = buyerEmail;
   const paystackKey = getPaystackSecretKey();
+
+  if (readScope === "single" || readScope === "all_notes") {
+    if (!user) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
+    const activeRead = await getActiveReadingPass(user.id, projectId);
+    if (activeRead.active && (readScope === "single" || activeRead.scope === "all_notes")) {
+      return NextResponse.json({
+        alreadyUnlocked: true,
+        authorization_url: projectId ? `${siteUrl}/projects/${projectId}#reader` : `${siteUrl}/projects`,
+      });
+    }
+    const pricing = await getReadingPassPricing();
+    const grossReadKes = readScope === "single" ? pricing.singleNoteKes : pricing.fullNotesKes;
+    const discount = await getCheckoutDiscountPreview({
+      userId: user.id,
+      grossAmountKes: grossReadKes,
+      applyWallet: applyWallet !== false,
+    });
+    if (discount.netAmountKes > 0) {
+      return NextResponse.json(
+        { error: "Pay with M-Pesa prompt to unlock this reading pass." },
+        { status: 400 }
+      );
+    }
+    const granted = await grantReadingPassWithCredits({
+      studentId: user.id,
+      scope: readScope,
+      projectId: projectId || null,
+      durationHours: pricing.durationHours,
+      walletUsedKes: discount.walletCreditAppliedKes,
+    });
+    if (!granted.success) {
+      return NextResponse.json({ error: granted.error || "Could not unlock reading pass." }, { status: 500 });
+    }
+    return NextResponse.json({
+      authorization_url: projectId ? `${siteUrl}/projects/${projectId}#reader` : `${siteUrl}/projects`,
+      reference: granted.reference,
+      amountKes: 0,
+    });
+  }
 
   // CASE 1: Student workspace one-time production document unlock
   if (workspaceId) {

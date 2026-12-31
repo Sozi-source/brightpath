@@ -14,6 +14,13 @@ import {
   getCheckoutDiscountPreview,
 } from "@/lib/billing/referrals";
 import {
+  getActiveReadingPass,
+  getReadingPassPricing,
+  grantReadingPassWithCredits,
+  type ReadPassScope,
+} from "@/lib/billing/readingPasses";
+import { isPassIncludedMaterial } from "@/lib/billing/studentPass";
+import {
   buildDarajaCallbackUrl,
   getPublicTillConfig,
   initiateDarajaTillStkPush,
@@ -22,12 +29,13 @@ import {
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
-  const { projectId, projectIds, workspaceId, workspaceAccess, workspacePassDays, phone: rawPhone, email: rawEmail, applyWallet = true } = body as {
+  const { projectId, projectIds, workspaceId, workspaceAccess, workspacePassDays, readScope, phone: rawPhone, email: rawEmail, applyWallet = true } = body as {
     projectId?: string;
     projectIds?: string[];
     workspaceId?: string;
     workspaceAccess?: "production_pass";
     workspacePassDays?: number;
+    readScope?: ReadPassScope;
     phone?: string;
     email?: string;
     applyWallet?: boolean;
@@ -38,7 +46,7 @@ export async function POST(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user && workspaceId) {
+  if (!user && (workspaceId || readScope)) {
     return NextResponse.json({ error: "Sign in to pay via M-Pesa." }, { status: 401 });
   }
 
@@ -67,6 +75,99 @@ export async function POST(request: NextRequest) {
   const callbackUrl = buildDarajaCallbackUrl(rawCallbackUrl);
 
   const adminClient = createAdminClient();
+
+  if (readScope === "single" || readScope === "all_notes") {
+    if (!user) {
+      return NextResponse.json({ error: "Sign in to unlock in-app reading." }, { status: 401 });
+    }
+    if (readScope === "single") {
+      if (!projectId) {
+        return NextResponse.json({ error: "Missing projectId for single-note reading pass." }, { status: 400 });
+      }
+      const { data: noteProject } = await adminClient
+        .from("projects")
+        .select("id, material_type, file_path, status")
+        .eq("id", projectId)
+        .maybeSingle();
+      if (
+        !noteProject ||
+        noteProject.status !== "published" ||
+        !isPassIncludedMaterial(noteProject.material_type) ||
+        !noteProject.file_path.toLowerCase().endsWith(".pdf")
+      ) {
+        return NextResponse.json(
+          { error: "In-app reading passes apply to published PDF notes and past papers." },
+          { status: 400 }
+        );
+      }
+    }
+
+    const activeRead = await getActiveReadingPass(user.id, projectId);
+    if (activeRead.active && (readScope === "single" || activeRead.scope === "all_notes")) {
+      return NextResponse.json({ alreadyUnlocked: true });
+    }
+
+    const pricing = await getReadingPassPricing();
+    const grossReadKes = readScope === "single" ? pricing.singleNoteKes : pricing.fullNotesKes;
+    const discount = await getCheckoutDiscountPreview({
+      userId: user.id,
+      grossAmountKes: grossReadKes,
+      applyWallet: applyWallet !== false,
+    });
+    const netReadKes = discount.netAmountKes;
+
+    if (netReadKes <= 0) {
+      const granted = await grantReadingPassWithCredits({
+        studentId: user.id,
+        scope: readScope,
+        projectId: projectId || null,
+        durationHours: pricing.durationHours,
+        walletUsedKes: discount.walletCreditAppliedKes,
+      });
+      if (!granted.success) {
+        return NextResponse.json({ error: granted.error || "Could not unlock with credits." }, { status: 500 });
+      }
+      return NextResponse.json({ alreadyUnlocked: true, coveredByCredits: true });
+    }
+
+    try {
+      const stk = await initiateDarajaTillStkPush({
+        phone254,
+        amountKes: netReadKes,
+        accountReference: readScope === "all_notes" ? "READ_ALL" : `READ_${(projectId || "").replace(/-/g, "").slice(0, 8)}`,
+        description: readScope === "all_notes" ? `All Notes ${pricing.durationHours}h` : `Read Pass ${pricing.durationHours}h`,
+        callbackUrl,
+      });
+
+      const paymentRef = `MPESA_STK_${stk.checkoutRequestId}`;
+      const { error: passErr } = await adminClient.from("reading_passes").insert({
+        student_id: user.id,
+        scope: readScope,
+        project_id: readScope === "single" ? projectId : null,
+        amount_kes: netReadKes,
+        wallet_applied_kes: discount.walletCreditAppliedKes,
+        duration_hours: pricing.durationHours,
+        payment_method: "mpesa_stk",
+        payment_reference: paymentRef,
+        status: "pending",
+      });
+      if (passErr) {
+        return NextResponse.json({ error: passErr.message || "Could not initialize reading pass." }, { status: 500 });
+      }
+
+      return NextResponse.json({
+        success: true,
+        checkoutRequestId: stk.checkoutRequestId,
+        customerMessage: stk.customerMessage,
+        amountKes: netReadKes,
+      });
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : "STK push failed." },
+        { status: 502 }
+      );
+    }
+  }
 
   if (workspaceId) {
     if (!user) {

@@ -32,7 +32,7 @@ export default function ReturnsPolicyPage() {
           <div><dt className="font-semibold text-slate-500">Product type</dt><dd>Digital download</dd></div>
           <div><dt className="font-semibold text-slate-500">Request window</dt><dd>7 days from purchase</dd></div>
           <div><dt className="font-semibold text-slate-500">Return fees</dt><dd>None</dd></div>
-          <div><dt className="font-semibold text-slate-500">Contact</dt><dd><a className={linkClass} href="mailto:codepro.source@gmail.com">codepro.source@gmail.com</a></dd></div>
+          <div><dt className="font-semibold text-slate-500">Contact</dt><dd className="space-x-2"><a className={linkClass} href="mailto:codepro.source@gmail.com">codepro.source@gmail.com</a><span>·</span><a className={linkClass} href="tel:+254780574583">+254 780 574 583</a></dd></div>
         </dl>
       </section>
 

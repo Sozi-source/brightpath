@@ -1,8 +1,9 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { Trash2 } from "lucide-react";
 import { deleteDraftWorkspace } from "./actions";
+import { NoticeModal } from "@/components/ui/NoticeModal";
 
 interface DeleteDraftButtonProps {
   workspaceId: string;
@@ -19,15 +20,12 @@ export function DeleteDraftButton({
   compact = false,
   iconOnly = false,
 }: DeleteDraftButtonProps) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  const handleDelete = () => {
-    const label = title?.trim() || "this project";
-    const confirmed = window.confirm(
-      `Delete "${label}"? All drafted chapters, calculations, and notes will be permanently removed. This action cannot be undone.`
-    );
-    if (!confirmed) return;
+  const label = title?.trim() || "this project";
 
+  const handleConfirmDelete = () => {
     startTransition(async () => {
       const formData = new FormData();
       formData.append("workspaceId", workspaceId);
@@ -35,34 +33,48 @@ export function DeleteDraftButton({
         formData.append("redirectAfter", "true");
       }
       await deleteDraftWorkspace(formData);
+      setConfirmOpen(false);
     });
   };
 
-  if (iconOnly) {
-    return (
-      <button
-        type="button"
-        onClick={handleDelete}
-        disabled={isPending}
-        className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 bg-white text-rose-700 hover:border-rose-700 hover:bg-rose-700 hover:text-white transition-colors cursor-pointer disabled:opacity-50 shrink-0"
-        title="Delete project"
-        aria-label={`Delete ${title || "project"}`}
-      >
-        <Trash2 className="h-3.5 w-3.5" />
-      </button>
-    );
-  }
-
   return (
-    <button
-      type="button"
-      onClick={handleDelete}
-      disabled={isPending}
-      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-rose-700 transition-colors hover:border-rose-700 hover:bg-rose-700 hover:text-white cursor-pointer disabled:opacity-50"
-      title="Delete project"
-    >
-      <Trash2 className="h-3.5 w-3.5" />
-      <span>{isPending ? "Deleting..." : compact ? "Delete" : "Delete Project"}</span>
-    </button>
+    <>
+      {iconOnly ? (
+        <button
+          type="button"
+          onClick={() => setConfirmOpen(true)}
+          disabled={isPending}
+          className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 bg-white text-rose-700 hover:border-rose-700 hover:bg-rose-700 hover:text-white transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+          title="Delete project"
+          aria-label={`Delete ${title || "project"}`}
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setConfirmOpen(true)}
+          disabled={isPending}
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-rose-700 transition-colors hover:border-rose-700 hover:bg-rose-700 hover:text-white cursor-pointer disabled:opacity-50"
+          title="Delete project"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+          <span>{isPending ? "Deleting..." : compact ? "Delete" : "Delete Project"}</span>
+        </button>
+      )}
+
+      <NoticeModal
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        mode="confirm"
+        tone="danger"
+        title={`Delete "${label}"?`}
+        message="All drafted chapters, calculations, and notes will be permanently removed. This cannot be undone."
+        confirmLabel={isPending ? "Deleting..." : "Delete"}
+        cancelLabel="Cancel"
+        busy={isPending}
+        onConfirm={handleConfirmDelete}
+      />
+    </>
   );
 }

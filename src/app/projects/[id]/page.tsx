@@ -5,7 +5,9 @@ import { connection } from "next/server";
 import { BookOpen, Download, Eye, FileText, Star, CheckCircle2, ChevronRight, ArrowLeft } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { BuyButton } from "@/components/BuyButton";
-import { hasPassAccessToMaterial } from "@/lib/billing/studentPass";
+import { ReadPassButtons } from "@/components/payments/ReadPassButtons";
+import { hasPassAccessToMaterial, isPassIncludedMaterial } from "@/lib/billing/studentPass";
+import { getActiveReadingPass, getReadingPassPricing } from "@/lib/billing/readingPasses";
 import { SecurePdfViewer } from "@/components/SecurePdfViewer";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { AmazonPrice } from "@/components/ui/AmazonPrice";
@@ -116,9 +118,21 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
   const { data: viewerReview } = user && paidOrder
     ? await supabase.from("project_reviews").select("rating, comment").eq("project_id", id).eq("student_id", user.id).maybeSingle()
     : { data: null };
+  const isPdfReadable =
+    isPassIncludedMaterial(product.material_type) &&
+    product.file_path.toLowerCase().endsWith(".pdf");
   const hasPassAccess = Boolean(user) && !isOwner && !isAdmin && !paidOrder
     ? await hasPassAccessToMaterial(user?.id, product.material_type)
     : false;
+  const [activeReadPass, readingPricing] = await Promise.all([
+    user && !isOwner && !isAdmin && !paidOrder && !hasPassAccess && isPdfReadable
+      ? getActiveReadingPass(user.id, product.id)
+      : Promise.resolve({ active: false, scope: null, expiresAt: null }),
+    !paidOrder && isPdfReadable
+      ? getReadingPassPricing()
+      : Promise.resolve(null),
+  ]);
+  const canReadInApp = hasPassAccess || activeReadPass.active;
   const canDownload = isOwner || isAdmin || Boolean(paidOrder);
   const average = Number(rating?.rating_average || 0);
   const reviewCount = Number(rating?.review_count || 0);
@@ -350,7 +364,13 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
                       <a href={`/api/download?projectId=${product.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#092B68] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Download</a>
                     )}
                   </div> : <div className="flex flex-wrap items-center gap-2">
-                    {hasPassAccess && <span className="rounded-md bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700">Read free with Production pass</span>}
+                    {hasPassAccess ? (
+                      <span className="rounded-md bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700">Read free with Production pass</span>
+                    ) : activeReadPass.active ? (
+                      <span className="rounded-md bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700">
+                        In-app reading active ({activeReadPass.scope === "all_notes" ? "All notes" : "This note"})
+                      </span>
+                    ) : null}
                     <AddToCartButton
                       projectId={product.id}
                       title={briefTitle}
@@ -369,15 +389,34 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
                     />
                   </div>}
                 </div>
+                {!canDownload && !canReadInApp && readingPricing && (
+                  <ReadPassButtons
+                    projectId={product.id}
+                    title={briefTitle}
+                    singleNoteKes={readingPricing.singleNoteKes}
+                    fullNotesKes={readingPricing.fullNotesKes}
+                    durationHours={readingPricing.durationHours}
+                    hasAccount={Boolean(user)}
+                  />
+                )}
               </div>
             </div>
           </section>
 
-          {hasPassAccess && (
+          {canReadInApp && (
             <section id="reader" className="overflow-hidden rounded-xl border border-emerald-200 bg-white shadow-xs">
               <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Eye className="h-5 w-5" /></span>
-                <div><h2 className="text-sm font-semibold tracking-tight text-slate-900">Read online</h2><p className="text-[11px] text-slate-500">Included with Production pass</p></div>
+                <div>
+                  <h2 className="text-sm font-semibold tracking-tight text-slate-900">Read online</h2>
+                  <p className="text-[11px] text-slate-500">
+                    {hasPassAccess
+                      ? "Included with Production pass"
+                      : activeReadPass.expiresAt
+                      ? `Active until ${new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" }).format(new Date(activeReadPass.expiresAt))}`
+                      : "In-app reading pass"}
+                  </p>
+                </div>
               </div>
               <SecurePdfViewer src={`/api/projects/${product.id}/read`} title={`${product.title} reader`} heightClass="h-[640px]" />
             </section>

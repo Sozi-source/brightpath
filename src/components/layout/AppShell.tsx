@@ -7,6 +7,7 @@ import { logout } from "@/app/(auth)/actions";
 import { BrandIcon, type BrandIconName } from "@/components/ui/BrandIcon";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { useCart } from "@/components/cart/CartProvider";
+import { ContactSupportButton } from "@/components/support/ContactSupportDialog";
 import { formatBriefTitle } from "@/lib/marketplace";
 import {
   LayoutGrid,
@@ -735,6 +736,7 @@ export function AppShell({
                   <Link href="/returns" className="transition-colors hover:text-indigo-700">
                     Refunds
                   </Link>
+                  <ContactSupportButton label="Support" variant="footer" />
                 </nav>
               </div>
             </footer>
