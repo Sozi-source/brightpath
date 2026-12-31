@@ -6,8 +6,8 @@ import {
   ArrowUpRight,
   Headphones,
   Mail,
-  MessageCircle,
-  PhoneCall,
+  MessageSquare,
+  Phone,
   X,
 } from "lucide-react";
 import {
@@ -70,7 +70,10 @@ export function ContactSupportButton({
     <>
       <button
         type="button"
-        onClick={() => dialogRef.current?.showModal()}
+        onClick={() => {
+          const dialog = dialogRef.current;
+          if (dialog && !dialog.open) dialog.showModal();
+        }}
         className={`${triggerClass} ${className}`.trim()}
       >
         {variant === "primary" ? (
@@ -100,9 +103,9 @@ export function ContactSupportButton({
         </div>
 
         <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 sm:px-5">
-          <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-[#092B68]">
-              <Headphones className="h-4 w-4" aria-hidden="true" />
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50 text-slate-700">
+              <Headphones className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
             </span>
             <h1 id={headingId} className="text-sm font-semibold tracking-tight text-slate-900">
               Contact Support
@@ -115,62 +118,62 @@ export function ContactSupportButton({
             aria-label="Close contact support"
             className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
           >
-            <X className="h-4 w-4" aria-hidden="true" />
+            <X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="space-y-2.5 p-4 sm:p-5">
+        <div className="space-y-2 p-4 sm:p-5">
           <a
             href={SUPPORT_WHATSAPP_URL}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => dialogRef.current?.close()}
-            className="group flex items-center justify-between gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/50 px-3.5 py-3 transition-colors hover:border-emerald-300 hover:bg-emerald-50"
+            className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3 transition-colors hover:border-indigo-300 hover:bg-slate-50/80"
           >
             <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
-                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50 text-slate-700 group-hover:border-indigo-200 group-hover:bg-indigo-50/70 group-hover:text-indigo-700 transition-colors">
+                <MessageSquare className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               </span>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-slate-900">WhatsApp Chat</p>
-                <p className="font-mono text-[11px] text-slate-600">{SUPPORT_PHONE_DISPLAY}</p>
+                <p className="font-mono text-[11px] text-slate-500">{SUPPORT_PHONE_DISPLAY}</p>
               </div>
             </div>
-            <ArrowUpRight className="h-4 w-4 shrink-0 text-emerald-700 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+            <ArrowUpRight className="h-4 w-4 shrink-0 text-slate-400 transition-colors group-hover:text-indigo-700" strokeWidth={1.5} aria-hidden="true" />
           </a>
 
           <a
             href={SUPPORT_TEL_URL}
             onClick={() => dialogRef.current?.close()}
-            className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3 transition-colors hover:border-indigo-300 hover:bg-indigo-50/40"
+            className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3 transition-colors hover:border-indigo-300 hover:bg-slate-50/80"
           >
             <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
-                <PhoneCall className="h-4 w-4" aria-hidden="true" />
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50 text-slate-700 group-hover:border-indigo-200 group-hover:bg-indigo-50/70 group-hover:text-indigo-700 transition-colors">
+                <Phone className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               </span>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-slate-900">Direct Call</p>
-                <p className="font-mono text-[11px] text-slate-600">{SUPPORT_PHONE_DISPLAY}</p>
+                <p className="font-mono text-[11px] text-slate-500">{SUPPORT_PHONE_DISPLAY}</p>
               </div>
             </div>
-            <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-indigo-700" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition-colors group-hover:text-indigo-700" strokeWidth={1.5} aria-hidden="true" />
           </a>
 
           <a
             href={SUPPORT_MAILTO_URL}
             onClick={() => dialogRef.current?.close()}
-            className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3 transition-colors hover:border-slate-300 hover:bg-slate-50"
+            className="group flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3 transition-colors hover:border-indigo-300 hover:bg-slate-50/80"
           >
             <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
-                <Mail className="h-4 w-4" aria-hidden="true" />
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50 text-slate-700 group-hover:border-indigo-200 group-hover:bg-indigo-50/70 group-hover:text-indigo-700 transition-colors">
+                <Mail className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               </span>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-slate-900">Email Support</p>
-                <p className="truncate font-mono text-[11px] text-slate-600">{SUPPORT_EMAIL}</p>
+                <p className="truncate font-mono text-[11px] text-slate-500">{SUPPORT_EMAIL}</p>
               </div>
             </div>
-            <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-slate-700" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition-colors group-hover:text-indigo-700" strokeWidth={1.5} aria-hidden="true" />
           </a>
         </div>
       </dialog>
