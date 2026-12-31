@@ -8,6 +8,9 @@ import type { Project, UserProfile } from "@/types/database";
 import { getMaterialTypeLabel, formatBriefTitle } from "@/lib/marketplace";
 import { SITE_URL } from "@/lib/seo";
 import { ProjectsCatalogClient, type BrowseCategory, type RatingStat } from "./ProjectsCatalogClient";
+import { GlobalReadPassCard } from "@/components/payments/GlobalReadPassCard";
+import { getActiveReadingPass, getReadingPassPricing } from "@/lib/billing/readingPasses";
+import { getActiveStudentPass } from "@/lib/billing/studentPass";
 
 type ProjectsPageProps = {
   searchParams: Promise<{ q?: string; category?: string; type?: string; sort?: string; page?: string; view?: string }>;
@@ -89,10 +92,16 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
     profile = data as UserProfile | null;
   }
 
-  const [{ data: projectsData }, { data: ratingStats }] = await Promise.all([
+  const [{ data: projectsData }, { data: ratingStats }, readingPricing, prodPass, readPass] = await Promise.all([
     supabase.from("projects").select("*, profiles:trainer_id(full_name)").eq("status", "published").order("created_at", { ascending: false }),
     supabase.from("marketplace_project_rating_stats").select("project_id, rating_average, review_count"),
+    getReadingPassPricing(),
+    user ? getActiveStudentPass(user.id) : Promise.resolve({ active: false, expiresAt: null, days: 30 as const, reference: null, activatedAt: null }),
+    user ? getActiveReadingPass(user.id) : Promise.resolve({ active: false, scope: null, expiresAt: null }),
   ]);
+  const hasActiveNotesPass = prodPass.active || readPass.active;
+  const activeNotesPassLabel = prodPass.active ? "Production pass active" : readPass.active ? "24h Notes pass active" : null;
+  const activeNotesPassExpires = prodPass.active ? prodPass.expiresAt : readPass.expiresAt;
   const projects: Project[] = (projectsData as unknown as Project[]) || [];
   const ratingEntries: [string, RatingStat][] = (ratingStats || []).map((row) => [
     row.project_id,
@@ -184,6 +193,17 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
           __html: JSON.stringify(catalogJsonLd).replace(/</g, "\\u003c"),
         }}
       />
+      <div className="mb-4">
+        <GlobalReadPassCard
+          singleNoteKes={readingPricing.singleNoteKes}
+          fullNotesKes={readingPricing.fullNotesKes}
+          durationHours={readingPricing.durationHours}
+          hasAccount={Boolean(user?.email)}
+          hasActivePass={hasActiveNotesPass}
+          activePassLabel={activeNotesPassLabel}
+          expiresAt={activeNotesPassExpires}
+        />
+      </div>
       <ProjectsCatalogClient
         projects={projects}
         ratingEntries={ratingEntries}

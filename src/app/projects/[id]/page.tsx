@@ -344,50 +344,62 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
                     className="mt-1.5"
                   />
                 </div>
-                <div className="mt-auto flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-3">
-                  <div>
-                    <span className="block text-[10px] font-medium uppercase tracking-wider text-[#565959]">Price</span>
-                    <AmazonPrice
-                      amount={product.price_kes}
-                      originalAmount={product.original_price_kes}
-                      size="xl"
-                    />
-                  </div>
-                  {canDownload ? <div className="flex flex-wrap gap-2">
-                    {product.file_path.startsWith("workspace-export:") ? (
-                      isAdmin ? (
-                        <a href={`/api/download?projectId=${product.id}&format=docx`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#092B68] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Download Word (.docx)</a>
-                      ) : (
-                        <Link href={`/library?personalize=${product.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#092B68] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Personalize & Download Word (.docx)</Link>
-                      )
-                    ) : (
-                      <a href={`/api/download?projectId=${product.id}`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#092B68] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Download</a>
-                    )}
-                  </div> : <div className="flex flex-wrap items-center gap-2">
-                    {hasPassAccess ? (
-                      <span className="rounded-md bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700">Read free with Production pass</span>
-                    ) : activeReadPass.active ? (
-                      <span className="rounded-md bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700">
-                        In-app reading active ({activeReadPass.scope === "all_notes" ? "All notes" : "This note"})
+                <div className="mt-auto space-y-3 border-t border-slate-100 pt-3">
+                  {!canDownload && (hasPassAccess || activeReadPass.active) && (
+                    <div className="flex items-center justify-between rounded-lg border border-emerald-200/80 bg-emerald-50/70 px-3 py-1.5 text-[11px] font-semibold text-emerald-700">
+                      <span>
+                        {hasPassAccess
+                          ? "In-app reading included with Production pass"
+                          : `In-app reading active (${activeReadPass.scope === "all_notes" ? "All notes" : "This note"})`}
                       </span>
-                    ) : null}
-                    <AddToCartButton
-                      projectId={product.id}
-                      title={briefTitle}
-                      priceKes={Number(product.price_kes || 0)}
-                      materialType={product.material_type}
-                      disabled={isOwner}
-                      className="px-3.5 py-2.5"
-                    />
-                    <BuyButton
-                      projectId={product.id}
-                      title={briefTitle}
-                      priceKes={Number(product.price_kes || 0)}
-                      isOwner={isOwner}
-                      hasAccount={Boolean(user?.email)}
-                      className="px-4 py-2.5"
-                    />
-                  </div>}
+                      <a href="#reader" className="underline hover:text-emerald-900">
+                        Jump to reader
+                      </a>
+                    </div>
+                  )}
+
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <span className="block text-[10px] font-medium uppercase tracking-wider text-[#565959]">Price</span>
+                      <AmazonPrice
+                        amount={product.price_kes}
+                        originalAmount={product.original_price_kes}
+                        size="xl"
+                      />
+                    </div>
+                    {canDownload ? (
+                      <div className="flex flex-wrap gap-2">
+                        {product.file_path.startsWith("workspace-export:") ? (
+                          isAdmin ? (
+                            <a href={`/api/download?projectId=${product.id}&format=docx`} className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-[#092B68] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Download Word (.docx)</a>
+                          ) : (
+                            <Link href={`/library?personalize=${product.id}`} className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-[#092B68] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Personalize & Download Word (.docx)</Link>
+                          )
+                        ) : (
+                          <a href={`/api/download?projectId=${product.id}`} className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-[#092B68] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Download</a>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+                        <AddToCartButton
+                          projectId={product.id}
+                          title={briefTitle}
+                          priceKes={Number(product.price_kes || 0)}
+                          materialType={product.material_type}
+                          disabled={isOwner}
+                          className="w-full justify-center px-3.5 py-2.5 sm:w-auto"
+                        />
+                        <BuyButton
+                          projectId={product.id}
+                          title={briefTitle}
+                          priceKes={Number(product.price_kes || 0)}
+                          isOwner={isOwner}
+                          hasAccount={Boolean(user?.email)}
+                          className="w-full justify-center px-4 py-2.5 sm:w-auto"
+                        />
+                      </div>
+                    )}
+                  </div>
                 </div>
                 {!canDownload && !canReadInApp && readingPricing && (
                   <ReadPassButtons

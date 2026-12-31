@@ -20,6 +20,9 @@ import type { UserProfile } from "@/types/database";
 import { formatBriefTitle } from "@/lib/marketplace";
 import { getReferralDashboardSummary } from "@/lib/billing/referrals";
 import { ReferralInviteCard } from "@/components/referrals/ReferralInviteCard";
+import { GlobalReadPassCard } from "@/components/payments/GlobalReadPassCard";
+import { getActiveReadingPass, getReadingPassPricing } from "@/lib/billing/readingPasses";
+import { getActiveStudentPass } from "@/lib/billing/studentPass";
 
 const resourceCards = [
   { title: "Business plans", description: "Ready examples and templates", href: "/projects?type=business_plan", icon: BriefcaseBusiness, tone: "bg-blue-50 text-[#092B68]", tag: "Plan" },
@@ -36,11 +39,17 @@ export default async function LearningHubPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?redirect=/learn");
 
-  const [{ data: profileData }, { data: workspaces }, referralSummary] = await Promise.all([
+  const [{ data: profileData }, { data: workspaces }, referralSummary, readingPricing, prodPass, readPass] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).single(),
     supabase.from("project_workspaces").select("id, title, status, updated_at").eq("student_id", user.id).order("updated_at", { ascending: false }).limit(3),
     getReferralDashboardSummary(user.id, user.user_metadata?.full_name as string | undefined),
+    getReadingPassPricing(),
+    getActiveStudentPass(user.id),
+    getActiveReadingPass(user.id),
   ]);
+  const hasActiveNotesPass = prodPass.active || readPass.active;
+  const activeNotesPassLabel = prodPass.active ? "Production pass active" : readPass.active ? "24h Notes pass active" : null;
+  const activeNotesPassExpires = prodPass.active ? prodPass.expiresAt : readPass.expiresAt;
   const profile = profileData as UserProfile | null;
   const canAccessStudio = hasStudioAccess(profile);
   const firstName =
@@ -86,6 +95,16 @@ export default async function LearningHubPage() {
           </div>
         </div>
       </section>
+
+      <GlobalReadPassCard
+        singleNoteKes={readingPricing.singleNoteKes}
+        fullNotesKes={readingPricing.fullNotesKes}
+        durationHours={readingPricing.durationHours}
+        hasAccount={Boolean(user.email)}
+        hasActivePass={hasActiveNotesPass}
+        activePassLabel={activeNotesPassLabel}
+        expiresAt={activeNotesPassExpires}
+      />
 
       <section className="space-y-4">
         <div className="flex items-end justify-between gap-3"><h2 className="text-xl font-semibold tracking-tight text-slate-900">Browse</h2></div>

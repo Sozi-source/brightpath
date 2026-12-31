@@ -9,6 +9,9 @@ import { BrandLogo } from "@/components/ui/BrandLogo";
 import { AppShell } from "@/components/layout/AppShell";
 import { ContentCard } from "@/components/layout/ContentCard";
 import { ContactSupportButton } from "@/components/support/ContactSupportDialog";
+import { GlobalReadPassCard } from "@/components/payments/GlobalReadPassCard";
+import { getActiveReadingPass, getReadingPassPricing, type ReadingPassPricing } from "@/lib/billing/readingPasses";
+import { getActiveStudentPass } from "@/lib/billing/studentPass";
 import {
   ArrowRight,
   BookMarked,
@@ -166,12 +169,20 @@ function AuthenticatedHome({
   fullName,
   canAccessStudio,
   resourceCount,
+  readingPricing,
+  hasActiveReadPass,
+  activeReadLabel,
+  activeReadExpiresAt,
 }: {
   user: { id: string; email?: string };
   profile: { role?: string | null; full_name?: string | null; institution_id?: string | null };
   fullName: string | null;
   canAccessStudio: boolean;
   resourceCount: number;
+  readingPricing: ReadingPassPricing;
+  hasActiveReadPass: boolean;
+  activeReadLabel: string | null;
+  activeReadExpiresAt: string | null;
 }) {
   const firstName = fullName?.trim().split(/\s+/)[0] || "there";
   const roleLabel = profile.role === "admin" ? "Admin workspace" : profile.role === "supervisor" ? "Supervisor workspace" : "Student workspace";
@@ -244,6 +255,16 @@ function AuthenticatedHome({
           ))}
         </section>
 
+        <GlobalReadPassCard
+          singleNoteKes={readingPricing.singleNoteKes}
+          fullNotesKes={readingPricing.fullNotesKes}
+          durationHours={readingPricing.durationHours}
+          hasAccount={Boolean(user.email)}
+          hasActivePass={hasActiveReadPass}
+          activePassLabel={activeReadLabel}
+          expiresAt={activeReadExpiresAt}
+        />
+
         <section className="grid gap-5 lg:grid-cols-[1fr_1.15fr]">
           <ContentCard title="Your Activity" icon={FolderKanban} headerRight={<Link href={canAccessStudio ? "/studio" : "/library"} className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700">View all <ArrowRight className="h-3.5 w-3.5" /></Link>}>
             <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
@@ -312,21 +333,39 @@ export default async function HomePage() {
     resourceCount = count || 0;
     featuredResourcesList = latest || [];
   } catch {}
+  const readingPricing = await getReadingPassPricing();
+
   let userRole: string | null = null;
   let fullName: string | null = null;
   let canAccessStudio = false;
+  let hasActiveReadPass = false;
+  let activeReadLabel: string | null = null;
+  let activeReadExpiresAt: string | null = null;
   if (user) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role, full_name, institution_id")
-      .eq("id", user.id)
-      .single();
+    const [{ data: profile }, prodPass, readPass] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select("role, full_name, institution_id")
+        .eq("id", user.id)
+        .single(),
+      getActiveStudentPass(user.id),
+      getActiveReadingPass(user.id),
+    ]);
     userRole = profile?.role || "student";
     fullName = profile?.full_name || user.email || null;
     canAccessStudio =
       userRole === "admin" ||
       userRole === "supervisor" ||
       Boolean(profile?.institution_id);
+    if (prodPass.active) {
+      hasActiveReadPass = true;
+      activeReadLabel = "Production pass active";
+      activeReadExpiresAt = prodPass.expiresAt;
+    } else if (readPass.active) {
+      hasActiveReadPass = true;
+      activeReadLabel = "24h Notes pass active";
+      activeReadExpiresAt = readPass.expiresAt;
+    }
   }
   const dashboardHref =
     userRole === "admin"
@@ -345,6 +384,10 @@ export default async function HomePage() {
         fullName={fullName}
         canAccessStudio={canAccessStudio}
         resourceCount={resourceCount}
+        readingPricing={readingPricing}
+        hasActiveReadPass={hasActiveReadPass}
+        activeReadLabel={activeReadLabel}
+        activeReadExpiresAt={activeReadExpiresAt}
       />
     );
   }
@@ -466,6 +509,15 @@ export default async function HomePage() {
 
       <main>
         <HeroSection resourceCount={resourceCount} />
+
+        <section className="mx-auto max-w-[1440px] px-4 pt-5 sm:px-6 lg:px-8">
+          <GlobalReadPassCard
+            singleNoteKes={readingPricing.singleNoteKes}
+            fullNotesKes={readingPricing.fullNotesKes}
+            durationHours={readingPricing.durationHours}
+            hasAccount={false}
+          />
+        </section>
 
         {/* Section 3: Symmetrical platform workflow */}
         <section className="landing-workflow-section mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8">

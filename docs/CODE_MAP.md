@@ -38,7 +38,7 @@ Quick directory guide for manual code review and function search.
 | --- | --- |
 | `auth/` | Auth buttons (`GoogleSignInButton.tsx`, etc.) |
 | `business-plan/` | Plan correction chat & business-plan widgets |
-| `cart/` & `payments/` | Shopping cart & M-Pesa/Paystack checkout modals (`CheckoutPaymentModal.tsx`, `ReadPassButtons.tsx`) |
+| `cart/` & `payments/` | Shopping cart & M-Pesa/Paystack checkout modals (`CheckoutPaymentModal.tsx`, `ReadPassButtons.tsx`, `GlobalReadPassCard.tsx`) |
 | `layout/` & `ui/` | Institutional `AppShell`, navigation, stat/cover cards, `NoticeModal.tsx` |
 | `legal/` | Legal page shell (`LegalPageShell`) |
 | `referrals/` | Invite & wallet card (`ReferralInviteCard.tsx`) |

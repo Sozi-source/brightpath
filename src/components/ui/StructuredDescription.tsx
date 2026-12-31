@@ -12,6 +12,7 @@ const KNOWN_LABELS =
   /^(Business|Enterprise|Ownership|Form of Ownership|Location|Target Location|Product or service|Primary Product|Flagship Offering|Sector|Industry Sector|Course|Level|Institution|Candidate|Supervisor)\s*:\s*(.+)$/i;
 
 const PRIVATE_FIELD_LABELS = /^(Location|Target Location|Institution|Candidate|Supervisor)$/i;
+const HIDDEN_DESCRIPTION_LABELS = /^(Includes)$/i;
 const SECTION_HEADER_RE = /^([A-Za-z][A-Za-z0-9\s/&()-]{1,36}):\s*$/;
 const NUMBERED_ITEM_RE = /^(\d{1,2})\.\s+(.+)$/;
 const BULLET_ITEM_RE = /^[-*•]\s+(.+)$/;
@@ -39,6 +40,7 @@ function parseLines(raw: string, hidePrivateFields: boolean): ParsedLine[] {
       line.match(KNOWN_LABELS) || line.match(/^([A-Za-z][A-Za-z0-9\s/&()-]{1,28}):\s+(.+)$/);
     if (kvMatch) {
       const label = kvMatch[1].trim();
+      if (HIDDEN_DESCRIPTION_LABELS.test(label)) continue;
       if (hidePrivateFields && PRIVATE_FIELD_LABELS.test(label)) continue;
       parsed.push({ kind: "kv", label, value: kvMatch[2].trim() });
       continue;
@@ -209,6 +211,61 @@ export function StructuredDescription({
           ? [block.items.slice(0, mid), block.items.slice(mid)]
           : [block.items];
 
+        const listMarkup = (
+          <div
+            className={
+              useTwoColumns
+                ? "grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5"
+                : "space-y-0.5"
+            }
+          >
+            {columns.map((col, cIdx) => (
+              <ul key={cIdx} className="space-y-0.5">
+                {col.map((item, iIdx) => (
+                  <li
+                    key={iIdx}
+                    className="flex items-baseline gap-1.5 text-[11.5px] leading-[1.3] text-slate-800"
+                  >
+                    {item.num ? (
+                      <span className="w-4 shrink-0 font-mono text-[10.5px] font-semibold tabular-nums text-[#092B68]">
+                        {item.num.padStart(2, "0")}
+                      </span>
+                    ) : (
+                      <span
+                        className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#092B68]/60"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="font-medium text-slate-900">{item.text}</span>
+                  </li>
+                ))}
+              </ul>
+            ))}
+          </div>
+        );
+
+        if (block.items.length >= 6) {
+          return (
+            <details
+              key={idx}
+              className="group rounded-lg border border-slate-200/80 bg-slate-50/50 px-3 py-2"
+            >
+              <summary className="flex cursor-pointer list-none items-center justify-between text-[10.5px] font-semibold uppercase tracking-wider text-slate-600 select-none">
+                <span>
+                  {block.title || "Topics covered"} ({block.items.length})
+                </span>
+                <span className="font-mono text-[10px] font-medium text-indigo-700 group-open:hidden">
+                  Show
+                </span>
+                <span className="hidden font-mono text-[10px] font-medium text-slate-500 group-open:inline">
+                  Hide
+                </span>
+              </summary>
+              <div className="mt-2 border-t border-slate-200/70 pt-2">{listMarkup}</div>
+            </details>
+          );
+        }
+
         return (
           <div
             key={idx}
@@ -219,36 +276,7 @@ export function StructuredDescription({
                 {block.title}
               </div>
             )}
-            <div
-              className={
-                useTwoColumns
-                  ? "grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5"
-                  : "space-y-0.5"
-              }
-            >
-              {columns.map((col, cIdx) => (
-                <ul key={cIdx} className="space-y-0.5">
-                  {col.map((item, iIdx) => (
-                    <li
-                      key={iIdx}
-                      className="flex items-baseline gap-1.5 text-[11.5px] leading-[1.3] text-slate-800"
-                    >
-                      {item.num ? (
-                        <span className="w-4 shrink-0 font-mono text-[10.5px] font-semibold tabular-nums text-[#092B68]">
-                          {item.num.padStart(2, "0")}
-                        </span>
-                      ) : (
-                        <span
-                          className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#092B68]/60"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span className="font-medium text-slate-900">{item.text}</span>
-                    </li>
-                  ))}
-                </ul>
-              ))}
-            </div>
+            {listMarkup}
           </div>
         );
       })}
