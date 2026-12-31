@@ -6,9 +6,13 @@ export interface ReaderInlineSpan {
   italic?: boolean;
 }
 
+export type CalloutVariant = "definition" | "tip" | "example" | "activity";
+
 export type ReaderBlock =
   | { kind: "heading"; level: 2 | 3 | 4; text: string }
   | { kind: "paragraph"; spans: ReaderInlineSpan[] }
+  | { kind: "callout"; variant: CalloutVariant; label: string; spans: ReaderInlineSpan[] }
+  | { kind: "answer"; label: string; spans: ReaderInlineSpan[] }
   | { kind: "list"; ordered: boolean; items: ReaderInlineSpan[][] }
   | { kind: "table"; headers: string[]; rows: string[][] }
   | { kind: "image"; src: string; alt: string };
@@ -18,11 +22,15 @@ export interface ReaderSection {
   index: number;
   title: string;
   blocks: ReaderBlock[];
+  readingMinutes?: number;
+  locked?: boolean;
 }
 
 export interface StructuredStudyDocument {
   title: string;
   sections: ReaderSection[];
+  sampleMode?: boolean;
+  totalSections?: number;
 }
 
 function escapeHtml(text: string): string {
@@ -265,6 +273,73 @@ function extractDocxRawBlocks(buffer: Buffer): RawDocBlock[] {
   return rawBlocks;
 }
 
+function trimSpansPrefix(spans: ReaderInlineSpan[], charCount: number): ReaderInlineSpan[] {
+  let remaining = charCount;
+  const out: ReaderInlineSpan[] = [];
+  for (const span of spans) {
+    if (remaining <= 0) {
+      out.push(span);
+      continue;
+    }
+    if (span.text.length <= remaining) {
+      remaining -= span.text.length;
+      continue;
+    }
+    const sliced = span.text.slice(remaining).replace(/^\s+/, "");
+    remaining = 0;
+    if (sliced) {
+      out.push({ ...span, text: sliced });
+    }
+  }
+  return out;
+}
+
+function classifyParagraphBlock(spans: ReaderInlineSpan[]): ReaderBlock {
+  const fullText = spans.map((s) => s.text).join("");
+  const answerMatch = fullText.match(/^\s*(Suggested\s+Answer|Model\s+Answer|Marking\s+Scheme|Answer|Solution)\s*[:\-–]\s*/i);
+  if (answerMatch) {
+    const body = trimSpansPrefix(spans, answerMatch[0].length);
+    if (body.length > 0) {
+      return { kind: "answer", label: answerMatch[1], spans: body };
+    }
+  }
+
+  const calloutRules: { pattern: RegExp; variant: CalloutVariant }[] = [
+    { pattern: /^\s*(Definition|Meaning|Key\s+Term)\s*[:\-–]\s*/i, variant: "definition" },
+    { pattern: /^\s*(Key\s+Point|Exam\s+Tip|Clinical\s+Tip|Study\s+Tip|Important\s+Note|Remember|Note)\s*[:\-–]\s*/i, variant: "tip" },
+    { pattern: /^\s*(Example|Case\s+Example|Worked\s+Example|Illustration)\s*[:\-–]\s*/i, variant: "example" },
+    { pattern: /^\s*(Activity|Learning\s+Activity|Practice\s+Task|Exercise)\s*[:\-–]\s*/i, variant: "activity" },
+  ];
+
+  for (const rule of calloutRules) {
+    const match = fullText.match(rule.pattern);
+    if (match) {
+      const body = trimSpansPrefix(spans, match[0].length);
+      if (body.length > 0) {
+        return { kind: "callout", variant: rule.variant, label: match[1], spans: body };
+      }
+    }
+  }
+
+  return { kind: "paragraph", spans };
+}
+
+function estimateSectionReadingMinutes(blocks: ReaderBlock[]): number {
+  let words = 0;
+  for (const block of blocks) {
+    if (block.kind === "heading") {
+      words += block.text.split(/\s+/).filter(Boolean).length;
+    } else if (block.kind === "paragraph" || block.kind === "callout" || block.kind === "answer") {
+      words += block.spans.map((s) => s.text).join("").split(/\s+/).filter(Boolean).length;
+    } else if (block.kind === "list") {
+      words += block.items.map((r) => r.map((s) => s.text).join("")).join(" ").split(/\s+/).filter(Boolean).length;
+    } else if (block.kind === "table") {
+      words += [...block.headers, ...block.rows.flat()].join(" ").split(/\s+/).filter(Boolean).length;
+    }
+  }
+  return Math.max(1, Math.round(words / 180));
+}
+
 export function parseDocxToStructuredReader(
   buffer: Buffer,
   title: string
@@ -295,7 +370,7 @@ export function parseDocxToStructuredReader(
       }
       return;
     }
-    current.blocks.push({ kind: "paragraph", spans: block.spans });
+    current.blocks.push(classifyParagraphBlock(block.spans));
   };
 
   for (const block of rawBlocks) {
@@ -337,17 +412,76 @@ export function parseDocxToStructuredReader(
       index: 0,
       title: title || "Study Resource",
       blocks: [{ kind: "paragraph", spans: [{ text: "No readable text found in this document." }] }],
+      readingMinutes: 1,
     });
   } else {
     sections.forEach((sec, idx) => {
       sec.index = idx;
       sec.id = `section-${idx}`;
+      sec.readingMinutes = estimateSectionReadingMinutes(sec.blocks);
     });
   }
 
   return {
     title: title || "Study Resource",
     sections,
+    totalSections: sections.length,
+  };
+}
+
+/** Server-side truncated sample for previewing DOCX resources safely before payment. */
+export function parseDocxToSampleReader(
+  buffer: Buffer,
+  title: string,
+  unlockedTopicCount = 2
+): StructuredStudyDocument {
+  const full = parseDocxToStructuredReader(buffer, title);
+  if (full.sections.length === 1) {
+    const only = full.sections[0];
+    const limit = Math.min(8, Math.max(4, Math.ceil(only.blocks.length * 0.3)));
+    const isTruncated = only.blocks.length > limit;
+    return {
+      title: full.title,
+      sampleMode: true,
+      totalSections: 1,
+      sections: [
+        {
+          ...only,
+          blocks: only.blocks.slice(0, limit),
+          locked: false,
+        },
+        ...(isTruncated
+          ? [
+              {
+                id: "section-1",
+                index: 1,
+                title: "Full Notes & Remaining Content",
+                blocks: [],
+                locked: true,
+              },
+            ]
+          : []),
+      ],
+    };
+  }
+
+  const maxUnlocked = Math.min(unlockedTopicCount, Math.max(1, full.sections.length - 1));
+  return {
+    title: full.title,
+    sampleMode: true,
+    totalSections: full.sections.length,
+    sections: full.sections.map((sec, idx) =>
+      idx < maxUnlocked
+        ? { ...sec, locked: false }
+        : {
+            id: sec.id,
+            index: sec.index,
+            title: sec.title,
+            readingMinutes: sec.readingMinutes,
+            blocks: [],
+            locked: true,
+          }
+    ),
   };
 }
 
@@ -377,6 +511,12 @@ export function renderDocxBufferToProtectedHtml(buffer: Buffer, title: string): 
           if (block.kind === "list") {
             const tag = block.ordered ? "ol" : "ul";
             return `<${tag}>${block.items.map((item) => `<li>${renderSpansHtml(item)}</li>`).join("")}</${tag}>`;
+          }
+          if (block.kind === "callout") {
+            return `<p><strong>${escapeHtml(block.label)}:</strong> ${renderSpansHtml(block.spans)}</p>`;
+          }
+          if (block.kind === "answer") {
+            return `<p><strong>${escapeHtml(block.label)}:</strong> ${renderSpansHtml(block.spans)}</p>`;
           }
           if (block.kind === "image") {
             return `<figure class="doc-figure"><img src="${block.src}" alt="${escapeHtml(block.alt)}" loading="lazy" /></figure>`;

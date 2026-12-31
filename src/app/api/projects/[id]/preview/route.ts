@@ -1,7 +1,9 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { createBusinessPlanHtml, type BusinessPlanDocumentDetails } from "@/lib/studio/business-plan/businessPlanHtml";
-import { NextResponse } from "next/server";
+import { parseDocxToSampleReader } from "@/lib/billing/docxReaderHtml";
+import { isPassIncludedMaterial, isReadableMaterialFile } from "@/lib/billing/studentPass";
+import { NextResponse, type NextRequest } from "next/server";
 
 const PREVIEW_VALUES: Record<string, string> = {
   "{{CANDIDATE_NAME}}": "Sample Student",
@@ -246,8 +248,9 @@ const PREVIEW_PROTECTION_HEADERS = {
   "Referrer-Policy": "same-origin",
 };
 
-export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
+export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   // In-app viewing only: reject direct navigation (new tab, address bar, link download).
+  const format = request.nextUrl.searchParams.get("format");
   const isViewerRequest = request.headers.get("x-brightpath-viewer") === "1";
   const fetchDest = request.headers.get("sec-fetch-dest");
   const isIframeRequest = fetchDest === "iframe";
@@ -262,13 +265,37 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     .select("preview_path, file_path, title, material_type, status, trainer_id").eq("id", id).maybeSingle();
   const previewKind = previewKindFor(project?.material_type);
   const isWorkspaceExport = Boolean(previewKind) && Boolean(project?.file_path?.startsWith("workspace-export:"));
-  if (!project || (!project.preview_path && !isWorkspaceExport)) {
+  const isReadableDocxSample =
+    format === "json" &&
+    Boolean(project) &&
+    isPassIncludedMaterial(project?.material_type) &&
+    isReadableMaterialFile(project?.file_path) &&
+    Boolean(project?.file_path?.toLowerCase().endsWith(".docx"));
+
+  if (!project || (!project.preview_path && !isWorkspaceExport && !isReadableDocxSample)) {
     return NextResponse.json({ error: "Preview unavailable." }, { status: 404 });
   }
   if (project.status !== "published") {
     if (!user) return NextResponse.json({ error: "Preview unavailable." }, { status: 404 });
     const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
     if (project.trainer_id !== user.id && profile?.role !== "admin") return NextResponse.json({ error: "Preview unavailable." }, { status: 404 });
+  }
+
+  if (isReadableDocxSample) {
+    if (!isViewerRequest) {
+      return NextResponse.json({ error: "Preview is available inside the app only." }, { status: 403 });
+    }
+    const { data, error } = await createAdminClient().storage.from("project-files").download(project.file_path);
+    if (error || !data) return NextResponse.json({ error: "Preview unavailable." }, { status: 404 });
+    const buffer = Buffer.from(await data.arrayBuffer());
+    const sample = parseDocxToSampleReader(buffer, project.title, 2);
+    return NextResponse.json(sample, {
+      headers: {
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+        "X-Robots-Tag": "noindex, nofollow",
+      },
+    });
   }
 
   // Workspace exports must pass through the redaction renderer even when a stored

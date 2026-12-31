@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Sun, ZoomIn, ZoomOut } from "lucide-react";
 
 interface SecurePdfViewerProps {
   src: string;
@@ -9,11 +10,6 @@ interface SecurePdfViewerProps {
   maxPages?: number;
 }
 
-/**
- * Renders a PDF onto canvases inside the page, so it works on every browser
- * (including mobile, where embedded PDFs show only an "Open" button) and offers
- * no toolbar, download or open-in-new-tab controls.
- */
 async function loadPdfJsWithRetry() {
   try {
     return await import("pdfjs-dist");
@@ -28,6 +24,10 @@ function isChunkLoadFailure(error: unknown): boolean {
   return /failed to load chunk|loading chunk|chunkloaderror/i.test(msg);
 }
 
+/**
+ * Renders a PDF onto canvases inside the page with consistent reader toolbar controls
+ * (page navigation, zoom, warm reading backdrop, fullscreen) and copy/download protection.
+ */
 export function SecurePdfViewer({ src, title, heightClass = "h-[560px]", maxPages = 40 }: SecurePdfViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -35,6 +35,11 @@ export function SecurePdfViewer({ src, title, heightClass = "h-[560px]", maxPage
   const [isChunkError, setIsChunkError] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const [pageLimitNotice, setPageLimitNotice] = useState("");
+  const [totalPages, setTotalPages] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [zoom, setZoom] = useState(1);
+  const [warmBackdrop, setWarmBackdrop] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -54,7 +59,11 @@ export function SecurePdfViewer({ src, title, heightClass = "h-[560px]", maxPage
         });
         if (!response.ok) {
           let reason = "Preview unavailable.";
-          try { reason = (await response.json()).error || reason; } catch { /* keep default */ }
+          try {
+            reason = (await response.json()).error || reason;
+          } catch {
+            /* keep default */
+          }
           throw new Error(reason);
         }
         const data = new Uint8Array(await response.arrayBuffer());
@@ -68,6 +77,8 @@ export function SecurePdfViewer({ src, title, heightClass = "h-[560px]", maxPage
         const width = Math.max(container.clientWidth - 24, 240);
         const ratio = Math.min(window.devicePixelRatio || 1, 2);
         const total = Math.min(pdf.numPages, maxPages);
+        setTotalPages(total);
+        setCurrentPage(1);
         if (pdf.numPages > total) {
           setPageLimitNotice(`Showing the first ${total} of ${pdf.numPages} pages.`);
         } else {
@@ -78,8 +89,9 @@ export function SecurePdfViewer({ src, title, heightClass = "h-[560px]", maxPage
           const page = await pdf.getPage(pageNumber);
           if (cancelled) return;
           const base = page.getViewport({ scale: 1 });
-          const viewport = page.getViewport({ scale: (width / base.width) * ratio });
+          const viewport = page.getViewport({ scale: (width / base.width) * zoom * ratio });
           const canvas = document.createElement("canvas");
+          canvas.dataset.page = String(pageNumber);
           canvas.width = Math.floor(viewport.width);
           canvas.height = Math.floor(viewport.height);
           canvas.style.width = `${Math.floor(viewport.width / ratio)}px`;
@@ -110,42 +122,150 @@ export function SecurePdfViewer({ src, title, heightClass = "h-[560px]", maxPage
     return () => {
       cancelled = true;
     };
-  }, [src, maxPages, retryCount]);
+  }, [src, maxPages, retryCount, zoom]);
+
+  const jumpToPage = (targetPage: number) => {
+    const clamped = Math.max(1, Math.min(totalPages || 1, targetPage));
+    setCurrentPage(clamped);
+    const canvas = containerRef.current?.querySelector(`canvas[data-page="${clamped}"]`) as HTMLElement | null;
+    canvas?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const handleScroll = () => {
+    const container = containerRef.current;
+    if (!container || totalPages <= 1) return;
+    const midY = container.scrollTop + container.clientHeight * 0.35;
+    const canvases = Array.from(container.querySelectorAll("canvas[data-page]")) as HTMLElement[];
+    for (const canvas of canvases) {
+      if (canvas.offsetTop + canvas.offsetHeight >= midY) {
+        const p = Number(canvas.dataset.page || 1);
+        if (p !== currentPage) setCurrentPage(p);
+        break;
+      }
+    }
+  };
 
   return (
-    <div className={`relative ${heightClass} flex w-full flex-col bg-slate-100`} aria-label={title}>
-      {status === "loading" && (
-        <div className="absolute inset-0 flex items-center justify-center text-xs text-slate-500">Loading preview…</div>
-      )}
-      {status === "error" && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 px-5 text-center text-xs text-slate-600">
-          <p className="max-w-xs leading-relaxed">{message}</p>
+    <div
+      className={
+        fullscreen
+          ? "fixed inset-0 z-50 flex flex-col bg-[#f4f7fb]"
+          : `relative ${heightClass} flex w-full flex-col bg-slate-100`
+      }
+      aria-label={title}
+    >
+      {/* Unified Reader Control Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2 sm:px-4">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => {
-              if (isChunkError) {
-                window.location.reload();
-              } else {
-                setRetryCount((prev) => prev + 1);
-              }
-            }}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 shadow-2xs hover:bg-slate-50 cursor-pointer"
+            disabled={currentPage <= 1 || status !== "ready"}
+            onClick={() => jumpToPage(currentPage - 1)}
+            aria-label="Previous page"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
           >
-            {isChunkError ? "Reload Preview" : "Try Again"}
+            <ChevronLeft className="h-3.5 w-3.5" />
+          </button>
+          <span className="px-1 font-mono text-[11px] font-medium text-slate-600 tabular-nums">
+            Page {currentPage} / {totalPages || "—"}
+          </span>
+          <button
+            type="button"
+            disabled={currentPage >= totalPages || status !== "ready"}
+            onClick={() => jumpToPage(currentPage + 1)}
+            aria-label="Next page"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          >
+            <ChevronRight className="h-3.5 w-3.5" />
           </button>
         </div>
-      )}
+
+        <div className="flex items-center gap-1.5">
+          <div className="inline-flex h-7 items-center rounded-md border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-medium">
+            <button
+              type="button"
+              disabled={zoom <= 0.85}
+              onClick={() => setZoom((z) => Math.max(0.85, Number((z - 0.15).toFixed(2))))}
+              aria-label="Zoom out"
+              className="rounded px-1.5 py-0.5 text-slate-600 hover:bg-white disabled:opacity-40 cursor-pointer"
+            >
+              <ZoomOut className="h-3 w-3" />
+            </button>
+            <span className="px-1.5 font-mono text-[10.5px] text-slate-700 tabular-nums">
+              {Math.round(zoom * 100)}%
+            </span>
+            <button
+              type="button"
+              disabled={zoom >= 1.6}
+              onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.15).toFixed(2))))}
+              aria-label="Zoom in"
+              className="rounded px-1.5 py-0.5 text-slate-600 hover:bg-white disabled:opacity-40 cursor-pointer"
+            >
+              <ZoomIn className="h-3 w-3" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setWarmBackdrop((v) => !v)}
+            title={warmBackdrop ? "Slate backdrop" : "Warm paper backdrop"}
+            className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            <Sun className="h-3 w-3 text-amber-600" />
+            <span className="hidden sm:inline">{warmBackdrop ? "Slate" : "Warm"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFullscreen((f) => !f)}
+            aria-label={fullscreen ? "Exit fullscreen" : "Expand PDF reader"}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+          </button>
+        </div>
+      </div>
+
       {pageLimitNotice && (
-        <div className="shrink-0 border-b border-amber-200 bg-amber-50 px-3 py-2 text-center text-[11px] font-medium text-amber-800">
+        <div className="shrink-0 border-b border-amber-200 bg-amber-50 px-3 py-1.5 text-center text-[11px] font-medium text-amber-800">
           {pageLimitNotice}
         </div>
       )}
-      <div
-        ref={containerRef}
-        onContextMenu={(event) => event.preventDefault()}
-        onDragStart={(event) => event.preventDefault()}
-        className="min-h-0 flex-1 select-none overflow-y-auto p-3 print:hidden"
-      />
+
+      <div className="relative min-h-0 flex-1">
+        {status === "loading" && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-100/80 text-xs text-slate-500">
+            Loading document…
+          </div>
+        )}
+        {status === "error" && (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 bg-slate-100 px-5 text-center text-xs text-slate-600">
+            <p className="max-w-xs leading-relaxed">{message}</p>
+            <button
+              type="button"
+              onClick={() => {
+                if (isChunkError) {
+                  window.location.reload();
+                } else {
+                  setRetryCount((prev) => prev + 1);
+                }
+              }}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 shadow-2xs hover:bg-slate-50 cursor-pointer"
+            >
+              {isChunkError ? "Reload Viewer" : "Try Again"}
+            </button>
+          </div>
+        )}
+        <div
+          ref={containerRef}
+          onScroll={handleScroll}
+          onContextMenu={(event) => event.preventDefault()}
+          onDragStart={(event) => event.preventDefault()}
+          className={`h-full select-none overflow-auto p-3 transition-colors print:hidden ${
+            warmBackdrop ? "bg-[#f2ecdf]" : "bg-slate-100"
+          }`}
+        />
+      </div>
     </div>
   );
 }
