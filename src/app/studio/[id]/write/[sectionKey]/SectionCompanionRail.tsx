@@ -179,11 +179,11 @@ export function SectionCompanionRail({
                   <textarea
                     rows={3}
                     value={currentQuickAnswer}
+                    aria-label={currentQuestion}
                     onChange={(e) =>
                       setQuickAnswers((prev) => ({ ...prev, [safeIdx]: e.target.value }))
                     }
-                    placeholder="Jot your answer here, then add it to your draft..."
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50/50 p-2.5 text-xs font-normal leading-relaxed text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none"
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50/50 p-2.5 text-xs font-normal leading-relaxed text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none"
                   />
                   <div className="flex items-center justify-between gap-2">
                     <button
