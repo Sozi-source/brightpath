@@ -18,7 +18,6 @@ import {
   Menu,
   X,
   LogOut,
-  ChevronRight,
   ShoppingBag,
   ShoppingCart,
   Users,
@@ -284,14 +283,9 @@ export function AppShell({
 
           {user ? (
             <div className="flex items-center gap-2.5">
-              <div className="hidden sm:flex flex-col text-right">
-                <span className="text-xs font-semibold text-slate-900 leading-tight">
-                  {displayName}
-                </span>
-                <span className="text-[10px] font-mono text-slate-500">
-                  {!isRoleSupervisor && profile?.admission_number ? `Adm: ${profile.admission_number}` : roleBadgeLabel}
-                </span>
-              </div>
+              <span className="hidden sm:inline-block text-xs font-semibold text-slate-900">
+                {displayName}
+              </span>
 
               <div
                 className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg bg-[#092B68] text-[11px] sm:text-xs font-semibold text-white shadow-xs"

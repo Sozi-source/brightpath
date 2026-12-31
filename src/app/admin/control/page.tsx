@@ -18,6 +18,7 @@ import { WORKSPACE_EXPORT_FEE_KES, getPlatformPricingSettings } from "@/lib/bill
 import { getProductionPassPlans } from "@/lib/billing/productionPassPlans";
 import { getReadingPassPricing } from "@/lib/billing/readingPasses";
 import { updateClassStudioCode, updatePlatformAccessSettings } from "../actions";
+import { AdminBulkCreditForm } from "@/components/admin/AdminCreditForms";
 
 export default async function AdminControlPage() {
   await connection();
@@ -25,15 +26,17 @@ export default async function AdminControlPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?portal=faculty&redirect=/admin/control");
 
-  const [{ data: profile }, { data: settings }, pricingSettings, readingPricing, { data: institution }] = await Promise.all([
+  const [{ data: profile }, { data: settings }, pricingSettings, readingPricing, { data: institutionsList }] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).single(),
     supabase.from("platform_settings").select("commission_percent, production_export_kes").eq("id", 1).maybeSingle(),
     getPlatformPricingSettings(),
     getReadingPassPricing(),
-    supabase.from("institutions").select("code").order("created_at", { ascending: true }).limit(1).maybeSingle(),
+    supabase.from("institutions").select("id, name, code").order("created_at", { ascending: true }),
   ]);
 
   if (profile?.role !== "admin") redirect("/studio");
+
+  const institution = institutionsList?.[0] || null;
 
   const passPlans = getProductionPassPlans(pricingSettings);
   const pass7d = passPlans.find((p) => p.days === 7)?.amountKes ?? 299;
@@ -104,6 +107,10 @@ export default async function AdminControlPage() {
             </form>
           </ContentCard>
         </div>
+
+        <ContentCard title="Student credit grants" icon={Coins} compact>
+          <AdminBulkCreditForm institutions={institutionsList || []} />
+        </ContentCard>
 
         <ContentCard title="Permissions & operations" icon={Settings} compact>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

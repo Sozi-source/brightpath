@@ -22,7 +22,7 @@ Quick directory guide for manual code review and function search.
 
 | Folder | Purpose & Modules |
 | --- | --- |
-| `src/lib/billing/` | Payments, passes & referrals (`paystack.ts`, `mpesaTill.ts`, `productionPassPlans.ts`, `studentPass.ts`, `readingPasses.ts`, `referrals.ts`) |
+| `src/lib/billing/` | Payments, passes & referrals (`paystack.ts`, `mpesaTill.ts`, `productionPassPlans.ts`, `studentPass.ts`, `readingPasses.ts`, `referrals.ts`, `adminCredits.ts`) |
 | `src/lib/supabase/` | Supabase clients (`admin.ts`, `client.ts`, `server.ts`) |
 | `src/lib/studio/business-plan/` | KNEC business plan engine (`businessPlanTypes.ts`, `businessPlanProfiles.ts`, `businessPlanMath.ts`, `businessPlanBuilder.ts`, `businessPlanGeneration.ts`, `businessPlanPreliminaries.ts`, `businessPlanDiagrams.ts`, `businessPlanGlossary.ts`, `businessPlanHtml.ts`, `businessPlanDocx.ts`, `businessPlanBrand.ts`) |
 | `src/lib/studio/research/` | Research builder & source retrieval (`researchTypes.ts`, `researchData.ts`, `researchDataSnapshot.json`, `researchTopics.ts`, `secondaryTopics.ts`, `researchBuilder.ts`, `researchReferences.ts`, `researchSimilarity.ts`, `researchLibraryRetrieval.ts`, `researchSources.ts`, `researchPdfClient.ts`) |
@@ -46,4 +46,4 @@ Quick directory guide for manual code review and function search.
 | `research/` | Research workbench (`ResearchDesk.tsx`) |
 | `studio/` | `StudioWalkthrough`, `UpgradeAccessModal`, grammar/editor widgets |
 | `support/` | Multi-channel support modal (`ContactSupportDialog.tsx`) |
-| `admin/` | Admin management dialogs & tools |
+| `admin/` | Admin management dialogs & credit forms (`AdminCreditForms.tsx`) |

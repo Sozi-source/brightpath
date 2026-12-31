@@ -11,6 +11,7 @@ import type { ContentStatus } from "@/types/database";
 import { BUSINESS_PLAN_PRESETS, resolveBusinessPlanModel, type BusinessPlanSpecs } from "@/lib/studio/business-plan/businessPlanTypes";
 import { getWorkspaceSections, getSectionStarterContent } from "@/lib/studio/templates";
 import { unlockWorkspaceExport } from "@/lib/billing/paystack";
+import { grantCreditsBulk, grantCreditsToStudent } from "@/lib/billing/adminCredits";
 import { normalizeMpesaReceiptCode, parseTillReceiptFromReference } from "@/lib/billing/mpesaTill";
 
 async function verifyAdmin() {
@@ -102,6 +103,76 @@ export async function updatePlatformAccessSettings(formData: FormData) {
   revalidatePath("/studio");
   revalidatePath("/projects");
   revalidatePath("/projects/[id]", "page");
+}
+
+export type AdminCreditActionState = {
+  status: "idle" | "done" | "error";
+  message?: string;
+};
+
+export async function grantStudentCreditsAction(
+  _prevState: AdminCreditActionState,
+  formData: FormData
+): Promise<AdminCreditActionState> {
+  await verifyAdmin();
+  const userId = formData.get("userId")?.toString() || "";
+  const walletDeltaKes = Number(formData.get("walletDeltaKes") || 0);
+  const polishDelta = Number(formData.get("polishDelta") || 0);
+  const reason = formData.get("reason")?.toString() || "";
+
+  const res = await grantCreditsToStudent({
+    userId,
+    walletDeltaKes: Number.isFinite(walletDeltaKes) ? walletDeltaKes : 0,
+    polishDelta: Number.isFinite(polishDelta) ? polishDelta : 0,
+    reason,
+  });
+
+  if (!res.success) {
+    return { status: "error", message: res.error || "Failed to update credits." };
+  }
+
+  revalidatePath(`/admin/users/${userId}`);
+  revalidatePath("/admin/users");
+  revalidatePath("/studio");
+  revalidatePath("/learn");
+  return {
+    status: "done",
+    message: `Updated: KES ${res.walletCreditsKes.toLocaleString()} · ${res.bonusPolishCredits} Polishes`,
+  };
+}
+
+export async function grantBulkStudentCreditsAction(
+  _prevState: AdminCreditActionState,
+  formData: FormData
+): Promise<AdminCreditActionState> {
+  await verifyAdmin();
+  const rawScope = formData.get("targetScope")?.toString();
+  const scope = rawScope === "institution" ? "institution" : "all_existing";
+  const institutionId = formData.get("institutionId")?.toString() || null;
+  const walletKes = Number(formData.get("walletKes") || 0);
+  const polishCredits = Number(formData.get("polishCredits") || 0);
+  const reason = formData.get("reason")?.toString() || "";
+
+  const res = await grantCreditsBulk({
+    scope,
+    institutionId,
+    walletKes: Number.isFinite(walletKes) ? walletKes : 0,
+    polishCredits: Number.isFinite(polishCredits) ? polishCredits : 0,
+    reason,
+  });
+
+  if (!res.success) {
+    return { status: "error", message: res.error || "Bulk grant failed." };
+  }
+
+  revalidatePath("/admin/control");
+  revalidatePath("/admin/users");
+  revalidatePath("/studio");
+  revalidatePath("/learn");
+  return {
+    status: "done",
+    message: `Applied to ${res.affectedCount} active ${res.affectedCount === 1 ? "student" : "students"}.`,
+  };
 }
 
 export async function approveTrainer(formData: FormData) {

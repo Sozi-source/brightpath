@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import type { UserProfile, Order } from "@/types/database";
 import { AdminUserPasswordPanel } from "@/components/admin/AdminUserPasswordPanel";
+import { AdminStudentCreditForm } from "@/components/admin/AdminCreditForms";
 import { formatBriefTitle } from "@/lib/marketplace";
 import {
   updateUserRole,
@@ -359,6 +360,18 @@ export default async function AdminUserDetailPage({
                 </form>
               )}
             </div>
+          </ContentCard>
+
+          <ContentCard
+            title="Credits & Polishes"
+            icon={Coins}
+            compact
+          >
+            <AdminStudentCreditForm
+              userId={target.id}
+              currentWalletKes={Number(target.wallet_credits_kes || 0)}
+              currentBonusPolishes={Number(target.bonus_polish_credits || 0)}
+            />
           </ContentCard>
 
           <ContentCard
