@@ -15,6 +15,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import type { PublicTillConfig } from "@/lib/billing/mpesaTill";
+import type { ReadPassPlanId } from "@/lib/billing/readPassPlans";
 import { useCart } from "@/components/cart/CartProvider";
 import { formatBriefTitle } from "@/lib/marketplace";
 
@@ -30,6 +31,7 @@ export interface CheckoutPaymentModalProps {
   workspaceAccess?: "production_pass";
   workspacePassDays?: number;
   readScope?: "single" | "all_notes";
+  readPlanId?: ReadPassPlanId;
   hasAccount?: boolean;
   onPaystackSuccess?: (reference?: string) => void;
 }
@@ -97,7 +99,7 @@ function GuestEmailField({
 export function CheckoutPaymentModal(props: CheckoutPaymentModalProps) {
   if (!props.isOpen || typeof document === "undefined") return null;
   return createPortal(
-    <CheckoutPaymentModalBody key={`${props.readScope || ""}-${props.projectId || props.workspaceId || "cart"}`} {...props} />,
+    <CheckoutPaymentModalBody key={`${props.readScope || ""}-${props.readPlanId || ""}-${props.projectId || props.workspaceId || "cart"}`} {...props} />,
     document.body,
   );
 }
@@ -112,6 +114,7 @@ function CheckoutPaymentModalBody({
   workspaceAccess,
   workspacePassDays,
   readScope,
+  readPlanId,
   hasAccount: hasAccountProp,
   onPaystackSuccess,
 }: CheckoutPaymentModalProps) {
@@ -303,7 +306,7 @@ function CheckoutPaymentModalBody({
       const targetPayload = workspaceId
         ? { workspaceId, applyWallet, ...(workspaceAccess ? { workspaceAccess, workspacePassDays } : {}) }
         : readScope
-        ? { readScope, projectId, applyWallet }
+        ? { readScope, readPlanId, projectId, applyWallet }
         : projectIds && projectIds.length > 0
         ? { projectIds, applyWallet }
         : { projectId, applyWallet };
@@ -354,7 +357,7 @@ function CheckoutPaymentModalBody({
       const targetPayload = workspaceId
         ? { workspaceId, applyWallet, ...(workspaceAccess ? { workspaceAccess, workspacePassDays } : {}) }
         : readScope
-        ? { readScope, projectId, applyWallet }
+        ? { readScope, readPlanId, projectId, applyWallet }
         : projectIds?.length
         ? { projectIds, applyWallet }
         : { projectId, applyWallet };

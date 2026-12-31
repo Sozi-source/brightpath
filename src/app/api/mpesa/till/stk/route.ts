@@ -19,6 +19,7 @@ import {
   grantReadingPassWithCredits,
   type ReadPassScope,
 } from "@/lib/billing/readingPasses";
+import { resolveReadPassPlan, type ReadPassPlanId } from "@/lib/billing/readPassPlans";
 import { isPassIncludedMaterial, isReadableMaterialFile } from "@/lib/billing/studentPass";
 import {
   buildDarajaCallbackUrl,
@@ -29,13 +30,14 @@ import {
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
-  const { projectId, projectIds, workspaceId, workspaceAccess, workspacePassDays, readScope, phone: rawPhone, email: rawEmail, applyWallet = true } = body as {
+  const { projectId, projectIds, workspaceId, workspaceAccess, workspacePassDays, readScope, readPlanId, phone: rawPhone, email: rawEmail, applyWallet = true } = body as {
     projectId?: string;
     projectIds?: string[];
     workspaceId?: string;
     workspaceAccess?: "production_pass";
     workspacePassDays?: number;
     readScope?: ReadPassScope;
+    readPlanId?: ReadPassPlanId;
     phone?: string;
     email?: string;
     applyWallet?: boolean;
@@ -108,7 +110,8 @@ export async function POST(request: NextRequest) {
     }
 
     const pricing = await getReadingPassPricing();
-    const grossReadKes = readScope === "single" ? pricing.singleNoteKes : pricing.fullNotesKes;
+    const selectedPlan = resolveReadPassPlan({ readScope, readPlanId, pricing });
+    const grossReadKes = selectedPlan.amountKes;
     const discount = await getCheckoutDiscountPreview({
       userId: user.id,
       grossAmountKes: grossReadKes,
@@ -121,7 +124,7 @@ export async function POST(request: NextRequest) {
         studentId: user.id,
         scope: readScope,
         projectId: projectId || null,
-        durationHours: pricing.durationHours,
+        durationHours: selectedPlan.durationHours,
         walletUsedKes: discount.walletCreditAppliedKes,
       });
       if (!granted.success) {
@@ -135,7 +138,7 @@ export async function POST(request: NextRequest) {
         phone254,
         amountKes: netReadKes,
         accountReference: readScope === "all_notes" ? "READ_ALL" : `READ_${(projectId || "").replace(/-/g, "").slice(0, 8)}`,
-        description: readScope === "all_notes" ? `All Notes ${pricing.durationHours}h` : `Read Pass ${pricing.durationHours}h`,
+        description: readScope === "all_notes" ? `All Notes ${selectedPlan.durationLabel}` : `Read Pass ${selectedPlan.durationLabel}`,
         callbackUrl,
       });
 
@@ -146,7 +149,7 @@ export async function POST(request: NextRequest) {
         project_id: readScope === "single" ? projectId : null,
         amount_kes: netReadKes,
         wallet_applied_kes: discount.walletCreditAppliedKes,
-        duration_hours: pricing.durationHours,
+        duration_hours: selectedPlan.durationHours,
         payment_method: "mpesa_stk",
         payment_reference: paymentRef,
         status: "pending",

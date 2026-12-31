@@ -360,12 +360,27 @@ class BrightPathHandbook:
     def _build_cover(self) -> None:
         # Always retain BrightPath brand Navy & Kenyan Gold styling on the cover page
         add_accent_stripe(self.doc, height_pt=6, width_mm=170.0)
-        self.add_spacer(140)
+        self.add_spacer(44)
+
+        logo_png = Path(__file__).resolve().parent.parent / "public" / "logo" / "brightpath-icon-192.png"
+        if logo_png.exists():
+            p_logo = self.doc.add_paragraph()
+            p_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p_logo.paragraph_format.space_before = Pt(0)
+            p_logo.paragraph_format.space_after = Pt(6)
+            p_logo.add_run().add_picture(str(logo_png), width=Mm(13.0))
+
+        p_brand = self.doc.add_paragraph()
+        p_brand.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_brand.paragraph_format.space_before = Pt(0)
+        p_brand.paragraph_format.space_after = Pt(46)
+        r_brand = p_brand.add_run("BRIGHTPATH LEARNING PORTAL  ·  KENYA TVET")
+        _set_run_font(r_brand, size=8.5, bold=True, color=GOLD_TEXT)
 
         p2 = self.doc.add_paragraph()
         p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p2.paragraph_format.space_before = Pt(0)
-        p2.paragraph_format.space_after = Pt(64)
+        p2.paragraph_format.space_after = Pt(44)
         r2 = p2.add_run("Diploma in Nutrition and Dietetics")
         _set_run_font(r2, size=11.0, bold=True, color=NAVY)
 
@@ -846,12 +861,36 @@ class BrightPathHandbook:
                 right=(BORDER_LIGHT_HEX, 4, "single"),
             )
 
+        display_title = (
+            "Learning Objectives"
+            if ("competence" in title.lower() and "objective" in title.lower())
+            or re.match(r"^(?:specific\s+)?learning\s+objectives?$", title.strip(), re.I)
+            else title
+        )
+        normalized_lines: list[str] = []
+        for raw_line in lines:
+            text_line = polish_student_text(raw_line)
+            if not text_line:
+                continue
+            if display_title == "Learning Objectives":
+                if re.match(r"^competence\s*:", text_line, re.I):
+                    normalized_lines.append(re.sub(r"^competence\s*:\s*", "", text_line, flags=re.I).strip())
+                    continue
+                if "• " in text_line and not text_line.startswith("• "):
+                    head, tail = text_line.split("•", 1)
+                    if head.strip():
+                        normalized_lines.append(head.strip())
+                    for part in tail.split("•"):
+                        if part.strip():
+                            normalized_lines.append(f"• {part.strip()}")
+                    continue
+            normalized_lines.append(text_line)
+
         p0 = c.paragraphs[0]
         p0.paragraph_format.space_before = Pt(0)
         p0.paragraph_format.space_after = Pt(3.5)
-        _set_run_font(p0.add_run(title.upper()), size=9.0, bold=True, color=title_col)
-        for line in lines:
-            line = polish_student_text(line)
+        _set_run_font(p0.add_run(display_title.upper()), size=9.0, bold=True, color=title_col)
+        for line in normalized_lines:
             p = c.add_paragraph()
             p.paragraph_format.space_before = Pt(0)
             p.paragraph_format.space_after = Pt(2.4)

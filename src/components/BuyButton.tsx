@@ -101,11 +101,11 @@ export function BuyButton({
             <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
             {responsiveLabel ? (
               isOwner ? (
-                <span className="hidden @[205px]:inline">Owned</span>
+                <span>Owned</span>
               ) : (
                 <>
-                  <span className="hidden @[205px]:inline @[255px]:hidden">Buy</span>
-                  <span className="hidden @[255px]:inline">Buy now</span>
+                  <span className="@[235px]:hidden">Buy</span>
+                  <span className="hidden @[235px]:inline">Buy now</span>
                 </>
               )
             ) : (

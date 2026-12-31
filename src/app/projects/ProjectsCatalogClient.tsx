@@ -235,136 +235,132 @@ export function ProjectsCatalogClient({
   const pageNumber = Math.min(pageCount, Math.max(1, page));
   const pageProjects = visibleProjects.slice((pageNumber - 1) * PAGE_SIZE, pageNumber * PAGE_SIZE);
   const showShelves = !normalizedQuery && !selectedType && !selectedCategory;
-  const hasActiveFilterChips = Boolean(normalizedQuery || selectedType || selectedCategory || sort !== "newest");
+  const hasActiveFilterChips = Boolean(normalizedQuery || selectedCategory || sort !== "newest");
   const filterCategories = browseCategories.filter((cat) => cat.label === "All materials" || cat.count > 0);
 
   return (
     <section className="min-w-0 w-full">
       {/* Compact Top Row: Interlocking Breadcrumb + Resource Count */}
-      <div className="mb-1.5 sm:mb-2 flex items-center justify-between gap-2">
+      <div className="mb-1.5 flex items-center justify-between gap-2">
         <nav
           aria-label="Breadcrumb"
-          className="flex w-fit items-center gap-0.5 rounded-lg border border-slate-200 bg-[#e8f1f8] p-0.5 sm:p-1 text-[10.5px] sm:text-[11px] font-semibold text-slate-700"
+          className="flex w-fit items-center gap-0.5 rounded-lg border border-slate-200 bg-[#e8f1f8] p-0.5 text-[10.5px] sm:text-[11px] font-semibold text-slate-700"
         >
-          <Link href="/" className="rounded-md bg-white px-2 py-0.5 sm:px-2.5 sm:py-1 text-indigo-700 shadow-xs hover:text-indigo-800">
+          <Link href="/" className="rounded-md bg-white px-2 py-0.5 text-indigo-700 shadow-xs hover:text-indigo-800">
             Home
           </Link>
           <ChevronRight className="h-3 w-3 text-slate-400" aria-hidden="true" />
-          <span className="rounded-md px-2 py-0.5 sm:px-2.5 sm:py-1 text-slate-900">Resource Store</span>
+          <span className="rounded-md px-2 py-0.5 text-slate-900">Resource Store</span>
         </nav>
 
-        <span className="shrink-0 rounded-md border border-slate-200 bg-white px-2 py-0.5 sm:px-2.5 sm:py-1 font-mono text-[11px] font-medium text-slate-700 tabular-nums">
-          {resultCount} <span className="hidden sm:inline">{resultCount === 1 ? "resource" : "resources"}</span>
-          <span className="sm:hidden">{resultCount === 1 ? "item" : "items"}</span>
-        </span>
-      </div>
-
-      {/* Compact Heading Row */}
-      <div className="mb-2.5 sm:mb-3.5 flex items-baseline justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-lg sm:text-2xl font-semibold tracking-tight text-slate-900">
-            Resource Store
-          </h1>
-          <p className="hidden sm:block mt-0.5 text-xs sm:text-sm text-slate-600">
-            Verified learning resources and project tools.
-          </p>
-        </div>
-        {isPublisher && (
-          <Link
-            href="/admin"
-            className="sm:hidden inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-800 hover:bg-slate-50"
-          >
-            <Layers className="h-3.5 w-3.5 text-[#092B68]" />
-            Admin
-          </Link>
-        )}
-      </div>
-
-      {/* Single-Row Enterprise Search + Filter/Sort Bar */}
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          applyFilters({ q: queryInput, page: 1 });
-        }}
-        className="mb-2.5 sm:mb-3 flex items-center gap-2"
-      >
-        <label htmlFor="marketplace-search" className="sr-only">
-          Search learning materials
-        </label>
-        <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-          <input
-            id="marketplace-search"
-            name="q"
-            type="search"
-            value={queryInput}
-            onChange={(event) => applyFilters({ q: event.target.value, page: 1 })}
-            placeholder="Search materials..."
-            className="h-10 w-full rounded-lg border border-slate-200/90 bg-white pl-9 pr-8 text-[13px] sm:text-sm text-slate-900 shadow-xs placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15 [&::-webkit-search-cancel-button]:hidden"
-          />
-          {queryInput && (
-            <button
-              type="button"
-              onClick={() => applyFilters({ q: "", page: 1 })}
-              aria-label="Clear search"
-              className="absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-slate-700 tabular-nums">
+            {resultCount} <span className="hidden sm:inline">{resultCount === 1 ? "resource" : "resources"}</span>
+            <span className="sm:hidden">{resultCount === 1 ? "item" : "items"}</span>
+          </span>
+          {isPublisher && (
+            <Link
+              href="/admin"
+              className="sm:hidden inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-800 hover:bg-slate-50"
             >
-              <X className="h-3.5 w-3.5" />
-            </button>
+              <Layers className="h-3 w-3 text-[#092B68]" />
+              Admin
+            </Link>
           )}
         </div>
+      </div>
 
-        {/* Mobile Compact Filter & Sort Drawer Trigger */}
-        <button
-          type="button"
-          onClick={() => filterDialogRef.current?.showModal()}
-          aria-label="Open filters and sort options"
-          className={`relative inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold shadow-xs transition-colors sm:hidden ${
-            activeFilterCount > 0
-              ? "border-indigo-300 bg-indigo-50 text-indigo-700"
-              : "border-slate-200/90 bg-white text-slate-800 hover:bg-slate-50"
-          }`}
+      {/* Unified Compact Header + Search + Filter/Sort Bar */}
+      <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <h1 className="text-base sm:text-xl font-semibold tracking-tight text-slate-900 shrink-0">
+          Resource Store
+        </h1>
+
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            applyFilters({ q: queryInput, page: 1 });
+          }}
+          className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-xl sm:justify-end"
         >
-          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Filter</span>
-          {activeFilterCount > 0 && (
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-indigo-600 px-1 font-mono text-[10px] font-semibold text-white tabular-nums">
-              {activeFilterCount}
-            </span>
-          )}
-        </button>
+          <label htmlFor="marketplace-search" className="sr-only">
+            Search learning materials
+          </label>
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+            <input
+              id="marketplace-search"
+              name="q"
+              type="search"
+              value={queryInput}
+              onChange={(event) => applyFilters({ q: event.target.value, page: 1 })}
+              placeholder="Search materials..."
+              className="h-9 w-full rounded-lg border border-slate-200/90 bg-white pl-8 pr-8 text-[13px] text-slate-900 shadow-xs placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15 [&::-webkit-search-cancel-button]:hidden"
+            />
+            {queryInput && (
+              <button
+                type="button"
+                onClick={() => applyFilters({ q: "", page: 1 })}
+                aria-label="Clear search"
+                className="absolute right-1 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
 
-        {/* Desktop Inline Sort Select */}
-        <label htmlFor="marketplace-sort" className="sr-only">
-          Sort materials
-        </label>
-        <select
-          id="marketplace-sort"
-          name="sort"
-          value={sort}
-          onChange={(event) => applyFilters({ sort: event.target.value, page: 1 })}
-          className="hidden h-10 shrink-0 rounded-lg border border-slate-200/90 bg-white px-3 text-xs font-medium text-slate-800 shadow-xs focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15 sm:block sm:w-44"
-        >
-          {SORT_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-
-        {isPublisher && (
-          <Link
-            href="/admin"
-            className="hidden h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-200/90 bg-white px-3.5 text-xs font-semibold text-slate-800 shadow-xs hover:bg-slate-50 whitespace-nowrap sm:inline-flex"
+          {/* Mobile Compact Filter & Sort Drawer Trigger */}
+          <button
+            type="button"
+            onClick={() => filterDialogRef.current?.showModal()}
+            aria-label="Open filters and sort options"
+            className={`relative inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold shadow-xs transition-colors sm:hidden ${
+              activeFilterCount > 0
+                ? "border-indigo-300 bg-indigo-50 text-indigo-700"
+                : "border-slate-200/90 bg-white text-slate-800 hover:bg-slate-50"
+            }`}
           >
-            <Layers className="h-4 w-4 text-[#092B68]" />
-            Admin
-          </Link>
-        )}
-      </form>
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Filter</span>
+            {activeFilterCount > 0 && (
+              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-indigo-600 px-1 font-mono text-[10px] font-semibold text-white tabular-nums">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+
+          {/* Desktop Inline Sort Select */}
+          <label htmlFor="marketplace-sort" className="sr-only">
+            Sort materials
+          </label>
+          <select
+            id="marketplace-sort"
+            name="sort"
+            value={sort}
+            onChange={(event) => applyFilters({ sort: event.target.value, page: 1 })}
+            className="hidden h-9 shrink-0 rounded-lg border border-slate-200/90 bg-white px-2.5 text-xs font-medium text-slate-800 shadow-xs focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15 sm:block sm:w-40"
+          >
+            {SORT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+
+          {isPublisher && (
+            <Link
+              href="/admin"
+              className="hidden h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-200/90 bg-white px-3 text-xs font-semibold text-slate-800 shadow-xs hover:bg-slate-50 whitespace-nowrap sm:inline-flex"
+            >
+              <Layers className="h-3.5 w-3.5 text-[#092B68]" />
+              Admin
+            </Link>
+          )}
+        </form>
+      </div>
 
       {/* Crisp Scrollbar-Free Category Chip Rail (wraps on tablet/desktop, peeks + optional chevrons on mobile) */}
-      <div className="relative mb-4 sm:mb-6">
+      <div className="relative mb-2.5 sm:mb-4">
         {canScrollLeft && (
           <button
             type="button"
@@ -442,16 +438,6 @@ export function ProjectsCatalogClient({
               <X className="h-3 w-3 shrink-0" />
             </button>
           )}
-          {selectedType && (
-            <button
-              type="button"
-              onClick={() => applyFilters({ type: "", page: 1 })}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 font-medium text-indigo-800 hover:bg-indigo-100"
-            >
-              <span>{selectedTypeLabel}</span>
-              <X className="h-3 w-3 shrink-0" />
-            </button>
-          )}
           {selectedCategory && (
             <button
               type="button"
@@ -484,7 +470,7 @@ export function ProjectsCatalogClient({
 
       {showShelves ? (
         visibleProjects.length ? (
-          <div className="space-y-6 sm:space-y-10">
+          <div className="space-y-5 sm:space-y-8">
             {browseCategories
               .filter((category) => category.value)
               .map((category) => ({
@@ -498,9 +484,9 @@ export function ProjectsCatalogClient({
                 const colorOffset = shelfIdx * 4;
                 return (
                   <section key={category.value} aria-labelledby={`shelf-${category.value}`} className="min-w-0 w-full">
-                    <div className="mb-2.5 sm:mb-3.5 flex items-baseline justify-between gap-2 border-b border-slate-200/80 pb-2">
+                    <div className="mb-2 sm:mb-3 flex items-baseline justify-between gap-2 border-b border-slate-200/80 pb-1.5">
                       <div className="flex min-w-0 items-baseline gap-2">
-                        <h2 id={`shelf-${category.value}`} className="truncate text-[15px] sm:text-base font-semibold tracking-tight text-slate-900">
+                        <h2 id={`shelf-${category.value}`} className="truncate text-[14px] sm:text-base font-semibold tracking-tight text-slate-900">
                           {category.label}
                         </h2>
                         <span className="shrink-0 font-mono text-[11px] text-slate-500 tabular-nums">
@@ -515,7 +501,7 @@ export function ProjectsCatalogClient({
                         See all <span aria-hidden="true">→</span>
                       </button>
                     </div>
-                    <div className="grid w-full min-w-0 grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+                    <div className="grid w-full min-w-0 grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
                       {shelfProjects.map((project, index) => (
                         <MarketplaceProjectCard
                           key={project.id}
@@ -542,9 +528,9 @@ export function ProjectsCatalogClient({
         )
       ) : (
         <>
-          <div className="mb-2.5 sm:mb-3.5 flex items-baseline justify-between gap-2 border-b border-slate-200/80 pb-2">
+          <div className="mb-2 sm:mb-3 flex items-baseline justify-between gap-2 border-b border-slate-200/80 pb-1.5">
             <div className="flex min-w-0 items-baseline gap-2">
-              <h2 className="truncate text-[15px] sm:text-base font-semibold tracking-tight text-slate-900">
+              <h2 className="truncate text-[14px] sm:text-base font-semibold tracking-tight text-slate-900">
                 {selectedType ? selectedTypeLabel : selectedCategory || "Results"}
               </h2>
               <span className="shrink-0 font-mono text-[11px] text-slate-500 tabular-nums">
@@ -560,7 +546,7 @@ export function ProjectsCatalogClient({
             </button>
           </div>
           {visibleProjects.length ? (
-            <div className="grid w-full min-w-0 grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid w-full min-w-0 grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
               {pageProjects.map((project, index) => (
                 <MarketplaceProjectCard
                   key={project.id}

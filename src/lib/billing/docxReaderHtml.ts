@@ -6,12 +6,19 @@ export interface ReaderInlineSpan {
   italic?: boolean;
 }
 
-export type CalloutVariant = "definition" | "tip" | "example" | "activity";
+export type CalloutVariant = "definition" | "tip" | "example" | "activity" | "objectives" | "review";
+
+export interface StudyCoverMeta {
+  programLabel?: string;
+  unitLabel?: string;
+  subtitle?: string;
+}
 
 export type ReaderBlock =
   | { kind: "heading"; level: 2 | 3 | 4; text: string }
   | { kind: "paragraph"; spans: ReaderInlineSpan[] }
-  | { kind: "callout"; variant: CalloutVariant; label: string; spans: ReaderInlineSpan[] }
+  | { kind: "callout"; variant: CalloutVariant; label: string; spans: ReaderInlineSpan[]; lines?: ReaderInlineSpan[][] }
+  | { kind: "objectives"; label: string; lead?: string; items: string[]; ordered: boolean }
   | { kind: "answer"; label: string; spans: ReaderInlineSpan[] }
   | { kind: "list"; ordered: boolean; items: ReaderInlineSpan[][] }
   | { kind: "table"; headers: string[]; rows: string[][] }
@@ -28,6 +35,7 @@ export interface ReaderSection {
 
 export interface StructuredStudyDocument {
   title: string;
+  cover?: StudyCoverMeta;
   sections: ReaderSection[];
   sampleMode?: boolean;
   totalSections?: number;
@@ -94,7 +102,7 @@ function buildRelMap(zip: PizZip): Map<string, string> {
 }
 
 type RawRunPiece =
-  | { kind: "text"; span: ReaderInlineSpan }
+  | { kind: "text"; span: ReaderInlineSpan; sz: number }
   | { kind: "image"; src: string };
 
 function extractRunPieces(runXml: string, relMap: Map<string, string>): RawRunPiece[] {
@@ -123,10 +131,13 @@ function extractRunPieces(runXml: string, relMap: Map<string, string>): RawRunPi
   const rPr = runXml.match(/<w:rPr\b[\s\S]*?<\/w:rPr>/)?.[0] || "";
   const bold = /<w:b(?:\s+w:val="(?!false|0)[^"]*")?\s*\/>/.test(rPr);
   const italic = /<w:i(?:\s+w:val="(?!false|0)[^"]*")?\s*\/>/.test(rPr);
+  const szMatch = rPr.match(/<w:sz\b[^>]*w:val="(\d+)"/);
+  const sz = szMatch ? parseInt(szMatch[1], 10) : 0;
 
   pieces.push({
     kind: "text",
     span: { text, ...(bold ? { bold: true } : {}), ...(italic ? { italic: true } : {}) },
+    sz,
   });
   return pieces;
 }
@@ -149,9 +160,207 @@ function spansPlainText(spans: ReaderInlineSpan[]): string {
   return spans.map((s) => s.text).join("").replace(/\s+/g, " ").trim();
 }
 
-function parseTableBlock(tblXml: string, relMap: Map<string, string>): ReaderBlock | null {
+function trimSpansPrefix(spans: ReaderInlineSpan[], charCount: number): ReaderInlineSpan[] {
+  let remaining = charCount;
+  const out: ReaderInlineSpan[] = [];
+  for (const span of spans) {
+    if (remaining <= 0) {
+      out.push(span);
+      continue;
+    }
+    if (span.text.length <= remaining) {
+      remaining -= span.text.length;
+      continue;
+    }
+    const sliced = span.text.slice(remaining).replace(/^\s+/, "");
+    remaining = 0;
+    if (sliced) {
+      out.push({ ...span, text: sliced });
+    }
+  }
+  return out;
+}
+
+type RawDocBlock =
+  | { kind: "sectionTitle"; level: 1 | 2 | 3 | 4; text: string }
+  | { kind: "paragraph"; spans: ReaderInlineSpan[]; isList: boolean; ordered: boolean }
+  | { kind: "callout"; variant: CalloutVariant; label: string; spans: ReaderInlineSpan[]; lines: ReaderInlineSpan[][] }
+  | { kind: "objectives"; label: string; lead?: string; items: string[]; ordered: boolean }
+  | { kind: "image"; src: string }
+  | { kind: "table"; headers: string[]; rows: string[][] };
+
+const OBJECTIVES_TITLE_REGEX =
+  /^(?:competence\s*(?:&|and)\s*)?(?:specific\s+)?learning\s+objectives?$|^competence\s*(?:&|and)\s*objectives?$/i;
+
+function normalizeHeadingText(text: string): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (OBJECTIVES_TITLE_REGEX.test(clean)) {
+    return "Learning Objectives";
+  }
+  return clean
+    .replace(
+      /\bcompetence\s*(?:&|and)\s*(?:specific\s+)?learning\s+objectives\b/gi,
+      "Learning Objectives"
+    )
+    .replace(/\bspecific\s+learning\s+objectives\b/gi, "Learning Objectives");
+}
+
+function splitInlineObjectiveItems(raw: string): { items: string[]; ordered: boolean } {
+  const text = raw.replace(/\r/g, "").trim();
+  if (!text) return { items: [], ordered: false };
+
+  const bulletSplit = text
+    .split(/\s*[•◆▪✓]\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (bulletSplit.length > 1) {
+    return { items: bulletSplit, ordered: false };
+  }
+
+  const numMatches = text.match(/(?:^|\s)\d+[.)]\s+/g);
+  if (numMatches && numMatches.length > 1) {
+    const parts = text
+      .split(/(?:^|\s)\d+[.)]\s+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parts.length > 1) {
+      return { items: parts, ordered: true };
+    }
+  }
+
+  if (text.includes(";")) {
+    const semiParts = text
+      .split(/\s*;\s*/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 3);
+    if (semiParts.length > 1) {
+      return { items: semiParts, ordered: false };
+    }
+  }
+
+  return {
+    items: [text.replace(/^(?:[•\-*✓◆▪–]|\d+[.)])\s+/, "").trim()],
+    ordered: /^\d+[.)]\s+/.test(text),
+  };
+}
+
+function buildObjectivesRawBlock(lines: string[]): RawDocBlock | null {
+  const leadParts: string[] = [];
+  const items: string[] = [];
+  let ordered = false;
+
+  for (const rawLine of lines) {
+    const line = rawLine.replace(/\s+/g, " ").trim();
+    if (!line || OBJECTIVES_TITLE_REGEX.test(line)) continue;
+
+    if (/^competence\s*:/i.test(line)) {
+      const cleanedComp = line.replace(/^competence\s*:\s*/i, "").trim();
+      if (cleanedComp) leadParts.push(cleanedComp);
+      continue;
+    }
+
+    const ableToMatch = line.match(/^(.*?should\s+be\s+able\s+to\s*:)\s*(.*)$/i);
+    if (ableToMatch) {
+      const leadLine = ableToMatch[1].trim();
+      if (leadLine) leadParts.push(leadLine);
+      if (ableToMatch[2]?.trim()) {
+        const split = splitInlineObjectiveItems(ableToMatch[2]);
+        if (split.ordered) ordered = true;
+        items.push(...split.items);
+      }
+      continue;
+    }
+
+    if (/^\d+[.)]\s+/.test(line)) ordered = true;
+    const split = splitInlineObjectiveItems(line);
+    if (split.ordered) ordered = true;
+    items.push(...split.items.filter(Boolean));
+  }
+
+  const cleanItems = items
+    .map((item) => item.replace(/^(?:[•\-*✓◆▪–]|\d+[.)])\s+/, "").trim())
+    .filter(Boolean);
+
+  if (cleanItems.length === 0 && leadParts.length === 0) return null;
+  return {
+    kind: "objectives",
+    label: "Learning Objectives",
+    lead: leadParts.length > 0 ? leadParts.join(" ") : undefined,
+    items: cleanItems,
+    ordered,
+  };
+}
+
+function classifyCalloutTitle(title: string): CalloutVariant | null {
+  const t = title.trim().toLowerCase();
+  if (/competence|learning objective|learning outcome/.test(t)) return "objectives";
+  if (/review question|self[- ]test|revision question/.test(t)) return "review";
+  if (/worked example|clinical case|case example/.test(t)) return "example";
+  if (/delivery methods|confidentiality|safety|note|alert|caution|warning/.test(t)) return "tip";
+  if (/practical|activity/.test(t)) return "activity";
+  if (/definition|key term/.test(t)) return "definition";
+  return null;
+}
+
+function parseTableBlock(tblXml: string, relMap: Map<string, string>): RawDocBlock | null {
   const rows = tblXml.match(/<w:tr\b[\s\S]*?<\/w:tr>/g) || [];
   if (rows.length === 0) return null;
+
+  // Check if this is a single-row BrightPath callout box (1x1 or 1x2 where cell 0 is empty/icon-only)
+  if (rows.length === 1) {
+    const cells = rows[0].match(/<w:tc\b[\s\S]*?<\/w:tc>/g) || [];
+    const cellParas = cells.map((cellXml) => {
+      const paras = cellXml.match(/<w:p\b[\s\S]*?<\/w:p>/g) || [];
+      return paras
+        .map((p) => {
+          const runs = p.match(/<w:r\b[\s\S]*?<\/w:r>/g) || [];
+          const spans = mergeAdjacentSpans(
+            runs
+              .flatMap((r) => extractRunPieces(r, relMap))
+              .filter((x): x is { kind: "text"; span: ReaderInlineSpan; sz: number } => x.kind === "text")
+              .map((x) => x.span)
+          );
+          return spans;
+        })
+        .filter((spans) => spansPlainText(spans).length > 0);
+    });
+
+    const nonEmptyCells = cellParas.filter((c) => c.length > 0);
+    if (nonEmptyCells.length === 0) {
+      // Check if it's a single-cell figure container (has an image and no text)
+      const allRuns = rows[0].match(/<w:r\b[\s\S]*?<\/w:r>/g) || [];
+      const imgs = allRuns
+        .flatMap((r) => extractRunPieces(r, relMap))
+        .filter((x): x is { kind: "image"; src: string } => x.kind === "image");
+      if (imgs.length === 1 && cells.length === 1) {
+        return { kind: "image", src: imgs[0].src };
+      }
+      return null;
+    }
+
+    if (nonEmptyCells.length === 1 && cells.length <= 2) {
+      const paraSpansList = nonEmptyCells[0];
+      if (paraSpansList.length >= 2) {
+        const firstLine = spansPlainText(paraSpansList[0]);
+        const variant = classifyCalloutTitle(firstLine);
+        if (variant === "objectives") {
+          const objBlock = buildObjectivesRawBlock(
+            paraSpansList.slice(1).map((sp) => spansPlainText(sp))
+          );
+          if (objBlock) return objBlock;
+        }
+        if (variant || firstLine.length <= 80) {
+          return {
+            kind: "callout",
+            variant: variant ?? "tip",
+            label: normalizeHeadingText(firstLine),
+            spans: paraSpansList[1],
+            lines: paraSpansList.slice(1),
+          };
+        }
+      }
+    }
+  }
 
   const parsedRows = rows.map((rowXml) => {
     const cells = rowXml.match(/<w:tc\b[\s\S]*?<\/w:tc>/g) || [];
@@ -162,7 +371,7 @@ function parseTableBlock(tblXml: string, relMap: Map<string, string>): ReaderBlo
           const runs = p.match(/<w:r\b[\s\S]*?<\/w:r>/g) || [];
           const spans = runs
             .flatMap((r) => extractRunPieces(r, relMap))
-            .filter((x): x is { kind: "text"; span: ReaderInlineSpan } => x.kind === "text")
+            .filter((x): x is { kind: "text"; span: ReaderInlineSpan; sz: number } => x.kind === "text")
             .map((x) => x.span);
           return spansPlainText(spans);
         })
@@ -174,6 +383,11 @@ function parseTableBlock(tblXml: string, relMap: Map<string, string>): ReaderBlo
   const nonEmpty = parsedRows.filter((r) => r.some((c) => c.trim().length > 0));
   if (nonEmpty.length === 0) return null;
 
+  // Skip 3-column decorative hero stat cards from cover pages (e.g. "9 TOPICS | COMPLETE EDITION | 45 GROUP TASKS")
+  if (nonEmpty.length === 1 && nonEmpty[0].some((c) => /\b\d+\s+TOPICS\b/i.test(c))) {
+    return null;
+  }
+
   const colCount = Math.max(...nonEmpty.map((r) => r.length), 1);
   const normalize = (row: string[]) => Array.from({ length: colCount }, (_, i) => row[i] || "");
   return {
@@ -183,13 +397,13 @@ function parseTableBlock(tblXml: string, relMap: Map<string, string>): ReaderBlo
   };
 }
 
-type RawDocBlock =
-  | { kind: "sectionTitle"; level: 1 | 2 | 3 | 4; text: string }
-  | { kind: "paragraph"; spans: ReaderInlineSpan[]; isList: boolean; ordered: boolean }
-  | { kind: "image"; src: string }
-  | { kind: "table"; headers: string[]; rows: string[][] };
+const EYEBROW_RE = /^(?:COURSE OVERVIEW|MODULE OVERVIEW|END MATTER|APPENDIX|TOPIC\s+\d+(?:\s*·\s*[\d.]+)?)$/i;
+const COVER_LINE_RE = /^(?:Diploma(?:\s*&\s*Certificate)?\s+in\s+(?:Human\s+)?Nutrition\s+and\s+Dietetics|Department\s+of\s+Human\s+Nutrition|Unit\s+[\d.]+\s*·|Complete\s+Digital\s+Study\s+Notes|Complete\s+Lecture\s+Notes|Compiled\s+Study\s+Handbook|COMPLETE\s+COURSE\s+LECTURE\s+NOTES|FOUNDATION\s+BIOCHEMICAL|RESEARCH\s+PROJECT\s+WORK|www\.tvethub\.co\.ke|BrightPath|(?:NUTRITION\s+EPIDEMIOLOGY|TRADE\s+PROJECT)\s*·\s*COURSE\s+OVERVIEW)/i;
 
-function extractDocxRawBlocks(buffer: Buffer): RawDocBlock[] {
+function extractDocxRawBlocks(
+  buffer: Buffer,
+  title: string
+): { rawBlocks: RawDocBlock[]; cover: StudyCoverMeta } {
   const zip = new PizZip(buffer);
   const docFile = zip.file("word/document.xml");
   if (!docFile) {
@@ -202,7 +416,10 @@ function extractDocxRawBlocks(buffer: Buffer): RawDocBlock[] {
   const body = bodyMatch ? bodyMatch[1] : xml;
 
   const rawBlocks: RawDocBlock[] = [];
+  const cover: StudyCoverMeta = {};
   let cursor = 0;
+  let seenFirstSection = false;
+  let seenVisualTopicBanner = false;
 
   while (cursor < body.length) {
     const nextP = body.indexOf("<w:p", cursor);
@@ -216,8 +433,9 @@ function extractDocxRawBlocks(buffer: Buffer): RawDocBlock[] {
       const tblXml = body.slice(nextTbl, tblEnd + 8);
       cursor = tblEnd + 8;
 
+      if (!seenFirstSection) continue;
       const tbl = parseTableBlock(tblXml, relMap);
-      if (tbl && tbl.kind === "table") {
+      if (tbl) {
         rawBlocks.push(tbl);
       }
       continue;
@@ -240,58 +458,111 @@ function extractDocxRawBlocks(buffer: Buffer): RawDocBlock[] {
     const runs = pXml.match(/<w:r\b[\s\S]*?<\/w:r>/g) || [];
     const pieces = runs.flatMap((r) => extractRunPieces(r, relMap));
     const images = pieces.filter((p): p is { kind: "image"; src: string } => p.kind === "image");
-    const textSpans = mergeAdjacentSpans(
-      pieces.filter((p): p is { kind: "text"; span: ReaderInlineSpan } => p.kind === "text").map((p) => p.span)
+    const textPieces = pieces.filter(
+      (p): p is { kind: "text"; span: ReaderInlineSpan; sz: number } => p.kind === "text"
     );
+    const textSpans = mergeAdjacentSpans(textPieces.map((p) => p.span));
     const plain = spansPlainText(textSpans);
 
     const styleVal = pXml.match(/<w:pStyle\b[^>]*w:val="([^"]+)"/)?.[1] || "";
-    const isList = /<w:numPr\b/.test(pXml);
+    const pPr = pXml.match(/<w:pPr\b[\s\S]*?<\/w:pPr>/)?.[0] || "";
+    const hasBottomBorder = /<w:pBdr\b[\s\S]*?<w:bottom\b/.test(pPr);
+    const isXmlList = /<w:numPr\b/.test(pXml);
+    const maxSz = textPieces.reduce((mx, p) => Math.max(mx, p.sz), 0);
+    const nonEmptyTextSpans = textSpans.filter((s) => s.text.trim().length > 0);
+    const allBold = nonEmptyTextSpans.length > 0 && nonEmptyTextSpans.every((s) => Boolean(s.bold));
 
     if (plain) {
-      if (/^Title$/i.test(styleVal)) {
-        // Document title shown in header; skip duplicate title line unless no other headings
-      } else if (/^Heading\s*1$/i.test(styleVal)) {
+      const isCoverDisplayTitle = maxSz >= 50;
+      const isTopicBannerVisual =
+        (maxSz >= 32 && maxSz < 50 && allBold) ||
+        (maxSz >= 28 && allBold && hasBottomBorder && /^(?:TOPIC\s+\d+|APPLIED\s+SECTION|Table\s+of\s+Contents)/i.test(plain)) ||
+        (maxSz >= 24 && hasBottomBorder && /^(?:TOPIC\s+\d+\s*:|Appendix\s+[A-Z]:)/i.test(plain)) ||
+        (maxSz >= 24 && allBold && /^TOPIC\s+5\s+OF\s+5$/i.test(plain)) ||
+        (maxSz >= 24 && /^TOPIC\s+4:\s+PRESENTATION\s+AND\s+REPORT/i.test(plain));
+
+      if (/^Title$/i.test(styleVal) || isCoverDisplayTitle) {
+        // Cover page display title — skip
+        continue;
+      }
+
+      if (isTopicBannerVisual) {
+        seenFirstSection = true;
+        seenVisualTopicBanner = true;
         rawBlocks.push({ kind: "sectionTitle", level: 1, text: plain });
-      } else if (/^Heading\s*2$/i.test(styleVal)) {
-        rawBlocks.push({ kind: "sectionTitle", level: 2, text: plain });
-      } else if (/^Heading\s*3$/i.test(styleVal)) {
-        rawBlocks.push({ kind: "sectionTitle", level: 3, text: plain });
-      } else if (/^Heading\s*[4-6]$/i.test(styleVal)) {
-        rawBlocks.push({ kind: "sectionTitle", level: 4, text: plain });
+        continue;
+      }
+
+      if (/^Heading\s*1$/i.test(styleVal)) {
+        seenFirstSection = true;
+        const looksLikeTopic = /^(?:TOPIC\s+\d+|Course\s+Overview|Table\s+of\s+Contents|Appendix|Abbreviations|References\s*&|Authoritative\s+References|Module\s+Overview)/i.test(plain);
+        if (seenVisualTopicBanner && !looksLikeTopic) {
+          rawBlocks.push({ kind: "sectionTitle", level: 2, text: plain });
+        } else {
+          rawBlocks.push({ kind: "sectionTitle", level: 1, text: plain });
+        }
+        continue;
+      }
+
+      if (!seenFirstSection) {
+        // Capture cover page metadata before the first topic/overview banner
+        if (COVER_LINE_RE.test(plain) || EYEBROW_RE.test(plain) || maxSz < 24) {
+          if (!/^www\.tvethub\.co\.ke$/i.test(plain) && !/^BrightPath$/i.test(plain) && !EYEBROW_RE.test(plain)) {
+            if (/^(?:diploma|craft|certificate|higher\s+diploma)\b/i.test(plain) && !plain.includes("·")) {
+              cover.programLabel = cover.programLabel || plain;
+            } else if (/^unit\s+/i.test(plain) || plain.includes("·")) {
+              cover.unitLabel = cover.unitLabel || plain;
+            } else if (plain.toUpperCase() !== (title || "").toUpperCase() && !cover.subtitle) {
+              cover.subtitle = plain;
+            }
+          }
+          continue;
+        }
+      }
+
+      // Skip decorative eyebrow badges ("TOPIC 1", "COURSE OVERVIEW", "END MATTER")
+      if (EYEBROW_RE.test(plain) && maxSz <= 19 && allBold) {
+        continue;
+      }
+
+      const bulletMatch = plain.match(/^(?:[•▪✓◆–◦])\s+/);
+      const numberedItemMatch = plain.match(/^(\d+\.)\s{2,}(.+)$/);
+
+      if (/^Heading\s*2$/i.test(styleVal) || (maxSz >= 21 && maxSz < 32 && allBold && hasBottomBorder && !bulletMatch)) {
+        rawBlocks.push({ kind: "sectionTitle", level: 2, text: normalizeHeadingText(plain) });
+      } else if (
+        /^Heading\s*3$/i.test(styleVal) ||
+        /^▸\s+/.test(plain) ||
+        (maxSz >= 19 && maxSz <= 22 && allBold && /^\d+\.\d+\.\d+\s{2,}/.test(plain))
+      ) {
+        rawBlocks.push({ kind: "sectionTitle", level: 3, text: normalizeHeadingText(plain.replace(/^▸\s+/, "").trim()) });
+      } else if (
+        /^Heading\s*[4-6]$/i.test(styleVal) ||
+        (allBold && /^\([a-z]{1,2}\)\s{2,}/.test(plain)) ||
+        (allBold && maxSz >= 18 && maxSz <= 20 && !hasBottomBorder && !bulletMatch && !numberedItemMatch && plain.length <= 75 && !/[.?!:]$/.test(plain) && !/^(?:Table|Figure)\s+\d+/i.test(plain))
+      ) {
+        rawBlocks.push({ kind: "sectionTitle", level: 4, text: normalizeHeadingText(plain) });
+      } else if (bulletMatch) {
+        const cleanedSpans = trimSpansPrefix(textSpans, bulletMatch[0].length);
+        rawBlocks.push({ kind: "paragraph", spans: cleanedSpans, isList: true, ordered: false });
+      } else if (numberedItemMatch) {
+        const leadLen = numberedItemMatch[1].length;
+        const restSpans = trimSpansPrefix(textSpans, leadLen);
+        rawBlocks.push({ kind: "paragraph", spans: restSpans, isList: true, ordered: true });
       } else {
         const ordered = /^\d+[.)]\s+/.test(plain);
-        rawBlocks.push({ kind: "paragraph", spans: textSpans, isList, ordered });
+        rawBlocks.push({ kind: "paragraph", spans: textSpans, isList: isXmlList, ordered });
       }
     }
 
-    for (const img of images) {
-      rawBlocks.push({ kind: "image", src: img.src });
+    if (seenFirstSection) {
+      for (const img of images) {
+        rawBlocks.push({ kind: "image", src: img.src });
+      }
     }
   }
 
-  return rawBlocks;
-}
-
-function trimSpansPrefix(spans: ReaderInlineSpan[], charCount: number): ReaderInlineSpan[] {
-  let remaining = charCount;
-  const out: ReaderInlineSpan[] = [];
-  for (const span of spans) {
-    if (remaining <= 0) {
-      out.push(span);
-      continue;
-    }
-    if (span.text.length <= remaining) {
-      remaining -= span.text.length;
-      continue;
-    }
-    const sliced = span.text.slice(remaining).replace(/^\s+/, "");
-    remaining = 0;
-    if (sliced) {
-      out.push({ ...span, text: sliced });
-    }
-  }
-  return out;
+  return { rawBlocks, cover };
 }
 
 function classifyParagraphBlock(spans: ReaderInlineSpan[]): ReaderBlock {
@@ -330,7 +601,12 @@ function estimateSectionReadingMinutes(blocks: ReaderBlock[]): number {
     if (block.kind === "heading") {
       words += block.text.split(/\s+/).filter(Boolean).length;
     } else if (block.kind === "paragraph" || block.kind === "callout" || block.kind === "answer") {
-      words += block.spans.map((s) => s.text).join("").split(/\s+/).filter(Boolean).length;
+      const lineText = block.kind === "callout" && block.lines
+        ? block.lines.map((ln) => ln.map((s) => s.text).join("")).join(" ")
+        : block.spans.map((s) => s.text).join("");
+      words += lineText.split(/\s+/).filter(Boolean).length;
+    } else if (block.kind === "objectives") {
+      words += [block.lead || "", ...block.items].join(" ").split(/\s+/).filter(Boolean).length;
     } else if (block.kind === "list") {
       words += block.items.map((r) => r.map((s) => s.text).join("")).join(" ").split(/\s+/).filter(Boolean).length;
     } else if (block.kind === "table") {
@@ -344,7 +620,7 @@ export function parseDocxToStructuredReader(
   buffer: Buffer,
   title: string
 ): StructuredStudyDocument {
-  const rawBlocks = extractDocxRawBlocks(buffer);
+  const { rawBlocks, cover } = extractDocxRawBlocks(buffer, title);
   const hasH1 = rawBlocks.some((b) => b.kind === "sectionTitle" && b.level === 1);
   const splitLevel: 1 | 2 = hasH1 ? 1 : 2;
 
@@ -376,8 +652,8 @@ export function parseDocxToStructuredReader(
   for (const block of rawBlocks) {
     if (block.kind === "sectionTitle") {
       if (block.level === splitLevel) {
-        if (current.blocks.length > 0 || sections.length > 0) {
-          if (current.blocks.length > 0) sections.push(current);
+        if (current.blocks.length > 0) {
+          sections.push(current);
         }
         const nextIndex = sections.length;
         current = {
@@ -395,6 +671,22 @@ export function parseDocxToStructuredReader(
 
     if (block.kind === "table") {
       current.blocks.push({ kind: "table", headers: block.headers, rows: block.rows });
+    } else if (block.kind === "objectives") {
+      current.blocks.push({
+        kind: "objectives",
+        label: block.label,
+        lead: block.lead,
+        items: block.items,
+        ordered: block.ordered,
+      });
+    } else if (block.kind === "callout") {
+      current.blocks.push({
+        kind: "callout",
+        variant: block.variant,
+        label: block.label,
+        spans: block.spans,
+        lines: block.lines,
+      });
     } else if (block.kind === "image") {
       current.blocks.push({ kind: "image", src: block.src, alt: "Diagram" });
     } else if (block.kind === "paragraph") {
@@ -424,6 +716,7 @@ export function parseDocxToStructuredReader(
 
   return {
     title: title || "Study Resource",
+    cover,
     sections,
     totalSections: sections.length,
   };
@@ -442,6 +735,7 @@ export function parseDocxToSampleReader(
     const isTruncated = only.blocks.length > limit;
     return {
       title: full.title,
+      cover: full.cover,
       sampleMode: true,
       totalSections: 1,
       sections: [
@@ -468,6 +762,7 @@ export function parseDocxToSampleReader(
   const maxUnlocked = Math.min(unlockedTopicCount, Math.max(1, full.sections.length - 1));
   return {
     title: full.title,
+    cover: full.cover,
     sampleMode: true,
     totalSections: full.sections.length,
     sections: full.sections.map((sec, idx) =>
@@ -508,15 +803,26 @@ export function renderDocxBufferToProtectedHtml(buffer: Buffer, title: string): 
           if (block.kind === "paragraph") {
             return `<p>${renderSpansHtml(block.spans)}</p>`;
           }
-          if (block.kind === "list") {
-            const tag = block.ordered ? "ol" : "ul";
-            return `<${tag}>${block.items.map((item) => `<li>${renderSpansHtml(item)}</li>`).join("")}</${tag}>`;
+          if (block.kind === "objectives") {
+            const listTag = block.ordered ? "ol" : "ul";
+            const leadHtml = block.lead ? `<p>${escapeHtml(block.lead)}</p>` : "";
+            const itemsHtml = block.items.length
+              ? `<${listTag}>${block.items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</${listTag}>`
+              : "";
+            return `<div class="callout"><strong>${escapeHtml(block.label)}:</strong>${leadHtml}${itemsHtml}</div>`;
           }
           if (block.kind === "callout") {
-            return `<p><strong>${escapeHtml(block.label)}:</strong> ${renderSpansHtml(block.spans)}</p>`;
+            const body = block.lines
+              ? block.lines.map((ln) => `<p>${renderSpansHtml(ln)}</p>`).join("")
+              : `<p>${renderSpansHtml(block.spans)}</p>`;
+            return `<div class="callout"><strong>${escapeHtml(block.label)}:</strong>${body}</div>`;
           }
           if (block.kind === "answer") {
             return `<p><strong>${escapeHtml(block.label)}:</strong> ${renderSpansHtml(block.spans)}</p>`;
+          }
+          if (block.kind === "list") {
+            const tag = block.ordered ? "ol" : "ul";
+            return `<${tag}>${block.items.map((item) => `<li>${renderSpansHtml(item)}</li>`).join("")}</${tag}>`;
           }
           if (block.kind === "image") {
             return `<figure class="doc-figure"><img src="${block.src}" alt="${escapeHtml(block.alt)}" loading="lazy" /></figure>`;
@@ -548,18 +854,25 @@ export function renderDocxBufferToProtectedHtml(buffer: Buffer, title: string): 
     h3 { font-size: 0.98rem; color: #0f172a; margin: 16px 0 6px; font-weight: 600; }
     h4 { font-size: 0.9rem; color: #334155; margin: 12px 0 4px; font-weight: 600; }
     p { margin: 0 0 10px; font-size: 0.9rem; }
-    ul, ol { margin: 6px 0 12px 20px; padding: 0; font-size: 0.9rem; }
+    ul, ol { margin: 0 0 12px; padding-left: 20px; font-size: 0.9rem; }
     li { margin-bottom: 4px; }
-    .doc-figure { margin: 14px 0; text-align: center; }
-    .doc-figure img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid #e2e8f0; pointer-events: none; }
-    .table-wrap { overflow-x: auto; margin: 14px 0; border: 1px solid #e2e8f0; border-radius: 8px; }
+    .table-wrap { overflow-x: auto; margin: 12px 0; border: 1px solid #e2e8f0; border-radius: 8px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-    th, td { border-bottom: 1px solid #e2e8f0; border-right: 1px solid #f1f5f9; padding: 7px 10px; text-align: left; vertical-align: top; }
-    th { background: #f8fafc; font-weight: 600; color: #0f172a; }
+    th, td { border-bottom: 1px solid #e2e8f0; border-right: 1px solid #f1f5f9; padding: 6px 8px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; color: #0f172a; font-weight: 600; }
+    .doc-figure { margin: 14px 0; text-align: center; }
+    .doc-figure img { max-width: 100%; height: auto; border: 1px solid #e2e8f0; border-radius: 8px; pointer-events: none; }
     @media print { body { display: none !important; } }
   </style>
+  <script>
+    document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    document.addEventListener("copy", function (e) { e.preventDefault(); });
+    document.addEventListener("keydown", function (e) {
+      if ((e.ctrlKey || e.metaKey) && ["c", "s", "p", "a"].includes(e.key.toLowerCase())) e.preventDefault();
+    });
+  </script>
 </head>
-<body oncontextmenu="return false" ondragstart="return false" oncopy="return false">
+<body>
   <main class="doc-shell">
     <h1>${safeTitle}</h1>
     ${bodyHtml}

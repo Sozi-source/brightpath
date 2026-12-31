@@ -9,6 +9,7 @@ import { ReadPassButtons } from "@/components/payments/ReadPassButtons";
 import { hasPassAccessToMaterial, isPassIncludedMaterial, isReadableMaterialFile } from "@/lib/billing/studentPass";
 import { getActiveReadingPass, getReadingPassPricing } from "@/lib/billing/readingPasses";
 import { SecurePdfViewer } from "@/components/SecurePdfViewer";
+import { ProductReadingWorkspace, ReadingStartButton } from "@/components/reader/ProductReadingWorkspace";
 import { WebStudyReader } from "@/components/reader/WebStudyReader";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { AmazonPrice } from "@/components/ui/AmazonPrice";
@@ -246,6 +247,317 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
     ],
   };
 
+  const downloadHref = product.file_path.startsWith("workspace-export:")
+    ? isAdmin
+      ? `/api/download?projectId=${product.id}&format=docx`
+      : `/library?personalize=${product.id}`
+    : `/api/download?projectId=${product.id}`;
+
+  const readingAccessBadge = canReadInApp
+    ? hasPassAccess
+      ? "Production pass active"
+      : activeReadPass.expiresAt
+      ? `Active until ${new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" }).format(new Date(activeReadPass.expiresAt))}`
+      : "Reading pass active"
+    : hasDocxSamplePreview
+    ? "Sample Preview"
+    : undefined;
+
+  const heroSection = (
+    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+      <div className="grid gap-6 p-6 md:grid-cols-[210px_1fr]">
+        {/* Left Column: Standard Solid-Color Cover + Document Details */}
+        <div className="flex flex-col gap-3">
+          <ProjectCoverCard
+            id={product.id}
+            title={product.title}
+            materialType={product.material_type}
+            category={product.category}
+            filePath={product.file_path}
+            formatLabel={extension === "Word (.docx)" ? "DOCX" : extension}
+            levelLabel={isDossierCover ? levelLabel : null}
+          />
+
+          {/* Document Details Specifications */}
+          <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs space-y-2 flex-1 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-700 border-b border-slate-200/80 pb-1.5">
+              <span className="uppercase tracking-wider text-[10px] text-slate-500 font-semibold">Document Details</span>
+              <span className="font-mono text-[10px] text-[#092B68] font-semibold">Verified</span>
+            </div>
+
+            <dl className="space-y-1.5 text-[11px]">
+              <div className="flex justify-between items-start gap-1">
+                <dt className="text-slate-500">Resource:</dt>
+                <dd className="font-semibold text-slate-800 text-right">{getMaterialTypeLabel(product.material_type)}</dd>
+              </div>
+              <div className="flex justify-between items-start gap-1">
+                <dt className="text-slate-500">Format:</dt>
+                <dd className="font-semibold text-slate-800 text-right">{extension}</dd>
+              </div>
+              <div className="flex justify-between items-start gap-1">
+                <dt className="text-slate-500">Access:</dt>
+                <dd className="font-semibold text-slate-800 text-right">Lifetime Access</dd>
+              </div>
+              <div className="flex justify-between items-start gap-1">
+                <dt className="text-slate-500">Delivery:</dt>
+                <dd className="font-semibold text-slate-800 text-right">Instant Download</dd>
+              </div>
+            </dl>
+
+            <div className="pt-2 border-t border-slate-200/80 text-[10.5px] text-slate-500 flex items-center justify-between">
+              <span>Category:</span>
+              <span className="font-semibold text-slate-700 truncate max-w-[125px]">{product.category || "General"}</span>
+            </div>
+          </div>
+        </div>
+        <div className="flex min-w-0 flex-col font-sans">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-md bg-blue-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#092B68]">{getMaterialTypeLabel(product.material_type)}</span>
+            {product.category && <span className="rounded border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold text-[#565959]">{product.category}</span>}
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 ml-auto">
+              <CheckCircle2 className="h-3 w-3" /> Instant download
+            </span>
+          </div>
+          <h1 className="bp-project-title mt-3 text-xl sm:text-2xl leading-snug" title={product.title}>{briefTitle}</h1>
+          <p className="mt-1.5 text-xs text-[#565959]">By <span className="text-[#007185] hover:underline cursor-pointer font-medium">{publisherName}</span></p>
+          <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs text-[#565959]">
+            <span className="inline-flex items-center gap-1 font-semibold text-[#0f1111]"><Star className="h-4 w-4 fill-[#ffa41c] text-[#de7921]" />{reviewCount ? average.toFixed(1) : "New"}{reviewCount > 0 && <span className="font-normal text-[#007185] hover:underline">({reviewCount} customer reviews)</span>}</span>
+            {Number(product.download_count || 0) > 0 && (
+              <span className="inline-flex items-center gap-1 text-[#565959]"><Download className="h-3.5 w-3.5 text-slate-400" />{Number(product.download_count).toLocaleString()} {Number(product.download_count) === 1 ? "download" : "downloads"}</span>
+            )}
+            <span className="inline-flex items-center gap-1 text-[#565959]"><FileText className="h-3.5 w-3.5 text-slate-400" />{extension}</span>
+          </div>
+          <div className="mt-3.5 border-t border-slate-100 pt-3">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">About</h2>
+            <StructuredDescription
+              text={product.description}
+              fallback="A verified digital resource for TVET learners."
+              hidePrivateFields
+              className="mt-1.5"
+            />
+          </div>
+          <div className="mt-auto space-y-3 border-t border-slate-100 pt-3">
+            {!canDownload && (hasPassAccess || activeReadPass.active) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200/80 bg-emerald-50/70 px-3 py-2 text-[11px] font-semibold text-emerald-700">
+                <span>
+                  {hasPassAccess
+                    ? "In-app reading included with Production pass"
+                    : `In-app reading active (${activeReadPass.scope === "all_notes" ? "All notes" : "This note"})`}
+                </span>
+                <ReadingStartButton label="Open Clean Reader" className="h-7 px-2.5 text-[11px]" />
+              </div>
+            )}
+
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <span className="block text-[10px] font-medium uppercase tracking-wider text-[#565959]">Price</span>
+                <AmazonPrice
+                  amount={product.price_kes}
+                  originalAmount={product.original_price_kes}
+                  size="xl"
+                />
+              </div>
+              {canDownload ? (
+                <div className="flex flex-wrap gap-2">
+                  {product.file_path.startsWith("workspace-export:") ? (
+                    isAdmin ? (
+                      <a href={`/api/download?projectId=${product.id}&format=docx`} className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-[#092B68] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Download Word (.docx)</a>
+                    ) : (
+                      <Link href={`/library?personalize=${product.id}`} className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-[#092B68] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Personalize & Download Word (.docx)</Link>
+                    )
+                  ) : (
+                    <a href={`/api/download?projectId=${product.id}`} className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-[#092B68] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Download</a>
+                  )}
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+                  <AddToCartButton
+                    projectId={product.id}
+                    title={briefTitle}
+                    priceKes={Number(product.price_kes || 0)}
+                    materialType={product.material_type}
+                    disabled={isOwner}
+                    className="w-full justify-center px-3.5 py-2.5 sm:w-auto"
+                  />
+                  <BuyButton
+                    projectId={product.id}
+                    title={briefTitle}
+                    priceKes={Number(product.price_kes || 0)}
+                    isOwner={isOwner}
+                    hasAccount={Boolean(user?.email)}
+                    className="w-full justify-center px-4 py-2.5 sm:w-auto"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+          {!canDownload && !canReadInApp && readingPricing && (
+            <ReadPassButtons
+              projectId={product.id}
+              title={briefTitle}
+              singleNoteKes={readingPricing.singleNoteKes}
+              fullNotesKes={readingPricing.fullNotesKes}
+              durationHours={readingPricing.durationHours}
+              hasAccount={Boolean(user)}
+            />
+          )}
+        </div>
+      </div>
+    </section>
+  );
+
+  const readerSection = canReadInApp ? (
+    <section id="reader" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+      {isPdfSource ? (
+        <SecurePdfViewer src={`/api/projects/${product.id}/read`} title={`${product.title} reader`} heightClass="h-[720px]" />
+      ) : (
+        <WebStudyReader projectId={product.id} title={briefTitle} />
+      )}
+    </section>
+  ) : null;
+
+  const previewSection = (!canReadInApp || hasGeneratedPreview) ? (
+    <section id="preview" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+      {!canReadInApp && isReadableResource && <div id="reader" className="scroll-mt-20" />}
+      {!hasDocxSamplePreview && (
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#092B68]"><Eye className="h-5 w-5" /></span>
+            <div>
+              <h2 className="text-sm font-semibold tracking-tight text-slate-900">Preview</h2>
+              {hasGeneratedPreview ? <p className="text-[11px] text-slate-500">Sample values shown for editable fields</p> : null}
+            </div>
+          </div>
+        </div>
+      )}
+      {hasPreview ? (
+        hasGeneratedPreview ? (
+          <iframe title={`${product.title} sample preview`} src={`/api/projects/${product.id}/preview`} className="h-[520px] w-full bg-slate-50" />
+        ) : hasDocxSamplePreview ? (
+          <WebStudyReader
+            projectId={product.id}
+            title={briefTitle}
+            previewMode
+            singleNoteKes={readingPricing?.singleNoteKes}
+            fullNotesKes={readingPricing?.fullNotesKes}
+            durationHours={readingPricing?.durationHours}
+            hasAccount={Boolean(user)}
+          />
+        ) : product.preview_path ? (
+          <SecurePdfViewer src={`/api/projects/${product.id}/preview`} title={`${product.title} sample preview`} />
+        ) : (
+          <iframe title={`${product.title} sample preview`} src={`/api/projects/${product.id}/preview`} className="h-[520px] w-full bg-slate-50" />
+        )
+      ) : (
+        <div className="flex min-h-44 flex-col items-center justify-center gap-2 bg-slate-50/50 px-5 text-center">
+          <FileText className="h-7 w-7 text-slate-400" />
+          <p className="text-xs text-slate-600">No preview available.</p>
+        </div>
+      )}
+    </section>
+  ) : null;
+
+  const detailsAndReviews = (
+    <>
+      <section id="overview" className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <h2 className="text-sm font-semibold tracking-tight text-slate-900">{briefTitle}: Overview</h2>
+        <p className="mt-2 text-xs leading-5 text-slate-700">
+          {briefTitle} is a {getMaterialTypeLabel(product.material_type).toLowerCase()} resource for Kenya TVET learners{product.category ? `, filed under ${product.category}` : ""}. It suits {levelLabel.toLowerCase()} students preparing for coursework, continuous assessment tests and KNEC examinations.
+        </p>
+        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs sm:grid-cols-4">
+          <div><dt className="text-slate-500">Subject</dt><dd className="font-medium text-slate-900">{product.category || "General"}</dd></div>
+          <div><dt className="text-slate-500">Level</dt><dd className="font-medium text-slate-900">{levelLabel}</dd></div>
+          <div><dt className="text-slate-500">Format</dt><dd className="font-medium text-slate-900">{extension}</dd></div>
+          <div><dt className="text-slate-500">Price</dt><dd className="font-medium text-slate-900">KES {Number(product.price_kes || 0).toLocaleString()}</dd></div>
+        </dl>
+        <div className="mt-4 space-y-2 border-t border-slate-100 pt-3">
+          <details className="group text-xs">
+            <summary className="cursor-pointer font-semibold text-slate-900">How do I get {briefTitle}?</summary>
+            <p className="mt-1 leading-5 text-slate-700">Pay securely with M-Pesa or card. The download unlocks instantly and stays in your library for lifetime access.</p>
+          </details>
+          <details className="group text-xs">
+            <summary className="cursor-pointer font-semibold text-slate-900">Who is it for?</summary>
+            <p className="mt-1 leading-5 text-slate-700">Students at TVET institutions and technical colleges in Kenya studying {product.category || "this subject"}.</p>
+          </details>
+          <details className="group text-xs">
+            <summary className="cursor-pointer font-semibold text-slate-900">Which file format is provided?</summary>
+            <p className="mt-1 leading-5 text-slate-700">{extension}, readable on phones, tablets and computers.</p>
+          </details>
+        </div>
+      </section>
+
+      <section id="reviews" className="rounded-xl border border-slate-200 bg-white shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3"><h2 className="text-sm font-semibold tracking-tight text-slate-900">Reviews</h2><span className="inline-flex items-center gap-1 text-sm font-semibold text-slate-800"><Star className="h-4 w-4 fill-amber-400 text-amber-500" />{reviewCount ? average.toFixed(1) : "—"}<span className="text-xs font-normal text-slate-600">({reviewCount})</span></span></div>
+        {paidOrder && (
+          <ProductReviewForm
+            projectId={product.id}
+            initialRating={viewerReview?.rating ?? null}
+            initialComment={viewerReview?.comment ?? null}
+          />
+        )}
+        {reviews?.length ? <div className="divide-y divide-slate-100">{reviews.map((review, index) => <article key={`${review.created_at}-${index}`} className="px-4 py-3"><div className="flex items-center justify-between gap-3"><span className="text-xs font-semibold text-slate-900">Verified buyer</span><time className="text-[11px] text-slate-600">{new Date(review.created_at).toLocaleDateString()}</time></div><div className="mt-1 flex gap-0.5" aria-label={`${review.rating} out of 5 stars`}>{Array.from({ length: 5 }, (_, star) => <Star key={star} className={`h-3.5 w-3.5 ${star < review.rating ? "fill-amber-400 text-amber-500" : "text-slate-300"}`} />)}</div><p className="mt-2 whitespace-pre-line text-xs leading-5 text-slate-700">{review.comment}</p></article>)}</div> : <p className="px-4 py-8 text-center text-xs text-slate-600">No written reviews yet.</p>}
+      </section>
+    </>
+  );
+
+  const sidebar = (
+    <aside className="space-y-4 xl:sticky xl:top-20 h-fit">
+      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="mb-3 flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#092B68]"><BookOpen className="h-5 w-5" /></span>
+          <h2 className="text-sm font-semibold tracking-tight text-slate-900">Included</h2>
+        </div>
+        <dl className="divide-y divide-slate-100 text-xs">
+          <div className="flex justify-between gap-3 py-2"><dt className="text-slate-600">Resource</dt><dd className="text-right font-medium text-slate-900">{getMaterialTypeLabel(product.material_type)}</dd></div>
+          <div className="flex justify-between gap-3 py-2"><dt className="text-slate-600">Subject</dt><dd className="text-right font-medium text-slate-900">{product.category || "General"}</dd></div>
+          <div className="flex justify-between gap-3 py-2"><dt className="text-slate-600">Format</dt><dd className="text-right font-medium text-slate-900">{extension}</dd></div>
+          <div className="flex justify-between gap-3 py-2"><dt className="text-slate-600">Access</dt><dd className="text-right font-medium text-slate-900">Lifetime download</dd></div>
+        </dl>
+        <Link href="/projects" className="mt-4 inline-flex text-xs font-semibold text-[#092B68] hover:text-[#07204f]">← Continue browsing</Link>
+      </div>
+
+      {relatedProducts && relatedProducts.length > 0 && (
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="mb-3 flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#092B68]">
+              <FileText className="h-5 w-5" />
+            </span>
+            <h2 className="text-sm font-semibold tracking-tight text-slate-900">Related</h2>
+          </div>
+
+          <div className="divide-y divide-slate-100">
+            {relatedProducts.map((item, idx) => {
+              const relTitle = formatBriefTitle(item.title);
+              const palette = getCanvasPalette(item.title || item.id, idx);
+              return (
+                <Link
+                  key={item.id}
+                  href={`/projects/${item.id}`}
+                  className="w-full text-left py-2.5 group flex items-start gap-2.5 transition-colors hover:bg-slate-50/70 -mx-1 px-1 rounded-md block"
+                >
+                  <div
+                    className={`h-8 w-8 rounded shrink-0 flex items-center justify-center text-white text-[10px] font-mono font-semibold bg-gradient-to-br ${palette.bgGradient}`}
+                  >
+                    TH
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="bp-project-title text-xs group-hover:text-[#092B68] line-clamp-1 transition-colors" title={item.title}>
+                      {relTitle}
+                    </h3>
+                    <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
+                      KES {Number(item.price_kes).toLocaleString()} · {getMaterialTypeLabel(item.material_type)}
+                    </p>
+                  </div>
+                  <ChevronRight className="h-3.5 w-3.5 text-slate-300 group-hover:text-slate-600 group-hover:translate-x-0.5 transition-all shrink-0 mt-1" />
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </aside>
+  );
+
   return (
     <AppShell user={user} profile={profile} activeContextTitle="Learning Resource Marketplace">
       <script
@@ -272,278 +584,18 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <main className="space-y-5">
-          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-            <div className="grid gap-6 p-6 md:grid-cols-[210px_1fr]">
-              {/* Left Column: Standard Solid-Color Cover + Document Details */}
-              <div className="flex flex-col gap-3">
-                <ProjectCoverCard
-                  id={product.id}
-                  title={product.title}
-                  materialType={product.material_type}
-                  category={product.category}
-                  filePath={product.file_path}
-                  formatLabel={extension === "Word (.docx)" ? "DOCX" : extension}
-                  levelLabel={isDossierCover ? levelLabel : null}
-                />
-
-                {/* Document Details Specifications */}
-                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs space-y-2 flex-1 flex flex-col justify-between">
-                  <div className="flex items-center justify-between text-[11px] font-semibold text-slate-700 border-b border-slate-200/80 pb-1.5">
-                    <span className="uppercase tracking-wider text-[10px] text-slate-500 font-bold">Document Details</span>
-                    <span className="font-mono text-[10px] text-[#092B68] font-bold">Verified</span>
-                  </div>
-
-                  <dl className="space-y-1.5 text-[11px]">
-                    <div className="flex justify-between items-start gap-1">
-                      <dt className="text-slate-500">Resource:</dt>
-                      <dd className="font-semibold text-slate-800 text-right">{getMaterialTypeLabel(product.material_type)}</dd>
-                    </div>
-                    <div className="flex justify-between items-start gap-1">
-                      <dt className="text-slate-500">Format:</dt>
-                      <dd className="font-semibold text-slate-800 text-right">{extension}</dd>
-                    </div>
-                    <div className="flex justify-between items-start gap-1">
-                      <dt className="text-slate-500">Access:</dt>
-                      <dd className="font-semibold text-slate-800 text-right">Lifetime Access</dd>
-                    </div>
-                    <div className="flex justify-between items-start gap-1">
-                      <dt className="text-slate-500">Delivery:</dt>
-                      <dd className="font-semibold text-slate-800 text-right">Instant Download</dd>
-                    </div>
-                  </dl>
-
-                  <div className="pt-2 border-t border-slate-200/80 text-[10.5px] text-slate-500 flex items-center justify-between">
-                    <span>Category:</span>
-                    <span className="font-semibold text-slate-700 truncate max-w-[125px]">{product.category || "General"}</span>
-                  </div>
-                </div>
-              </div>
-              <div className="flex min-w-0 flex-col font-sans">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-md bg-blue-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#092B68]">{getMaterialTypeLabel(product.material_type)}</span>
-                  {product.category && <span className="rounded border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold text-[#565959]">{product.category}</span>}
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 ml-auto">
-                    <CheckCircle2 className="h-3 w-3" /> Instant download
-                  </span>
-                </div>
-                <h1 className="bp-project-title mt-3 text-xl sm:text-2xl leading-snug" title={product.title}>{briefTitle}</h1>
-                <p className="mt-1.5 text-xs text-[#565959]">By <span className="text-[#007185] hover:underline cursor-pointer font-medium">{publisherName}</span></p>
-                <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs text-[#565959]">
-                  <span className="inline-flex items-center gap-1 font-semibold text-[#0f1111]"><Star className="h-4 w-4 fill-[#ffa41c] text-[#de7921]" />{reviewCount ? average.toFixed(1) : "New"}{reviewCount > 0 && <span className="font-normal text-[#007185] hover:underline">({reviewCount} customer reviews)</span>}</span>
-                  {Number(product.download_count || 0) > 0 && (
-                    <span className="inline-flex items-center gap-1 text-[#565959]"><Download className="h-3.5 w-3.5 text-slate-400" />{Number(product.download_count).toLocaleString()} {Number(product.download_count) === 1 ? "download" : "downloads"}</span>
-                  )}
-                  <span className="inline-flex items-center gap-1 text-[#565959]"><FileText className="h-3.5 w-3.5 text-slate-400" />{extension}</span>
-                </div>
-                <div className="mt-3.5 border-t border-slate-100 pt-3">
-                  <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">About</h2>
-                  <StructuredDescription
-                    text={product.description}
-                    fallback="A verified digital resource for TVET learners."
-                    hidePrivateFields
-                    className="mt-1.5"
-                  />
-                </div>
-                <div className="mt-auto space-y-3 border-t border-slate-100 pt-3">
-                  {!canDownload && (hasPassAccess || activeReadPass.active) && (
-                    <div className="flex items-center justify-between rounded-lg border border-emerald-200/80 bg-emerald-50/70 px-3 py-1.5 text-[11px] font-semibold text-emerald-700">
-                      <span>
-                        {hasPassAccess
-                          ? "In-app reading included with Production pass"
-                          : `In-app reading active (${activeReadPass.scope === "all_notes" ? "All notes" : "This note"})`}
-                      </span>
-                      <a href="#reader" className="underline hover:text-emerald-900">
-                        Jump to reader
-                      </a>
-                    </div>
-                  )}
-
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <span className="block text-[10px] font-medium uppercase tracking-wider text-[#565959]">Price</span>
-                      <AmazonPrice
-                        amount={product.price_kes}
-                        originalAmount={product.original_price_kes}
-                        size="xl"
-                      />
-                    </div>
-                    {canDownload ? (
-                      <div className="flex flex-wrap gap-2">
-                        {product.file_path.startsWith("workspace-export:") ? (
-                          isAdmin ? (
-                            <a href={`/api/download?projectId=${product.id}&format=docx`} className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-[#092B68] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Download Word (.docx)</a>
-                          ) : (
-                            <Link href={`/library?personalize=${product.id}`} className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-[#092B68] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Personalize & Download Word (.docx)</Link>
-                          )
-                        ) : (
-                          <a href={`/api/download?projectId=${product.id}`} className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-[#092B68] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#07204f] shadow-xs"><Download className="h-4 w-4" /> Download</a>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
-                        <AddToCartButton
-                          projectId={product.id}
-                          title={briefTitle}
-                          priceKes={Number(product.price_kes || 0)}
-                          materialType={product.material_type}
-                          disabled={isOwner}
-                          className="w-full justify-center px-3.5 py-2.5 sm:w-auto"
-                        />
-                        <BuyButton
-                          projectId={product.id}
-                          title={briefTitle}
-                          priceKes={Number(product.price_kes || 0)}
-                          isOwner={isOwner}
-                          hasAccount={Boolean(user?.email)}
-                          className="w-full justify-center px-4 py-2.5 sm:w-auto"
-                        />
-                      </div>
-                    )}
-                  </div>
-                </div>
-                {!canDownload && !canReadInApp && readingPricing && (
-                  <ReadPassButtons
-                    projectId={product.id}
-                    title={briefTitle}
-                    singleNoteKes={readingPricing.singleNoteKes}
-                    fullNotesKes={readingPricing.fullNotesKes}
-                    durationHours={readingPricing.durationHours}
-                    hasAccount={Boolean(user)}
-                  />
-                )}
-              </div>
-            </div>
-          </section>
-
-          {canReadInApp && (
-            <section id="reader" className="overflow-hidden rounded-xl border border-emerald-200 bg-white shadow-xs">
-              <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Eye className="h-5 w-5" /></span>
-                <div>
-                  <h2 className="text-sm font-semibold tracking-tight text-slate-900">Read online</h2>
-                  <p className="text-[11px] text-slate-500">
-                    {hasPassAccess
-                      ? "Included with Production pass"
-                      : activeReadPass.expiresAt
-                      ? `Active until ${new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" }).format(new Date(activeReadPass.expiresAt))}`
-                      : "In-app reading pass"}
-                  </p>
-                </div>
-              </div>
-              {isPdfSource ? (
-                <SecurePdfViewer src={`/api/projects/${product.id}/read`} title={`${product.title} reader`} heightClass="h-[640px]" />
-              ) : (
-                <WebStudyReader projectId={product.id} title={briefTitle} />
-              )}
-            </section>
-          )}
-
-          {(!canReadInApp || hasGeneratedPreview) && (
-            <section id="preview" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-              {!canReadInApp && isReadableResource && <div id="reader" className="scroll-mt-20" />}
-              <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#092B68]"><Eye className="h-5 w-5" /></span><div><h2 className="text-sm font-semibold tracking-tight text-slate-900">{hasDocxSamplePreview ? "Sample Reader" : "Preview"}</h2>{hasGeneratedPreview ? <p className="text-[11px] text-slate-500">Sample values shown for editable fields</p> : hasDocxSamplePreview ? <p className="text-[11px] text-slate-500">Preview initial topics free before unlocking</p> : null}</div></div></div>
-              {hasPreview ? (hasGeneratedPreview ? <iframe title={`${product.title} sample preview`} src={`/api/projects/${product.id}/preview`} className="h-[520px] w-full bg-slate-50" /> : hasDocxSamplePreview ? <WebStudyReader projectId={product.id} title={briefTitle} previewMode singleNoteKes={readingPricing?.singleNoteKes} fullNotesKes={readingPricing?.fullNotesKes} durationHours={readingPricing?.durationHours} hasAccount={Boolean(user)} /> : product.preview_path ? <SecurePdfViewer src={`/api/projects/${product.id}/preview`} title={`${product.title} sample preview`} /> : <iframe title={`${product.title} sample preview`} src={`/api/projects/${product.id}/preview`} className="h-[520px] w-full bg-slate-50" />) : <div className="flex min-h-44 flex-col items-center justify-center gap-2 bg-slate-50/50 px-5 text-center"><FileText className="h-7 w-7 text-slate-400" /><p className="text-xs text-slate-600">No preview available.</p></div>}
-            </section>
-          )}
-
-          <section id="overview" className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-            <h2 className="text-sm font-semibold tracking-tight text-slate-900">{briefTitle}: Overview</h2>
-            <p className="mt-2 text-xs leading-5 text-slate-700">
-              {briefTitle} is a {getMaterialTypeLabel(product.material_type).toLowerCase()} resource for Kenya TVET learners{product.category ? `, filed under ${product.category}` : ""}. It suits {levelLabel.toLowerCase()} students preparing for coursework, continuous assessment tests and KNEC examinations.
-            </p>
-            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs sm:grid-cols-4">
-              <div><dt className="text-slate-500">Subject</dt><dd className="font-medium text-slate-900">{product.category || "General"}</dd></div>
-              <div><dt className="text-slate-500">Level</dt><dd className="font-medium text-slate-900">{levelLabel}</dd></div>
-              <div><dt className="text-slate-500">Format</dt><dd className="font-medium text-slate-900">{extension}</dd></div>
-              <div><dt className="text-slate-500">Price</dt><dd className="font-medium text-slate-900">KES {Number(product.price_kes || 0).toLocaleString()}</dd></div>
-            </dl>
-            <div className="mt-4 space-y-2 border-t border-slate-100 pt-3">
-              <details className="group text-xs">
-                <summary className="cursor-pointer font-semibold text-slate-900">How do I get {briefTitle}?</summary>
-                <p className="mt-1 leading-5 text-slate-700">Pay securely with M-Pesa or card. The download unlocks instantly and stays in your library for lifetime access.</p>
-              </details>
-              <details className="group text-xs">
-                <summary className="cursor-pointer font-semibold text-slate-900">Who is it for?</summary>
-                <p className="mt-1 leading-5 text-slate-700">Students at TVET institutions and technical colleges in Kenya studying {product.category || "this subject"}.</p>
-              </details>
-              <details className="group text-xs">
-                <summary className="cursor-pointer font-semibold text-slate-900">Which file format is provided?</summary>
-                <p className="mt-1 leading-5 text-slate-700">{extension}, readable on phones, tablets and computers.</p>
-              </details>
-            </div>
-          </section>
-
-          <section id="reviews" className="rounded-xl border border-slate-200 bg-white shadow-xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3"><h2 className="text-sm font-semibold tracking-tight text-slate-900">Reviews</h2><span className="inline-flex items-center gap-1 text-sm font-semibold text-slate-800"><Star className="h-4 w-4 fill-amber-400 text-amber-500" />{reviewCount ? average.toFixed(1) : "—"}<span className="text-xs font-normal text-slate-600">({reviewCount})</span></span></div>
-            {paidOrder && (
-              <ProductReviewForm
-                projectId={product.id}
-                initialRating={viewerReview?.rating ?? null}
-                initialComment={viewerReview?.comment ?? null}
-              />
-            )}
-            {reviews?.length ? <div className="divide-y divide-slate-100">{reviews.map((review, index) => <article key={`${review.created_at}-${index}`} className="px-4 py-3"><div className="flex items-center justify-between gap-3"><span className="text-xs font-semibold text-slate-900">Verified buyer</span><time className="text-[11px] text-slate-600">{new Date(review.created_at).toLocaleDateString()}</time></div><div className="mt-1 flex gap-0.5" aria-label={`${review.rating} out of 5 stars`}>{Array.from({ length: 5 }, (_, star) => <Star key={star} className={`h-3.5 w-3.5 ${star < review.rating ? "fill-amber-400 text-amber-500" : "text-slate-300"}`} />)}</div><p className="mt-2 whitespace-pre-line text-xs leading-5 text-slate-700">{review.comment}</p></article>)}</div> : <p className="px-4 py-8 text-center text-xs text-slate-600">No written reviews yet.</p>}
-          </section>
-        </main>
-
-        <aside className="space-y-4 xl:sticky xl:top-20 h-fit">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-            <div className="mb-3 flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#092B68]"><BookOpen className="h-5 w-5" /></span>
-              <h2 className="text-sm font-semibold tracking-tight text-slate-900">Included</h2>
-            </div>
-            <dl className="divide-y divide-slate-100 text-xs">
-              <div className="flex justify-between gap-3 py-2"><dt className="text-slate-600">Resource</dt><dd className="text-right font-medium text-slate-900">{getMaterialTypeLabel(product.material_type)}</dd></div>
-              <div className="flex justify-between gap-3 py-2"><dt className="text-slate-600">Subject</dt><dd className="text-right font-medium text-slate-900">{product.category || "General"}</dd></div>
-              <div className="flex justify-between gap-3 py-2"><dt className="text-slate-600">Format</dt><dd className="text-right font-medium text-slate-900">{extension}</dd></div>
-              <div className="flex justify-between gap-3 py-2"><dt className="text-slate-600">Access</dt><dd className="text-right font-medium text-slate-900">Lifetime download</dd></div>
-            </dl>
-            <Link href="/projects" className="mt-4 inline-flex text-xs font-semibold text-[#092B68] hover:text-[#07204f]">← Continue browsing</Link>
-          </div>
-
-          {relatedProducts && relatedProducts.length > 0 && (
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-              <div className="mb-3 flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#092B68]">
-                  <FileText className="h-5 w-5" />
-                </span>
-                <h2 className="text-sm font-semibold tracking-tight text-slate-900">Related</h2>
-              </div>
-
-              <div className="divide-y divide-slate-100">
-                {relatedProducts.map((item, idx) => {
-                  const relTitle = formatBriefTitle(item.title);
-                  const palette = getCanvasPalette(item.title || item.id, idx);
-                  return (
-                    <Link
-                      key={item.id}
-                      href={`/projects/${item.id}`}
-                      className="w-full text-left py-2.5 group flex items-start gap-2.5 transition-colors hover:bg-slate-50/70 -mx-1 px-1 rounded-md block"
-                    >
-                      <div
-                        className={`h-8 w-8 rounded shrink-0 flex items-center justify-center text-white text-[10px] font-mono font-semibold bg-gradient-to-br ${palette.bgGradient}`}
-                      >
-                        TH
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <h3 className="bp-project-title text-xs group-hover:text-[#092B68] line-clamp-1 transition-colors" title={item.title}>
-                          {relTitle}
-                        </h3>
-                        <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
-                          KES {Number(item.price_kes).toLocaleString()} · {getMaterialTypeLabel(item.material_type)}
-                        </p>
-                      </div>
-                      <ChevronRight className="h-3.5 w-3.5 text-slate-300 group-hover:text-slate-600 group-hover:translate-x-0.5 transition-all shrink-0 mt-1" />
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </aside>
-      </div>
+      <ProductReadingWorkspace
+        title={briefTitle}
+        canReadInApp={canReadInApp}
+        canDownload={canDownload}
+        downloadHref={downloadHref}
+        accessBadge={readingAccessBadge}
+        heroSection={heroSection}
+        readerSection={readerSection}
+        previewSection={previewSection}
+        detailsAndReviews={detailsAndReviews}
+        sidebar={sidebar}
+      />
     </AppShell>
   );
 }

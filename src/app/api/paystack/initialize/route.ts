@@ -20,11 +20,12 @@ import {
   grantReadingPassWithCredits,
   type ReadPassScope,
 } from "@/lib/billing/readingPasses";
+import { resolveReadPassPlan, type ReadPassPlanId } from "@/lib/billing/readPassPlans";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
-  const { projectId, projectIds, workspaceId, email: rawEmail, workspaceAccess, workspacePassDays, readScope, applyWallet = true } = body as {
+  const { projectId, projectIds, workspaceId, email: rawEmail, workspaceAccess, workspacePassDays, readScope, readPlanId, applyWallet = true } = body as {
     projectId?: string;
     projectIds?: string[];
     workspaceId?: string;
@@ -32,6 +33,7 @@ export async function POST(request: NextRequest) {
     workspaceAccess?: "production_pass";
     workspacePassDays?: number;
     readScope?: ReadPassScope;
+    readPlanId?: ReadPassPlanId;
     applyWallet?: boolean;
   };
 
@@ -53,7 +55,7 @@ export async function POST(request: NextRequest) {
     )
   );
 
-  if (normalizedIds.length === 0 && !workspaceId) {
+  if (normalizedIds.length === 0 && !workspaceId && !readScope) {
     return NextResponse.json({ error: "Missing projectId, projectIds, or workspaceId." }, { status: 400 });
   }
 
@@ -82,7 +84,8 @@ export async function POST(request: NextRequest) {
       });
     }
     const pricing = await getReadingPassPricing();
-    const grossReadKes = readScope === "single" ? pricing.singleNoteKes : pricing.fullNotesKes;
+    const selectedPlan = resolveReadPassPlan({ readScope, readPlanId, pricing });
+    const grossReadKes = selectedPlan.amountKes;
     const discount = await getCheckoutDiscountPreview({
       userId: user.id,
       grossAmountKes: grossReadKes,
@@ -98,7 +101,7 @@ export async function POST(request: NextRequest) {
       studentId: user.id,
       scope: readScope,
       projectId: projectId || null,
-      durationHours: pricing.durationHours,
+      durationHours: selectedPlan.durationHours,
       walletUsedKes: discount.walletCreditAppliedKes,
     });
     if (!granted.success) {
