@@ -1,17 +1,15 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  PASS_INCLUDED_MATERIAL_TYPES,
+  isPassIncludedMaterial,
+  isReadableMaterialFile,
+} from "@/lib/marketplace";
 
-/** Marketplace material included while a student holds an active Studio Production pass. */
-export const PASS_INCLUDED_MATERIAL_TYPES = ["lecture_notes", "study_guide", "past_paper"] as const;
-
-export function isPassIncludedMaterial(materialType: string | null | undefined): boolean {
-  return (PASS_INCLUDED_MATERIAL_TYPES as readonly string[]).includes(materialType || "");
-}
-
-export function isReadableMaterialFile(filePath: string | null | undefined): boolean {
-  const lower = (filePath || "").trim().toLowerCase();
-  if (!lower || lower.startsWith("workspace-export:")) return false;
-  return lower.endsWith(".pdf") || lower.endsWith(".docx");
-}
+export {
+  PASS_INCLUDED_MATERIAL_TYPES,
+  isPassIncludedMaterial,
+  isReadableMaterialFile,
+};
 
 export interface ActiveStudentPassInfo {
   active: boolean;

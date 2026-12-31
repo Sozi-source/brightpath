@@ -14,6 +14,7 @@ interface BuyButtonProps {
   isOwner?: boolean;
   hasAccount?: boolean;
   compact?: boolean;
+  responsiveLabel?: boolean;
   className?: string;
 }
 
@@ -24,6 +25,7 @@ export function BuyButton({
   isOwner = false,
   hasAccount: hasAccountProp,
   compact = false,
+  responsiveLabel = false,
   className = "",
 }: BuyButtonProps) {
   const [loading, setLoading] = useState(false);
@@ -67,12 +69,18 @@ export function BuyButton({
     }
   }
 
+  const accessibleLabel = isOwner
+    ? "Your listing"
+    : `Buy ${title}${priceKes > 0 ? ` — KES ${priceKes.toLocaleString()}` : ""}`;
+
   return (
     <>
       <button
         type="button"
         onClick={handleBuy}
         disabled={loading || isOwner}
+        aria-label={accessibleLabel}
+        title={accessibleLabel}
         className={`inline-flex items-center justify-center whitespace-nowrap shrink-0 rounded-lg border font-sans font-semibold transition-all active:scale-[0.98] cursor-pointer disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 disabled:opacity-100 ${
           compact
             ? "gap-1.5 py-1.5 text-xs bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 border-indigo-600 hover:border-indigo-700 text-white shadow-2xs"
@@ -82,12 +90,27 @@ export function BuyButton({
         {loading ? (
           <>
             <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
-            <span>Processing...</span>
+            {responsiveLabel ? (
+              <span className="hidden @[205px]:inline">Wait...</span>
+            ) : (
+              <span>Processing...</span>
+            )}
           </>
         ) : (
           <>
             <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
-            <span>{isOwner ? "Your listing" : "Buy now"}</span>
+            {responsiveLabel ? (
+              isOwner ? (
+                <span className="hidden @[205px]:inline">Owned</span>
+              ) : (
+                <>
+                  <span className="hidden @[205px]:inline @[255px]:hidden">Buy</span>
+                  <span className="hidden @[255px]:inline">Buy now</span>
+                </>
+              )
+            ) : (
+              <span>{isOwner ? "Your listing" : "Buy now"}</span>
+            )}
           </>
         )}
       </button>

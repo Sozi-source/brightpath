@@ -19,6 +19,19 @@ export function isMarketplaceMaterialType(value: string): value is MarketplaceMa
   return MARKETPLACE_MATERIAL_TYPES.some((item) => item.value === value);
 }
 
+/** Marketplace materials eligible for in-app reading passes. */
+export const PASS_INCLUDED_MATERIAL_TYPES = ["lecture_notes", "study_guide", "past_paper"] as const;
+
+export function isPassIncludedMaterial(materialType: string | null | undefined): boolean {
+  return (PASS_INCLUDED_MATERIAL_TYPES as readonly string[]).includes(materialType || "");
+}
+
+export function isReadableMaterialFile(filePath: string | null | undefined): boolean {
+  const lower = (filePath || "").trim().toLowerCase();
+  if (!lower || lower.startsWith("workspace-export:")) return false;
+  return lower.endsWith(".pdf") || lower.endsWith(".docx");
+}
+
 const LOWERCASE_TITLE_WORDS = new Set([
   "a", "an", "and", "as", "at", "by", "for", "from", "in", "into", "of", "on", "or", "the", "to", "with",
 ]);

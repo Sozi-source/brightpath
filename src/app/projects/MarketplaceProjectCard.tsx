@@ -4,7 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { BookOpen, CheckCircle2, Eye, FileText, Star } from "lucide-react";
 import type { Project } from "@/types/database";
-import { formatBriefTitle, getMaterialTypeLabel } from "@/lib/marketplace";
+import {
+  formatBriefTitle,
+  getMaterialTypeLabel,
+  isPassIncludedMaterial,
+  isReadableMaterialFile,
+} from "@/lib/marketplace";
 import { BuyButton } from "@/components/BuyButton";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { MarketplaceCoverArtwork } from "./MarketplaceCoverArtwork";
@@ -80,6 +85,9 @@ export function MarketplaceProjectCard({
     ["business_plan", "research_project", "technical_project"].includes(
       project.material_type
     ) && Boolean(project.file_path?.startsWith("workspace-export:"));
+  const isReadable =
+    isPassIncludedMaterial(project.material_type) &&
+    isReadableMaterialFile(project.file_path);
   const hasPreview = Boolean(project.preview_path || hasGeneratedPreview);
   const showThumbImg = Boolean(project.thumbnail_path) && !thumbFailed;
 
@@ -203,16 +211,30 @@ export function MarketplaceProjectCard({
         </div>
       </div>
 
-      {/* Footer: Balanced Preview + Buy Now pair & subtle Add to Cart link */}
-      <footer className="mt-2.5 flex flex-col gap-1.5 border-t border-slate-100 pt-2.5">
-        <div className="grid grid-cols-1 gap-2 @[200px]:grid-cols-2">
-          <Link
-            href={hasPreview ? `/projects/${project.id}#preview` : `/projects/${project.id}`}
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/50 hover:text-indigo-700 transition-colors"
-          >
-            <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{hasPreview ? "Preview" : "View"}</span>
-          </Link>
+      {/* Footer: Single-row primary action + Buy + compact icon Add to Cart */}
+      <footer className="mt-2.5 border-t border-slate-100 pt-2.5">
+        <div className="flex items-center gap-1.5">
+          {isReadable ? (
+            <Link
+              href={`/projects/${project.id}#reader`}
+              aria-label={`Read ${cardTitle}`}
+              title={`Read ${cardTitle}`}
+              className="inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 text-xs font-semibold text-emerald-800 hover:border-emerald-400 hover:bg-emerald-100/70 hover:text-emerald-900 transition-colors"
+            >
+              <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Read</span>
+            </Link>
+          ) : (
+            <Link
+              href={hasPreview ? `/projects/${project.id}#preview` : `/projects/${project.id}`}
+              aria-label={`${hasPreview ? "Preview" : "View"} ${cardTitle}`}
+              title={hasPreview ? "Preview" : "View details"}
+              className="inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/50 hover:text-indigo-700 transition-colors"
+            >
+              <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{hasPreview ? "Preview" : "View"}</span>
+            </Link>
+          )}
 
           <BuyButton
             projectId={project.id}
@@ -221,19 +243,20 @@ export function MarketplaceProjectCard({
             isOwner={isOwner}
             hasAccount={viewerHasAccount}
             compact
-            className="h-9 w-full px-2.5"
+            responsiveLabel
+            className="h-9 w-9 @[205px]:w-auto @[205px]:flex-1 px-0 @[205px]:px-2.5"
+          />
+
+          <AddToCartButton
+            projectId={project.id}
+            title={cardTitle}
+            priceKes={currentPrice}
+            materialType={project.material_type}
+            disabled={isOwner}
+            compact
+            className="h-9 w-9 shrink-0"
           />
         </div>
-
-        <AddToCartButton
-          projectId={project.id}
-          title={cardTitle}
-          priceKes={currentPrice}
-          materialType={project.material_type}
-          disabled={isOwner}
-          variant="link"
-          className="h-7 w-full"
-        />
       </footer>
     </article>
   );
