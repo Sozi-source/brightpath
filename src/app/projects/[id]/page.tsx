@@ -162,10 +162,7 @@ export default async function MarketplaceProductPage({ params, searchParams }: M
   const reviewQuery = hasValidReviewToken ? `?review=${encodeURIComponent(reviewToken)}` : "";
   const readerHref = `/projects/${product.id}/read${reviewQuery}`;
   let heroCoverUrl: string | null = null;
-  const heroIsThumbnail = Boolean(product.thumbnail_path);
-  if (product.thumbnail_path) {
-    heroCoverUrl = `/api/projects/${product.id}/thumbnail${reviewQuery}`;
-  } else if (product.cover_path) {
+  if (product.cover_path) {
     const { data: signedCover } = await adminClient.storage
       .from("project-files")
       .createSignedUrl(product.cover_path, 900, { download: false });
@@ -292,7 +289,7 @@ export default async function MarketplaceProductPage({ params, searchParams }: M
               <img
                 src={heroCoverUrl}
                 alt={briefTitle}
-                className={`block w-full object-cover ${heroIsThumbnail ? "aspect-[16/9]" : "aspect-[2/3]"}`}
+                className="block w-full aspect-[3/4] object-cover"
               />
             </div>
           ) : (
