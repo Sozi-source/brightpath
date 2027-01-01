@@ -88,7 +88,10 @@ export function MarketplaceProjectCard({
     isPassIncludedMaterial(project.material_type) &&
     isReadableMaterialFile(project.file_path);
   const hasPreview = Boolean(project.preview_path || hasGeneratedPreview);
-  const showThumbImg = Boolean(project.thumbnail_path) && !thumbFailed;
+  const showThumbImg = Boolean(project.thumbnail_path || project.cover_path) && !thumbFailed;
+  const fallbackImgSrc = project.thumbnail_path
+    ? `/api/projects/${project.id}/thumbnail`
+    : `/api/projects/${project.id}/cover`;
 
   const pageCount =
     project.page_count != null && Number(project.page_count) > 0
@@ -134,7 +137,7 @@ export function MarketplaceProjectCard({
             showThumbImg ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
-                src={thumbnailUrl || `/api/projects/${project.id}/thumbnail`}
+                src={thumbnailUrl || fallbackImgSrc}
                 alt={cardTitle}
                 width={720}
                 height={405}

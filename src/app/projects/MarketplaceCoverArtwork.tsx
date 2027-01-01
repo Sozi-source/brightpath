@@ -244,18 +244,19 @@ export function MarketplaceCoverArtwork({
     >
       {customMedia ?? <MinimalDocumentFallback theme={theme} fileExt={fileExt} />}
 
-      {/* Top-left resource type badge */}
-      <span
-        className={`absolute top-2.5 left-2.5 max-w-[62%] truncate rounded-md px-2 py-0.5 text-[10px] @[220px]:text-[10.5px] font-semibold tracking-tight shadow-2xs ${theme.pillBg}`}
-      >
-        {typeLabel}
-      </span>
-
-      {/* Top-right file format pill */}
-      <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-md border border-slate-200/80 bg-white/95 px-1.5 py-0.5 font-mono text-[9.5px] @[220px]:text-[10px] font-semibold text-slate-800 shadow-2xs">
-        <FileText className="h-2.5 w-2.5 text-slate-500" aria-hidden="true" />
-        {fileExt}
-      </span>
+      {!customMedia && (
+        <>
+          <span
+            className={`absolute top-2.5 left-2.5 max-w-[62%] truncate rounded-md px-2 py-0.5 text-[10px] @[220px]:text-[10.5px] font-semibold tracking-tight shadow-2xs ${theme.pillBg}`}
+          >
+            {typeLabel}
+          </span>
+          <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-md border border-slate-200/80 bg-white/95 px-1.5 py-0.5 font-mono text-[9.5px] @[220px]:text-[10px] font-semibold text-slate-800 shadow-2xs">
+            <FileText className="h-2.5 w-2.5 text-slate-500" aria-hidden="true" />
+            {fileExt}
+          </span>
+        </>
+      )}
 
       {/* Optional bottom-right discount chip */}
       {discountPct > 0 && (
