@@ -756,7 +756,26 @@ def parse_doc1_slice(doc1: Document, p_start: int, p_end: int) -> tuple[list[tup
                 mode = "BODY"
 
             if mode == "QUESTIONS":
-                q_clean = re.sub(r"^\d+[.)]\s*", "", clean(raw))
+                q_raw = clean(raw)
+                is_numbered_q = bool(re.match(r"^\d+[.)]\s*", q_raw))
+                if (
+                    not is_numbered_q
+                    and questions
+                    and ("the following" in questions[-1].lower() or questions[-1].endswith(":"))
+                    and len(q_raw.split()) <= 5
+                    and "?" not in q_raw
+                ):
+                    prev_q = questions[-1].rstrip("?:. ")
+                    sub_clean = re.sub(r"^(?:\([a-z0-9]+\)|[a-z]\)|[-•])\s*", "", q_raw, flags=re.I).strip()
+                    if sub_clean:
+                        existing_letters = len(re.findall(r"\([a-z]\)", prev_q))
+                        next_letter = chr(ord("a") + existing_letters)
+                        if existing_letters > 0:
+                            questions[-1] = f"{prev_q}, ({next_letter}) {sub_clean}."
+                        else:
+                            questions[-1] = f"{prev_q}: ({next_letter}) {sub_clean}."
+                    continue
+                q_clean = re.sub(r"^\d+[.)]\s*", "", q_raw)
                 if (len(q_clean.split()) >= 4 and "?" in q_clean) or len(q_clean.split()) >= 6:
                     questions.append(q_clean if q_clean.endswith(("?", ".")) else q_clean + "?")
                 continue

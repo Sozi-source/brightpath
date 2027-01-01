@@ -68,6 +68,8 @@ interface WebStudyReaderProps {
   fullNotesKes?: number;
   durationHours?: number;
   hasAccount?: boolean;
+  reviewToken?: string | null;
+  coverImageUrl?: string | null;
   initialDoc?: StructuredStudyDocument | null;
   initialProgress?: ReaderProgressSnapshot | null;
 }
@@ -750,6 +752,8 @@ export function WebStudyReader({
   fullNotesKes,
   durationHours = 24,
   hasAccount = false,
+  reviewToken = null,
+  coverImageUrl = null,
   initialDoc = null,
   initialProgress = null,
 }: WebStudyReaderProps) {
@@ -958,9 +962,10 @@ export function WebStudyReader({
       };
     }
 
+    const reviewSuffix = reviewToken ? `&review=${encodeURIComponent(reviewToken)}` : "";
     const endpoint = previewMode
-      ? `/api/projects/${projectId}/preview?format=json`
-      : `/api/projects/${projectId}/read?format=json`;
+      ? `/api/projects/${projectId}/preview?format=json${reviewSuffix}`
+      : `/api/projects/${projectId}/read?format=json${reviewSuffix}`;
 
     const docPromise = fetch(endpoint, {
       headers: { "x-brightpath-viewer": "1" },
@@ -2433,6 +2438,16 @@ export function WebStudyReader({
 
                   {/* Center Cover Showcase */}
                   <div className="py-7 text-center sm:py-9">
+                    {coverImageUrl && (
+                      <div className="mx-auto mb-5 w-44 sm:w-52 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={coverImageUrl}
+                          alt={title}
+                          className="block w-full aspect-[2/3] object-cover"
+                        />
+                      </div>
+                    )}
                     {doc.cover?.unitLabel && (
                       <p
                         className={`font-mono text-[11px] font-semibold uppercase tracking-wider ${

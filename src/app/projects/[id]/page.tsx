@@ -14,13 +14,18 @@ import { AmazonPrice } from "@/components/ui/AmazonPrice";
 import { ProjectCoverCard } from "@/components/ui/ProjectCoverCard";
 import { StructuredDescription } from "@/components/ui/StructuredDescription";
 import { ProductReviewForm } from "@/components/reviews/ProductReviewForm";
+import { verifyReviewInviteToken } from "@/lib/billing/reviewInvites";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getMaterialTypeLabel, formatBriefTitle } from "@/lib/marketplace";
 import { getCanvasPalette } from "@/lib/canvasTheme";
 import { SITE_URL, truncateSeoText } from "@/lib/seo";
 import type { UserProfile } from "@/types/database";
 
-type MarketplaceProductPageProps = { params: Promise<{ id: string }> };
+type MarketplaceProductPageProps = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ review?: string }>;
+};
 
 export async function generateMetadata({
   params,
@@ -85,10 +90,12 @@ export async function generateMetadata({
   };
 }
 
-export default async function MarketplaceProductPage({ params }: MarketplaceProductPageProps) {
+export default async function MarketplaceProductPage({ params, searchParams }: MarketplaceProductPageProps) {
   await connection();
-  const { id } = await params;
+  const [{ id }, { review: rawReviewToken }] = await Promise.all([params, searchParams]);
+  const reviewToken = rawReviewToken?.trim() || "";
   const supabase = await createClient();
+  const adminClient = createAdminClient();
   const { data: { user } } = await supabase.auth.getUser();
 
   let profile: UserProfile | null = null;
@@ -98,24 +105,42 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
   }
   const isAdmin = profile?.role === "admin";
 
-  const { data: product } = await supabase.from("projects")
-    .select("*, profiles:trainer_id(full_name)").eq("id", id).maybeSingle();
+  const { data: product } = await adminClient
+    .from("projects")
+    .select("*, profiles:trainer_id(full_name)")
+    .eq("id", id)
+    .maybeSingle();
   if (!product) notFound();
   const isOwner = product.trainer_id === user?.id;
-  if (product.status !== "published" && !isAdmin && !isOwner) {
+  const hasValidReviewToken = verifyReviewInviteToken(product.id, product.trainer_id, reviewToken);
+  if (product.status !== "published" && !isAdmin && !isOwner && !hasValidReviewToken) {
     notFound();
   }
 
-  const [{ data: rating }, { data: reviews }, { data: relatedProducts }] = await Promise.all([
-    supabase.from("marketplace_project_rating_stats").select("rating_average, review_count").eq("project_id", id).maybeSingle(),
-    supabase.from("marketplace_project_public_reviews").select("rating, comment, created_at").eq("project_id", id).order("created_at", { ascending: false }).limit(20),
+  const isPublished = product.status === "published";
+  const [ratingRes, reviewsRes, { data: relatedProducts }] = await Promise.all([
+    isPublished
+      ? supabase.from("marketplace_project_rating_stats").select("rating_average, review_count").eq("project_id", id).maybeSingle()
+      : adminClient.from("project_reviews").select("rating").eq("project_id", id),
+    isPublished
+      ? supabase.from("marketplace_project_public_reviews").select("rating, comment, created_at").eq("project_id", id).order("created_at", { ascending: false }).limit(20)
+      : adminClient.from("project_reviews").select("rating, comment, created_at").eq("project_id", id).order("created_at", { ascending: false }).limit(20),
     supabase.from("projects").select("id, title, price_kes, category, material_type").neq("id", id).eq("status", "published").limit(3),
   ]);
+  const rating = isPublished
+    ? (ratingRes.data as { rating_average?: number; review_count?: number } | null)
+    : (() => {
+        const rows = (ratingRes.data as Array<{ rating: number }> | null) || [];
+        const count = rows.length;
+        const avg = count ? rows.reduce((sum, r) => sum + Number(r.rating || 0), 0) / count : 0;
+        return { rating_average: avg, review_count: count };
+      })();
+  const reviews = (reviewsRes.data as Array<{ rating: number; comment: string; created_at: string }> | null) || [];
   const { data: paidOrder } = user && !isOwner && !isAdmin
     ? await supabase.from("orders").select("id").eq("student_id", user.id).eq("project_id", id).eq("status", "paid").maybeSingle()
     : { data: null };
-  const { data: viewerReview } = user && paidOrder
-    ? await supabase.from("project_reviews").select("rating, comment").eq("project_id", id).eq("student_id", user.id).maybeSingle()
+  const { data: viewerReview } = user && (paidOrder || hasValidReviewToken)
+    ? await adminClient.from("project_reviews").select("rating, comment").eq("project_id", id).eq("student_id", user.id).maybeSingle()
     : { data: null };
   const isReadableResource =
     isPassIncludedMaterial(product.material_type) &&
@@ -133,7 +158,19 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
       : Promise.resolve(null),
   ]);
   const canDownload = isOwner || isAdmin || Boolean(paidOrder);
-  const canReadInApp = isReadableResource && (canDownload || hasPassAccess || activeReadPass.active);
+  const canReadInApp = isReadableResource && (canDownload || hasPassAccess || activeReadPass.active || hasValidReviewToken);
+  const reviewQuery = hasValidReviewToken ? `?review=${encodeURIComponent(reviewToken)}` : "";
+  const readerHref = `/projects/${product.id}/read${reviewQuery}`;
+  let heroCoverUrl: string | null = null;
+  const heroIsThumbnail = Boolean(product.thumbnail_path);
+  if (product.thumbnail_path) {
+    heroCoverUrl = `/api/projects/${product.id}/thumbnail${reviewQuery}`;
+  } else if (product.cover_path) {
+    const { data: signedCover } = await adminClient.storage
+      .from("project-files")
+      .createSignedUrl(product.cover_path, 900, { download: false });
+    heroCoverUrl = signedCover?.signedUrl || `/api/projects/${product.id}/cover${reviewQuery}`;
+  }
   const average = Number(rating?.rating_average || 0);
   const reviewCount = Number(rating?.review_count || 0);
   const publisher = product.profiles as unknown as { full_name?: string | null } | null;
@@ -247,17 +284,28 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
   const heroSection = (
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
       <div className="grid gap-6 p-6 md:grid-cols-[210px_1fr]">
-        {/* Left Column: Standard Solid-Color Cover + Document Details */}
+        {/* Left Column: Uploaded Cover Image (or Standard Cover Card) + Document Details */}
         <div className="flex flex-col gap-3">
-          <ProjectCoverCard
-            id={product.id}
-            title={product.title}
-            materialType={product.material_type}
-            category={product.category}
-            filePath={product.file_path}
-            formatLabel={extension === "Word (.docx)" ? "DOCX" : extension}
-            levelLabel={isDossierCover ? levelLabel : null}
-          />
+          {heroCoverUrl ? (
+            <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xs">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={heroCoverUrl}
+                alt={briefTitle}
+                className={`block w-full object-cover ${heroIsThumbnail ? "aspect-[16/9]" : "aspect-[2/3]"}`}
+              />
+            </div>
+          ) : (
+            <ProjectCoverCard
+              id={product.id}
+              title={product.title}
+              materialType={product.material_type}
+              category={product.category}
+              filePath={product.file_path}
+              formatLabel={extension === "Word (.docx)" ? "DOCX" : extension}
+              levelLabel={isDossierCover ? levelLabel : null}
+            />
+          )}
 
           {/* Document Details Specifications */}
           <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs space-y-2 flex-1 flex flex-col justify-between">
@@ -318,15 +366,17 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
             />
           </div>
           <div className="mt-auto space-y-3 border-t border-slate-100 pt-3">
-            {!canDownload && isReadableResource && (hasPassAccess || activeReadPass.active) && (
+            {!canDownload && isReadableResource && (hasPassAccess || activeReadPass.active || hasValidReviewToken) && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200/80 bg-emerald-50/70 px-3 py-2 text-[11px] font-semibold text-emerald-700">
                 <span>
-                  {hasPassAccess
+                  {hasValidReviewToken
+                    ? "Private Reviewer Access — Read the full manuscript online"
+                    : hasPassAccess
                     ? "Online reading included with Production pass"
                     : `Online reading active (${activeReadPass.scope === "all_notes" ? "All units" : "This unit"})`}
                 </span>
                 <Link
-                  href={`/projects/${product.id}/read`}
+                  href={readerHref}
                   className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-[#092B68] px-2.5 text-[11px] font-semibold text-white shadow-xs hover:bg-[#07204f] transition-colors"
                 >
                   <BookOpen className="h-3.5 w-3.5" />
@@ -348,7 +398,7 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
                 <div className="flex flex-wrap gap-2">
                   {isReadableResource && (
                     <Link
-                      href={`/projects/${product.id}/read`}
+                      href={readerHref}
                       className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors shadow-xs"
                     >
                       <BookOpen className="h-4 w-4" />
@@ -438,7 +488,7 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
               </div>
             </div>
             <Link
-              href={`/projects/${product.id}/read`}
+              href={readerHref}
               className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700 transition-colors"
             >
               <BookOpen className="h-4 w-4" />
@@ -460,11 +510,11 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
           </div>
           {hasPreview ? (
             hasGeneratedPreview ? (
-              <iframe title={`${product.title} sample preview`} src={`/api/projects/${product.id}/preview`} className="h-[520px] w-full bg-slate-50" />
+              <iframe title={`${product.title} sample preview`} src={`/api/projects/${product.id}/preview${reviewQuery}`} className="h-[520px] w-full bg-slate-50" />
             ) : product.preview_path ? (
-              <SecurePdfViewer src={`/api/projects/${product.id}/preview`} title={`${product.title} sample preview`} />
+              <SecurePdfViewer src={`/api/projects/${product.id}/preview${reviewQuery}`} title={`${product.title} sample preview`} />
             ) : (
-              <iframe title={`${product.title} sample preview`} src={`/api/projects/${product.id}/preview`} className="h-[520px] w-full bg-slate-50" />
+              <iframe title={`${product.title} sample preview`} src={`/api/projects/${product.id}/preview${reviewQuery}`} className="h-[520px] w-full bg-slate-50" />
             )
           ) : (
             <div className="flex min-h-44 flex-col items-center justify-center gap-2 bg-slate-50/50 px-5 text-center">
@@ -508,12 +558,24 @@ export default async function MarketplaceProductPage({ params }: MarketplaceProd
 
       <section id="reviews" className="rounded-xl border border-slate-200 bg-white shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3"><h2 className="text-sm font-semibold tracking-tight text-slate-900">Reviews</h2><span className="inline-flex items-center gap-1 text-sm font-semibold text-slate-800"><Star className="h-4 w-4 fill-amber-400 text-amber-500" />{reviewCount ? average.toFixed(1) : "—"}<span className="text-xs font-normal text-slate-600">({reviewCount})</span></span></div>
-        {paidOrder && (
+        {(paidOrder || (hasValidReviewToken && user && !isOwner)) && (
           <ProductReviewForm
             projectId={product.id}
             initialRating={viewerReview?.rating ?? null}
             initialComment={viewerReview?.comment ?? null}
+            reviewToken={hasValidReviewToken ? reviewToken : null}
           />
+        )}
+        {hasValidReviewToken && !user && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-4 py-3 text-xs text-slate-700">
+            <span>Sign in to submit your rating and reviewer notes.</span>
+            <Link
+              href={`/login?redirect=${encodeURIComponent(`/projects/${product.id}${reviewQuery}`)}`}
+              className="rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-indigo-700"
+            >
+              Sign in to Review
+            </Link>
+          </div>
         )}
         {reviews?.length ? <div className="divide-y divide-slate-100">{reviews.map((review, index) => <article key={`${review.created_at}-${index}`} className="px-4 py-3"><div className="flex items-center justify-between gap-3"><span className="text-xs font-semibold text-slate-900">Verified buyer</span><time className="text-[11px] text-slate-600">{new Date(review.created_at).toLocaleDateString()}</time></div><div className="mt-1 flex gap-0.5" aria-label={`${review.rating} out of 5 stars`}>{Array.from({ length: 5 }, (_, star) => <Star key={star} className={`h-3.5 w-3.5 ${star < review.rating ? "fill-amber-400 text-amber-500" : "text-slate-300"}`} />)}</div><p className="mt-2 whitespace-pre-line text-xs leading-5 text-slate-700">{review.comment}</p></article>)}</div> : <p className="px-4 py-8 text-center text-xs text-slate-600">No written reviews yet.</p>}
       </section>

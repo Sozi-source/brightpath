@@ -14,10 +14,15 @@ import {
   Loader2,
   Sparkles,
   RotateCcw,
+  Copy,
 } from "lucide-react";
 import type { Project, ContentStatus } from "@/types/database";
 import { MARKETPLACE_MATERIAL_TYPES, formatBriefTitle, type MarketplaceMaterialType } from "@/lib/marketplace";
-import { adminUpdateMarketplaceProduct, adminDeleteMarketplaceProduct } from "@/app/admin/actions";
+import {
+  adminUpdateMarketplaceProduct,
+  adminDeleteMarketplaceProduct,
+  getProjectReviewInviteUrlAction,
+} from "@/app/admin/actions";
 import { ProjectCoverCard } from "@/components/ui/ProjectCoverCard";
 
 interface AdminProductEditModalProps {
@@ -93,6 +98,7 @@ export function AdminProductEditModal({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<boolean>(false);
+  const [copiedReviewLink, setCopiedReviewLink] = useState<boolean>(false);
 
   if (!isOpen) return null;
 
@@ -131,6 +137,22 @@ export function AdminProductEditModal({
     setCoverPreviewUrl(null);
     setRemoveCover(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleCopyReviewerLink = async () => {
+    setErrorMessage(null);
+    const res = await getProjectReviewInviteUrlAction(project.id);
+    if (!res.success) {
+      setErrorMessage(res.error);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(res.url);
+      setCopiedReviewLink(true);
+      setTimeout(() => setCopiedReviewLink(false), 2500);
+    } catch {
+      setSuccessMessage(`Reviewer link: ${res.url}`);
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -698,7 +720,24 @@ export function AdminProductEditModal({
                 <span className="text-xs font-semibold text-slate-800">Verification & Preview:</span>
                 <p className="text-[11px] text-slate-500">Test downloads and inspect public marketplace page.</p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleCopyReviewerLink}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 shadow-xs cursor-pointer"
+                >
+                  {copiedReviewLink ? (
+                    <>
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
+                      <span className="text-emerald-800">Reviewer Link Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      <span>Copy Reviewer Link</span>
+                    </>
+                  )}
+                </button>
                 <Link
                   href={`/projects/${project.id}`}
                   target="_blank"

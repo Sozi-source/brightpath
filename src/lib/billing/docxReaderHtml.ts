@@ -608,6 +608,11 @@ function extractDocxRawBlocks(
         continue;
       }
 
+      // Skip Word-generated TOC entries and dot-leader TOC lines
+      if (/^TOC(?:\s*\d+|Heading)?$/i.test(styleVal) || /(?:\.{4,}|(?:\.\s+){4,})\s*\d{1,4}\s*$/.test(plain)) {
+        continue;
+      }
+
       if (isTopicBannerVisual) {
         seenFirstSection = true;
         seenVisualTopicBanner = true;

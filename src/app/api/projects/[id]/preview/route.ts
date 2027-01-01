@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createBusinessPlanHtml, type BusinessPlanDocumentDetails } from "@/lib/studio/business-plan/businessPlanHtml";
 import { loadCachedDocxStudyDocument } from "@/lib/billing/docxStudyLoader";
 import { isPassIncludedMaterial, isReadableMaterialFile } from "@/lib/billing/studentPass";
+import { verifyReviewInviteToken } from "@/lib/billing/reviewInvites";
 import { NextResponse, type NextRequest } from "next/server";
 
 const PREVIEW_VALUES: Record<string, string> = {
@@ -259,23 +260,30 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
   }
 
   const { id } = await context.params;
+  const reviewToken = request.nextUrl.searchParams.get("review");
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  const { data: project } = await supabase.from("projects")
-    .select("preview_path, file_path, title, material_type, status, trainer_id").eq("id", id).maybeSingle();
+  const adminClient = createAdminClient();
+  const [{ data: { user } }, { data: project }] = await Promise.all([
+    supabase.auth.getUser(),
+    adminClient
+      .from("projects")
+      .select("preview_path, file_path, title, material_type, status, trainer_id")
+      .eq("id", id)
+      .maybeSingle(),
+  ]);
   const previewKind = previewKindFor(project?.material_type);
   const isWorkspaceExport = Boolean(previewKind) && Boolean(project?.file_path?.startsWith("workspace-export:"));
   const isReadableDocxSample =
     format === "json" &&
     Boolean(project) &&
     isPassIncludedMaterial(project?.material_type) &&
-    isReadableMaterialFile(project?.file_path) &&
-    Boolean(project?.file_path?.toLowerCase().endsWith(".docx"));
+    isReadableMaterialFile(project?.file_path);
 
   if (!project || (!project.preview_path && !isWorkspaceExport && !isReadableDocxSample)) {
     return NextResponse.json({ error: "Preview unavailable." }, { status: 404 });
   }
-  if (project.status !== "published") {
+  const hasValidReviewToken = verifyReviewInviteToken(id, project.trainer_id, reviewToken);
+  if (project.status !== "published" && !hasValidReviewToken) {
     if (!user) return NextResponse.json({ error: "Preview unavailable." }, { status: 404 });
     const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
     if (project.trainer_id !== user.id && profile?.role !== "admin") return NextResponse.json({ error: "Preview unavailable." }, { status: 404 });
@@ -285,8 +293,11 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     if (!isViewerRequest) {
       return NextResponse.json({ error: "Preview is available inside the app only." }, { status: 403 });
     }
+    const targetDocxPath = project.file_path.toLowerCase().endsWith(".docx")
+      ? project.file_path
+      : project.file_path.replace(/\.pdf$/i, ".docx");
     const sample = await loadCachedDocxStudyDocument({
-      filePath: project.file_path,
+      filePath: targetDocxPath,
       title: project.title,
       sampleTopicLimit: 2,
     });

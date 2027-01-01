@@ -20,7 +20,12 @@ export function isMarketplaceMaterialType(value: string): value is MarketplaceMa
 }
 
 /** Marketplace materials eligible for in-app reading passes. */
-export const PASS_INCLUDED_MATERIAL_TYPES = ["lecture_notes", "study_guide", "past_paper"] as const;
+export const PASS_INCLUDED_MATERIAL_TYPES = [
+  "lecture_notes",
+  "study_guide",
+  "past_paper",
+  "reference_book",
+] as const;
 
 export function isPassIncludedMaterial(materialType: string | null | undefined): boolean {
   return (PASS_INCLUDED_MATERIAL_TYPES as readonly string[]).includes(materialType || "");

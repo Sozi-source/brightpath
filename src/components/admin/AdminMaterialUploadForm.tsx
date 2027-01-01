@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   CheckCircle2,
+  Copy,
   ExternalLink,
   FileText,
   Image as ImageIcon,
@@ -16,6 +17,7 @@ import { MARKETPLACE_MATERIAL_TYPES, type MarketplaceMaterialType } from "@/lib/
 import { createClient } from "@/lib/supabase/client";
 import {
   finalizeMarketplaceMaterialUploadAction,
+  getProjectReviewInviteUrlAction,
   prepareMarketplaceMaterialUploadAction,
 } from "@/app/admin/actions";
 import type { ContentStatus } from "@/types/database";
@@ -62,6 +64,7 @@ export function AdminMaterialUploadForm() {
   const [phase, setPhase] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<{ id: string; title: string; status: ContentStatus } | null>(null);
+  const [copiedReviewLink, setCopiedReviewLink] = useState(false);
 
   function resetForm() {
     setTitle("");
@@ -256,7 +259,25 @@ export function AdminMaterialUploadForm() {
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
             <span>Saved: {created.title}</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={async () => {
+                if (!created) return;
+                const res = await getProjectReviewInviteUrlAction(created.id);
+                if (!res.success) {
+                  setError(res.error);
+                  return;
+                }
+                await navigator.clipboard.writeText(res.url);
+                setCopiedReviewLink(true);
+                setTimeout(() => setCopiedReviewLink(false), 2500);
+              }}
+              className="inline-flex items-center gap-1 rounded-md border border-indigo-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-800 hover:bg-indigo-50 cursor-pointer"
+            >
+              <Copy className="h-3 w-3" />
+              <span>{copiedReviewLink ? "Copied Reviewer Link" : "Copy Reviewer Link"}</span>
+            </button>
             <Link
               href={`/projects/${created.id}`}
               className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"

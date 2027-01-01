@@ -13,6 +13,7 @@ import { getWorkspaceSections, getSectionStarterContent } from "@/lib/studio/tem
 import { unlockWorkspaceExport } from "@/lib/billing/paystack";
 import { grantCreditsBulk, grantCreditsToStudent } from "@/lib/billing/adminCredits";
 import { normalizeMpesaReceiptCode, parseTillReceiptFromReference } from "@/lib/billing/mpesaTill";
+import { buildReviewInviteUrl } from "@/lib/billing/reviewInvites";
 
 async function verifyAdmin() {
   const supabase = await createClient();
@@ -1557,6 +1558,34 @@ export async function finalizeMarketplaceMaterialUploadAction(input: {
     return {
       success: false,
       error: err instanceof Error ? err.message : "Could not save listing.",
+    };
+  }
+}
+
+export async function getProjectReviewInviteUrlAction(
+  projectId: string
+): Promise<{ success: true; url: string } | { success: false; error: string }> {
+  try {
+    await verifyAdmin();
+    const adminClient = createAdminClient();
+    const { data: project } = await adminClient
+      .from("projects")
+      .select("id, trainer_id")
+      .eq("id", projectId)
+      .maybeSingle();
+
+    if (!project?.trainer_id) {
+      return { success: false, error: "Listing not found." };
+    }
+
+    return {
+      success: true,
+      url: buildReviewInviteUrl(project.id, project.trainer_id),
+    };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Could not generate reviewer link.",
     };
   }
 }

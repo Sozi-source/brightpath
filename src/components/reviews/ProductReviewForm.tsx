@@ -9,6 +9,7 @@ interface ProductReviewFormProps {
   initialRating?: number | null;
   initialComment?: string | null;
   compact?: boolean;
+  reviewToken?: string | null;
 }
 
 const INITIAL_STATE: ReviewActionState = { status: "idle" };
@@ -18,6 +19,7 @@ export function ProductReviewForm({
   initialRating,
   initialComment,
   compact = false,
+  reviewToken = null,
 }: ProductReviewFormProps) {
   const [rating, setRating] = useState<number>(initialRating ? Number(initialRating) : 0);
   const [hoverRating, setHoverRating] = useState<number>(0);
@@ -49,6 +51,7 @@ export function ProductReviewForm({
     >
       <input type="hidden" name="projectId" value={projectId} />
       <input type="hidden" name="rating" value={rating} />
+      {reviewToken ? <input type="hidden" name="reviewToken" value={reviewToken} /> : null}
 
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">

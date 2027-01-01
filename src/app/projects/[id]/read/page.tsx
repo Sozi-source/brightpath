@@ -9,11 +9,15 @@ import { ReadUnlockDialogButton } from "@/components/reader/ReadUnlockDialogButt
 import { loadCachedDocxStudyDocument } from "@/lib/billing/docxStudyLoader";
 import { getActiveReadingPass, getReadingPassPricing } from "@/lib/billing/readingPasses";
 import { hasPassAccessToMaterial, isPassIncludedMaterial, isReadableMaterialFile } from "@/lib/billing/studentPass";
+import { verifyReviewInviteToken } from "@/lib/billing/reviewInvites";
 import { formatBriefTitle, getMaterialTypeLabel } from "@/lib/marketplace";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
-type ReadPageProps = { params: Promise<{ id: string }> };
+type ReadPageProps = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ review?: string; view?: string }>;
+};
 
 export async function generateMetadata({ params }: ReadPageProps): Promise<Metadata> {
   const { id } = await params;
@@ -34,16 +38,17 @@ export async function generateMetadata({ params }: ReadPageProps): Promise<Metad
   };
 }
 
-export default async function ProjectReadPage({ params }: ReadPageProps) {
+export default async function ProjectReadPage({ params, searchParams }: ReadPageProps) {
   await connection();
-  const { id } = await params;
+  const [{ id }, { review: rawReviewToken, view }] = await Promise.all([params, searchParams]);
+  const reviewToken = rawReviewToken?.trim() || "";
   const supabase = await createClient();
   const adminClient = createAdminClient();
   const [{ data: { user } }, { data: product }] = await Promise.all([
     supabase.auth.getUser(),
     adminClient
       .from("projects")
-      .select("id, title, category, material_type, file_path, preview_path, price_kes, status, trainer_id")
+      .select("id, title, category, material_type, file_path, preview_path, cover_path, price_kes, status, trainer_id")
       .eq("id", id)
       .maybeSingle(),
   ]);
@@ -93,27 +98,39 @@ export default async function ProjectReadPage({ params }: ReadPageProps) {
   ]);
 
   const isAdmin = profileRes.data?.role === "admin";
-  if (product.status !== "published" && !isAdmin && !isOwner) {
+  const hasValidReviewToken = verifyReviewInviteToken(product.id, product.trainer_id, reviewToken);
+  if (product.status !== "published" && !isAdmin && !isOwner && !hasValidReviewToken) {
     notFound();
   }
 
   if (!isReadableResource) {
-    redirect(`/projects/${product.id}`);
+    redirect(hasValidReviewToken ? `/projects/${product.id}?review=${encodeURIComponent(reviewToken)}` : `/projects/${product.id}`);
   }
 
   const isPdfSource = product.file_path.toLowerCase().endsWith(".pdf");
   const isDocxSource = product.file_path.toLowerCase().endsWith(".docx");
+  const companionDocxPath = isPdfSource ? product.file_path.replace(/\.pdf$/i, ".docx") : null;
 
   const canDownload = isOwner || isAdmin || Boolean(paidOrderRes.data);
-  const canReadFull = canDownload || hasPassAccess || activeReadPass.active;
+  const canReadFull = canDownload || hasPassAccess || activeReadPass.active || hasValidReviewToken;
 
-  const initialDoc = isDocxSource
-    ? await loadCachedDocxStudyDocument({
-        filePath: product.file_path,
-        title: product.title,
-        sampleTopicLimit: canReadFull ? undefined : 2,
-      })
-    : null;
+  let hasCompanionDocx = false;
+  if (companionDocxPath) {
+    const { data: info } = await adminClient.storage.from("project-files").info(companionDocxPath);
+    hasCompanionDocx = Boolean(info && Number(info.size || 0) > 0);
+  }
+
+  const useWebStudyReader = isDocxSource || (hasCompanionDocx && view !== "pdf");
+  const webDocFilePath = isDocxSource ? product.file_path : companionDocxPath;
+
+  const initialDoc =
+    useWebStudyReader && webDocFilePath
+      ? await loadCachedDocxStudyDocument({
+          filePath: webDocFilePath,
+          title: product.title,
+          sampleTopicLimit: canReadFull ? undefined : 2,
+        })
+      : null;
 
   const rawProgress = progressRes.data;
   const initialProgress: ReaderProgressSnapshot | null = rawProgress
@@ -140,6 +157,8 @@ export default async function ProjectReadPage({ params }: ReadPageProps) {
     ? isOwner || isAdmin
       ? "Publisher"
       : "Owned"
+    : hasValidReviewToken
+    ? "Reviewer"
     : hasPassAccess
     ? "Pro Pass"
     : activeReadPass.active
@@ -147,6 +166,18 @@ export default async function ProjectReadPage({ params }: ReadPageProps) {
       ? "All Notes Pass"
       : "Note Pass"
     : sampleLabel;
+
+  const detailsHref = hasValidReviewToken
+    ? `/projects/${product.id}?review=${encodeURIComponent(reviewToken)}`
+    : `/projects/${product.id}`;
+  const reviewQuery = hasValidReviewToken ? `?review=${encodeURIComponent(reviewToken)}` : "";
+  const buildReaderHref = (mode: "web" | "pdf") => {
+    const params = new URLSearchParams();
+    if (hasValidReviewToken) params.set("review", reviewToken);
+    if (mode === "pdf") params.set("view", "pdf");
+    const qs = params.toString();
+    return `/projects/${product.id}/read${qs ? `?${qs}` : ""}`;
+  };
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-[#f4f7fb] text-slate-900">
@@ -160,7 +191,7 @@ export default async function ProjectReadPage({ params }: ReadPageProps) {
       <header className="flex h-13 shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 sm:px-5 shadow-2xs">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <Link
-            href={`/projects/${product.id}`}
+            href={detailsHref}
             className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -209,6 +240,15 @@ export default async function ProjectReadPage({ params }: ReadPageProps) {
             />
           )}
 
+          {isPdfSource && hasCompanionDocx && (
+            <Link
+              href={buildReaderHref(useWebStudyReader ? "pdf" : "web")}
+              className="inline-flex h-8 items-center rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+            >
+              {useWebStudyReader ? "PDF View" : "Web Reader"}
+            </Link>
+          )}
+
           {canDownload && (
             <a
               href={`/api/download?projectId=${product.id}`}
@@ -223,7 +263,7 @@ export default async function ProjectReadPage({ params }: ReadPageProps) {
 
       {/* Main Reader Surface */}
       <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        {isDocxSource ? (
+        {useWebStudyReader && initialDoc ? (
           <WebStudyReader
             projectId={product.id}
             title={briefTitle}
@@ -234,6 +274,8 @@ export default async function ProjectReadPage({ params }: ReadPageProps) {
             fullNotesKes={readingPricing.fullNotesKes}
             durationHours={readingPricing.durationHours}
             hasAccount={Boolean(user)}
+            reviewToken={hasValidReviewToken ? reviewToken : null}
+            coverImageUrl={product.cover_path ? `/api/projects/${product.id}/cover${reviewQuery}` : null}
             initialDoc={initialDoc}
             initialProgress={initialProgress}
           />
@@ -242,7 +284,7 @@ export default async function ProjectReadPage({ params }: ReadPageProps) {
             <div className="min-h-0 flex-1 p-2 sm:p-4">
               <div className="h-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
                 <SecurePdfViewer
-                  src={`/api/projects/${product.id}/read`}
+                  src={`/api/projects/${product.id}/read${reviewQuery}`}
                   title={`${briefTitle} reader`}
                   heightClass="h-full"
                 />
@@ -252,7 +294,7 @@ export default async function ProjectReadPage({ params }: ReadPageProps) {
             <div className="min-h-0 flex-1 p-2 sm:p-4">
               <div className="h-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
                 <SecurePdfViewer
-                  src={`/api/projects/${product.id}/preview`}
+                  src={`/api/projects/${product.id}/preview${reviewQuery}`}
                   title={`${briefTitle} sample`}
                   heightClass="h-full"
                 />

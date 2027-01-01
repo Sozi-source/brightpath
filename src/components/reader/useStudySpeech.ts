@@ -101,9 +101,19 @@ function pickGenderedVoices(voices: SpeechSynthesisVoice[]): {
   };
 }
 
+function sanitizeTextForSpeech(text: string): string {
+  return text
+    .replace(/(?:\.{2,}|(?:\.\s+){2,})\s*\d{0,4}(?=\s|$)/g, ". ")
+    .replace(/_{2,}|-{3,}|—{2,}|={2,}|\*{2,}|~{2,}|[•▪✓◆◦]/g, " ")
+    .replace(/\.{2,}/g, ".")
+    .replace(/\s+([.,!?;:])/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function splitLongTextForSpeech(text: string): string[] {
-  const clean = text.replace(/\s+/g, " ").trim();
-  if (!clean) return [];
+  const clean = sanitizeTextForSpeech(text);
+  if (!clean || !/[A-Za-z0-9]/.test(clean)) return [];
   if (clean.length <= 210) return [clean];
 
   const sentences = clean.match(/[^.!?]+(?:[.!?]+|$)/g) || [clean];
@@ -248,10 +258,12 @@ export function useStudySpeech(
   const sectionId = section?.id ?? null;
   useEffect(() => {
     utteranceSessionRef.current += 1;
+    const resetSession = utteranceSessionRef.current;
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
     queueMicrotask(() => {
+      if (utteranceSessionRef.current !== resetSession) return;
       setStatus("idle");
       setSegmentIdx(0);
     });

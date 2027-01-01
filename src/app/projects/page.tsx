@@ -99,9 +99,9 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
     { rating_average: Number(row.rating_average), review_count: Number(row.review_count) },
   ]);
 
-  // Batch-sign all published thumbnail_path URLs in a single Storage RPC so cards load directly from CDN
+  // Batch-sign all published thumbnail_path (or cover_path fallback) URLs in a single Storage RPC
   const thumbPaths = projects
-    .map((p) => p.thumbnail_path)
+    .map((p) => p.thumbnail_path || p.cover_path)
     .filter((p): p is string => Boolean(p));
   const thumbnailUrlMap = new Map<string, string>();
   if (thumbPaths.length > 0) {
@@ -117,8 +117,11 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
     }
   }
   const thumbnailUrlEntries: [string, string][] = projects
-    .filter((p) => p.thumbnail_path && thumbnailUrlMap.has(p.thumbnail_path))
-    .map((p) => [p.id, thumbnailUrlMap.get(p.thumbnail_path!)!]);
+    .filter((p) => {
+      const mediaPath = p.thumbnail_path || p.cover_path;
+      return Boolean(mediaPath && thumbnailUrlMap.has(mediaPath));
+    })
+    .map((p) => [p.id, thumbnailUrlMap.get((p.thumbnail_path || p.cover_path)!)!]);
 
   const isPublisher = profile?.role === "admin";
 
